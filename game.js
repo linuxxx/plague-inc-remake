@@ -398,6 +398,33 @@ if (typeof document !== 'undefined') (function(){
   var canvas = document.getElementById('map'), wrap = document.getElementById('mapwrap');
   var ctx = canvas.getContext('2d');
   var S = newGame('bacteria');
+  var audio = window.GameAudio;
+  var soundToggle = document.getElementById('soundToggle');
+  var soundPreference = 'plague-inc-sound-muted';
+  if (audio && soundToggle && (window.AudioContext || window.webkitAudioContext)) {
+    try { audio.setMuted(localStorage.getItem(soundPreference) === 'true'); } catch (e) {}
+    audio.setMusic(true);
+    updateSoundToggle();
+    soundToggle.hidden = false;
+
+    document.getElementById('app').addEventListener('click', function(event){
+      if (event.isTrusted && !audio.isMuted() && !soundToggle.contains(event.target)) audio.unlock();
+    }, true);
+    soundToggle.addEventListener('click', function(){
+      var muted = !audio.isMuted();
+      audio.setMuted(muted);
+      if (!muted) audio.unlock();
+      try { localStorage.setItem(soundPreference, String(muted)); } catch (e) {}
+      updateSoundToggle();
+    });
+  }
+
+  function updateSoundToggle(){
+    var enabled = !audio.isMuted();
+    soundToggle.setAttribute('aria-pressed', String(enabled));
+    soundToggle.querySelector('span').textContent = enabled ? '开' : '关';
+  }
+
   var W = 0, H = 0, DPR = 1, paths = [], projectFn = null;
   var LAT0 = -56, LAT1 = 82;
   var M0 = merc(LAT1), M1 = merc(LAT0);
@@ -505,6 +532,7 @@ if (typeof document !== 'undefined') (function(){
       popBubble(S, b);
       el.remove(); S.bubbles.splice(S.bubbles.indexOf(b),1);
       if (t === 'dna') pulseDna();
+      if (audio) audio.play(t);
     });
     bubblesEl.appendChild(el);
     S.bubbles.push(b);
@@ -616,6 +644,7 @@ if (typeof document !== 'undefined') (function(){
       els[j].addEventListener('click', function(){
         var id = this.dataset.id;
         if (buyNode(S, id)) {
+          if (audio) audio.play('evolve');
           this.classList.remove('can');
           renderNodes(); updateHud();
         }
@@ -649,6 +678,7 @@ if (typeof document !== 'undefined') (function(){
     fTitle.textContent = f.title;
     fBody.textContent = f.body;
     flashEl.style.display = 'block';
+    if (audio && !S.over) audio.play('news');
     flashEl.style.animation = 'none';
     void flashEl.offsetWidth;
     flashEl.style.animation = '';
@@ -719,6 +749,7 @@ if (typeof document !== 'undefined') (function(){
     if (idx < 0) return;
     if (!S.started && S.phase === 'pick'){
       startOne(S, idx);
+      if (audio) audio.play('start');
       picked = idx; showInfo = idx; render(); showCountry(idx);
       return;
     }
@@ -809,6 +840,10 @@ if (typeof document !== 'undefined') (function(){
   function checkEnd(){
     if (S.over && !lastOver){
       lastOver = true;
+      if (audio) {
+        audio.setMusic(false);
+        audio.play(S.win ? 'win' : 'lose');
+      }
       var tEl = document.getElementById('endTitle');
       tEl.textContent = S.win ? '人类灭绝' : '解药完成';
       tEl.className = S.win ? 'win' : '';

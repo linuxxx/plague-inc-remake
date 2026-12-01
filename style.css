@@ -24,6 +24,11 @@ body{font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;color:#cf
 .spd button{width:26px;height:24px;font-size:10px;font-family:inherit;background:#141110;
        border:1px solid #2f2825;color:#8d8074;border-radius:2px}
 .spd button.on{background:#2a1210;border-color:#cf2a1f;color:#ff9c8f;box-shadow:0 0 8px rgba(207,42,31,.35)}
+.sound-toggle{position:absolute;top:4px;right:6px;z-index:21;width:44px;height:40px;padding:0;border-radius:2px;
+   border:1px solid #514239;background:#141110;color:#beb0a3;font-family:inherit;font-size:10.5px;font-weight:600;cursor:pointer}
+.sound-toggle:not([hidden]) + .hdr{padding-right:57px}
+.sound-toggle[aria-pressed="true"]{border-color:#8a5f1d;background:#1a1209;color:#ffd48a}
+.sound-toggle:focus-visible{outline:2px solid #ffd48a;outline-offset:1px}
 
 /* ============ 数值 ============ */
 .bars{display:flex;gap:8px;padding:6px 11px 5px;background:#0a0807;border-bottom:1px solid #241c19}
