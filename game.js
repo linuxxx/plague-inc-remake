@@ -1,7 +1,6 @@
 /* ================= 瘟疫公司 · 复刻版 (game engine) ================= */
 //<SIM>
 var BAL = {
-  dnaStart: 3,
   r0: 0.00145,             // 病毒基本传染系数（乘 传染性）
   kLand: 0.0045,          // 陆路跨境
   kAir: 0.055,            // 空港
@@ -11,6 +10,12 @@ var BAL = {
   cureNoticeSev: 8,       // 严重性超过此值，各国开始重视
   bubbleSec: 3.0,         // 气泡间隔（秒，1×）
   daySec: 0.95             // 1× 时一天多少秒
+};
+
+var DIFFICULTIES = {
+  easy: { name:'简单', points:5, costMul:1, cureMul:0.72, note:'开局有 5 点基因点数，解药研发较慢。' },
+  normal: { name:'普通', points:3, costMul:1.15, cureMul:1.30, note:'解药研发加快，进化消耗略高。' },
+  hard: { name:'困难', points:3, costMul:1.35, cureMul:1.90, note:'解药研发最快，进化要花更多点数。' }
 };
 
 var PATHOGENS = {
@@ -84,18 +89,19 @@ var NODES = [
 
 function newGame(pid, startIdx, diff) {
   var p = PATHOGENS[pid];
+  if (diff !== 'easy' && diff !== 'hard') diff = 'normal';
+  var rules = DIFFICULTIES[diff];
   var cs = MAPDATA.countries.map(function(c, i){
     return { i:i, n:c.n, pop:c.pop, cl:c.cl, w:c.w, hc:c.hc, air:c.air, sea:c.sea, x:c.c[0], y:c.c[1], nb:c.nb,
              inf:0, dead:0, everInf:false, airC:false, seaC:false, landC:false, mil:0 };
   });
   var s = {
-    pid:pid, p:p, day:0, dna:BAL.dnaStart, speed:1, phase:'play',
+    pid:pid, p:p, day:0, dna:rules.points, speed:1, phase:'play',
     started:false, over:false, win:false, cure:0, cureOn:false,
     inf:0, dead:0, cs:cs, mods:{inf:0,sev:0,let:0,cold:0,hot:0,arid:0,drug:0,harden:0,mut:0,air:0,sea:0,dna:0},
     owned:{}, news:[], newCountryBonus:0, ctryCount:0, totalPop:0,
     flash:[], mil:{}, peakShare:0, closedCount:0, bubbles:[], lastBubble:0,
-    name:'未命名病原体', diff:diff||'normal',
-    cureMul:({'easy':0.72,'normal':1,'hard':1.4})[diff||'normal']||1
+    name:'未命名病原体', diff:diff, rules:rules
   };
   cs.forEach(function(c){ s.totalPop += c.pop; });
   if (typeof startIdx === 'number') startOne(s, startIdx);
@@ -149,9 +155,13 @@ function stats(s) {
 
 function ownedNode(s, id){ return !!s.owned[id]; }
 
+function nodeCost(s, node) {
+  return Math.round(node.c * s.rules.costMul);
+}
+
 function canBuy(s, node) {
   if (s.owned[node.id]) return false;
-  if (s.dna < node.c) return false;
+  if (s.dna < nodeCost(s, node)) return false;
   for (var i = 0; i < node.req.length; i++) if (!s.owned[node.req[i]]) return false;
   return true;
 }
@@ -160,7 +170,7 @@ function buyNode(s, id) {
   var node = null;
   for (var i = 0; i < NODES.length; i++) if (NODES[i].id === id) node = NODES[i];
   if (!node || !canBuy(s, node)) return false;
-  s.dna -= node.c;
+  s.dna -= nodeCost(s, node);
   s.owned[node.id] = 1;
   var m = s.mods;
   m.inf += node.inf || 0; m.sev += node.sev || 0; m.let += node.let || 0;
@@ -272,7 +282,7 @@ function tickSim(s, dt) {   // dt: 天
     addNews(s, '世界卫生组织宣布启动全球解药研发计划。');
   }
   if (s.cureOn) {
-    var cr = BAL.cureBase * s.cureMul * (0.55 + avgWealth * 1.6)
+    var cr = BAL.cureBase * s.rules.cureMul * (0.55 + avgWealth * 1.6)
            * (0.35 + Math.min(1.4, sev / 26))
            * (1 + worldDeadFrac * 1.6)
            * (0.65 + worldInfFrac * 1.3)
@@ -399,6 +409,7 @@ if (typeof document !== 'undefined') (function(){
   var ctx = canvas.getContext('2d');
   var S = newGame('bacteria');
   var audio = window.GameAudio;
+  var guide = window.GameGuide;
   var soundToggle = document.getElementById('soundToggle');
   var soundPreference = 'plague-inc-sound-muted';
   if (audio && soundToggle && (window.AudioContext || window.webkitAudioContext)) {
@@ -430,6 +441,23 @@ if (typeof document !== 'undefined') (function(){
   var LAT0 = -56, LAT1 = 82;
   var M0 = merc(LAT1), M1 = merc(LAT0);
 
+  var aircraftCanvas = document.createElement('canvas');
+  aircraftCanvas.id = 'mapAircraft';
+  aircraftCanvas.setAttribute('aria-hidden', 'true');
+  aircraftCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+  canvas.insertAdjacentElement('afterend', aircraftCanvas);
+  var aircraftCtx = aircraftCanvas.getContext('2d');
+  var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var aircraftTime = 0, lastAircraftFrame = null;
+  var aircraftShape = new Path2D('M10 0Q10-1.6 7-1.6H2L-4-8H-6L-2.8-1.6H-7L-9-4H-11L-9.5 0L-11 4H-9L-7 1.6H-2.8L-6 8H-4L2 1.6H7Q10 1.6 10 0Z');
+
+  // 地图装饰使用固定的归一化画布坐标。
+  var aircraftPaths = [
+    { from: [.12,.51], bend: [.42,.46], to: [.81,.54], offset: 1.8 },
+    { from: [.86,.69], bend: [.55,.77], to: [.19,.57], offset: 9.2 },
+    { from: [.28,.68], bend: [.57,.54], to: [.91,.40], offset: 16.5 }
+  ];
+
   function merc(lat){ return Math.log(Math.tan(Math.PI/4 + lat * Math.PI / 360)); }
 
   function resize(){
@@ -444,6 +472,12 @@ if (typeof document !== 'undefined') (function(){
     mapHeight = Math.min(h, w / 1.28);
     mapX = (w - mapWidth) / 2;
     mapY = (h - mapHeight) / 2;
+    if (aircraftCtx) {
+      aircraftCanvas.width = canvas.width;
+      aircraftCanvas.height = canvas.height;
+      aircraftCtx.setTransform(canvas.width / W,0,0,canvas.height / H,0,0);
+      lastAircraftFrame = null;
+    }
     buildPaths();
     S.bubbles.forEach(positionBubble);
     render();
@@ -516,6 +550,55 @@ if (typeof document !== 'undefined') (function(){
     }
   }
 
+  function aircraftPoint(track, t){
+    var rest = 1 - t;
+    var start = rest * rest, middle = 2 * rest * t, end = t * t;
+    return [
+      mapX + (start * track.from[0] + middle * track.bend[0] + end * track.to[0]) * mapWidth,
+      mapY + (start * track.from[1] + middle * track.bend[1] + end * track.to[1]) * mapHeight
+    ];
+  }
+
+  function drawAircraft(track){
+    var t = ((aircraftTime + track.offset) % 22) / 12;
+    if (t >= 1) return;
+    var tip = aircraftPoint(track, t);
+    var tail = aircraftPoint(track, Math.max(0, t - .065));
+    var angle = Math.atan2(tip[1] - tail[1], tip[0] - tail[0]);
+    aircraftCtx.save();
+    aircraftCtx.globalAlpha = Math.min(1, 10 * t, 8 * (1 - t));
+    aircraftCtx.beginPath();
+    aircraftCtx.moveTo(tail[0], tail[1]);
+    aircraftCtx.lineTo(tip[0], tip[1]);
+    aircraftCtx.strokeStyle = 'rgba(154,218,230,.46)';
+    aircraftCtx.lineWidth = 1;
+    aircraftCtx.stroke();
+    aircraftCtx.translate(tip[0], tip[1]);
+    aircraftCtx.rotate(angle);
+    aircraftCtx.fillStyle = '#c6eaf1';
+    aircraftCtx.fill(aircraftShape);
+    aircraftCtx.strokeStyle = '#102831';
+    aircraftCtx.stroke(aircraftShape);
+    aircraftCtx.restore();
+  }
+
+  function updateAircraft(ts, elapsed){
+    if (!aircraftCtx || !W) return;
+    if (!S.started || S.over) {
+      if (lastAircraftFrame !== null) {
+        aircraftCtx.clearRect(0,0,W,H);
+        lastAircraftFrame = null;
+      }
+      return;
+    }
+    var moving = S.speed > 0 && !reducedMotion.matches;
+    if (moving) aircraftTime = (aircraftTime + elapsed) % 22;
+    if (lastAircraftFrame !== null && (!moving || ts - lastAircraftFrame < 32)) return;
+    aircraftCtx.clearRect(0,0,W,H);
+    aircraftPaths.forEach(drawAircraft);
+    lastAircraftFrame = ts;
+  }
+
   /* ------- 气泡 ------- */
   var bubblesEl = document.getElementById('bubbles');
   var bubbleTimer = 0, lastT = 0;
@@ -546,7 +629,10 @@ if (typeof document !== 'undefined') (function(){
       if (S.over) return;
       popBubble(S, b);
       el.remove(); S.bubbles.splice(S.bubbles.indexOf(b),1);
-      if (t === 'dna') pulseDna();
+      if (t === 'dna') {
+        pulseDna();
+        if (guide) guide.setStage('upgrade');
+      }
       if (audio) audio.play(t);
     });
     bubblesEl.appendChild(el);
@@ -581,6 +667,7 @@ if (typeof document !== 'undefined') (function(){
       }
     }
     if (ts - lastRender > 260 || forceRender) { render(); lastRender = ts; forceRender = false; }
+    updateAircraft(ts, real);
     requestAnimationFrame(loop);
   }
 
@@ -642,7 +729,7 @@ if (typeof document !== 'undefined') (function(){
     var dv = document.getElementById('dataview'), gr = document.getElementById('grid');
     if (cat === 'data'){ dv.style.display = 'flex'; gr.style.display = 'none'; fillData(); return; }
     dv.style.display = 'none'; gr.style.display = 'grid';
-    var sig = cat + '|' + Math.floor(S.dna) + '|' + Object.keys(S.owned).length;
+    var sig = cat + '|' + S.diff + '|' + Math.floor(S.dna) + '|' + Object.keys(S.owned).length;
     if (sig === nodeSig) return;
     nodeSig = sig;
     var html = '';
@@ -651,7 +738,7 @@ if (typeof document !== 'undefined') (function(){
       var cls = S.owned[n.id] ? 'own' : (canBuy(S, n) ? 'can' : 'lock');
       html += '<button class="node '+cls+'" data-id="'+n.id+'">'
            + '<span class="ic">'+n.ic+'</span><span class="nm">'+n.n+'</span>'
-           + '<span class="cost">'+n.c+'</span></button>';
+           + '<span class="cost">'+nodeCost(S, n)+'</span></button>';
     }
     grid.innerHTML = html;
     var els = grid.querySelectorAll('.node');
@@ -660,6 +747,7 @@ if (typeof document !== 'undefined') (function(){
         var id = this.dataset.id;
         if (buyNode(S, id)) {
           if (audio) audio.play('evolve');
+          if (guide && S.started) guide.setStage('done');
           this.classList.remove('can');
           renderNodes(); updateHud();
         }
@@ -669,7 +757,7 @@ if (typeof document !== 'undefined') (function(){
 
   function fillData(){
     var st = stats(S);
-    document.getElementById('dPatho').textContent = S.p.name + ' · ' + ({easy:'简单',normal:'普通',hard:'困难'}[S.diff]||'');
+    document.getElementById('dPatho').textContent = S.p.name + ' · ' + S.rules.name;
     document.getElementById('dDay').textContent = Math.floor(S.day);
     document.getElementById('dInf').textContent = fmt2(S.inf);
     document.getElementById('dDead').textContent = fmt2(S.dead);
@@ -758,6 +846,37 @@ if (typeof document !== 'undefined') (function(){
     return best;
   }
 
+  var startConfirm = document.getElementById('startConfirm');
+  var startConfirmCountry = document.getElementById('startConfirmCountry');
+  var pendingStart = -1;
+
+  function finishStart(confirmed){
+    var idx = pendingStart;
+    pendingStart = -1;
+    if (idx < 0) return;
+    if (!confirmed) {
+      picked = -1;
+      render();
+      return;
+    }
+    startOne(S, idx);
+    if (audio) audio.play('start');
+    if (guide) guide.setStage('collect');
+    picked = idx; showInfo = idx;
+    updateHud(); render(); showCountry(idx);
+  }
+
+  startConfirm.addEventListener('submit', function(event){
+    event.preventDefault();
+    var confirmed = event.submitter && event.submitter.value === 'start';
+    startConfirm.close();
+    finishStart(confirmed);
+  });
+
+  startConfirm.addEventListener('cancel', function(){
+    finishStart(false);
+  });
+
   canvas.addEventListener('click', function(e){
     var rect = canvas.getBoundingClientRect();
     var px = (e.clientX - rect.left) * W / rect.width;
@@ -765,9 +884,11 @@ if (typeof document !== 'undefined') (function(){
     var idx = hitTest(px, py);
     if (idx < 0) return;
     if (!S.started && S.phase === 'pick'){
-      startOne(S, idx);
-      if (audio) audio.play('start');
-      picked = idx; showInfo = idx; render(); showCountry(idx);
+      if (pendingStart >= 0) return;
+      pendingStart = picked = idx;
+      startConfirmCountry.textContent = S.cs[idx].n;
+      render();
+      startConfirm.showModal();
       return;
     }
     picked = idx; showInfo = idx; render(); showCountry(idx);
@@ -823,13 +944,25 @@ if (typeof document !== 'undefined') (function(){
     });
   }
   var diffSel = 'normal';
+  var diffNote = document.getElementById('diffNote');
   var diffBtns = document.querySelectorAll('#diffRow button');
+
+  function updateDifficulty(){
+    for (var k = 0; k < diffBtns.length; k++) {
+      var selected = diffBtns[k].dataset.d === diffSel;
+      diffBtns[k].classList.toggle('on', selected);
+      diffBtns[k].setAttribute('aria-pressed', String(selected));
+    }
+    diffNote.textContent = DIFFICULTIES[diffSel].note;
+  }
+
   for (var d1 = 0; d1 < diffBtns.length; d1++){
     diffBtns[d1].addEventListener('click', function(){
       diffSel = this.dataset.d;
-      for (var k = 0; k < diffBtns.length; k++) diffBtns[k].classList.toggle('on', diffBtns[k] === this);
+      updateDifficulty();
     });
   }
+  updateDifficulty();
 
   document.querySelector('.dname').addEventListener('click', function(){
     if (!S.started) return;
@@ -843,7 +976,8 @@ if (typeof document !== 'undefined') (function(){
     S.phase = 'pick';
     document.getElementById('dn').textContent = S.name;
     document.getElementById('startScreen').style.display = 'none';
-    newsTxt.textContent = '点击地图上任意一个国家，投放零号病人。';
+    newsTxt.textContent = '点击地图选择起始国家，再确认开局。';
+    if (guide) guide.setStage('pick');
     resize();
     renderNodes(); updateHud(); render();
   });

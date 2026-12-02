@@ -8,7 +8,7 @@ body{font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;color:#cf
      background:radial-gradient(130% 70% at 50% -10%,#171210 0%,#080606 55%,#040404 100%);overflow:hidden}
 #app:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
      background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);opacity:.3}
-.hdr,.bars,.world,.news{flex:none;min-width:0}
+.hdr,.bars,.world,.news-row{flex:none;min-width:0}
 button{touch-action:manipulation}
 
 /* ============ 顶栏 ============ */
@@ -88,12 +88,13 @@ button{touch-action:manipulation}
 .cinfo .g em{font-style:normal;color:#7d7166;margin-right:3px}
 .cinfo .g b{color:#d8cdbf;font-weight:600}
 
-.news{min-height:24px;line-height:24px;padding:0 11px;font-size:11px;color:#b9a794;background:#080606;
-      border-top:1px solid #241c19;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.news-row{display:flex;align-items:stretch;min-height:33px;background:#080606;border-top:1px solid #241c19}
+.news{flex:1;min-width:0;align-self:center;line-height:24px;padding:0 11px;font-size:11px;color:#b9a794;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .news:before{content:"▶";color:#cf2a1f;margin-right:5px;font-size:8px}
 
 /* ============ 进化面板 ============ */
-.panel{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;background:linear-gradient(#0c0a09,#070606);border-top:1px solid #3b302c;padding-bottom:4px}
+.panel{position:relative;flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;background:linear-gradient(#0c0a09,#070606);border-top:1px solid #3b302c;padding-bottom:4px}
 .tabs{display:flex;gap:4px;padding:5px 9px 5px}
 .tabs button{flex:1;height:40px;display:flex;align-items:center;justify-content:center;gap:4px;
       font-size:12px;font-family:inherit;letter-spacing:.5px;background:#100d0c;border:1px solid #2b2320;
@@ -142,6 +143,7 @@ button{touch-action:manipulation}
 .diffs button{flex:1;height:40px;font-size:12px;letter-spacing:2px;font-family:inherit;background:#100d0c;
     border:1px solid #291f1c;color:#8b7d70;border-radius:2px}
 .diffs button.on{background:#1d100d;border-color:#8e1310;color:#f2c7bd}
+.diff-note{min-height:15px;margin-top:5px;text-align:center;color:#a39285;font-size:11px;line-height:1.4}
 .btn{margin-top:12px;height:44px;width:100%;border:1px solid #7e1a12;border-radius:2px;
     background:linear-gradient(#8e1a12,#5c0f0a);color:#ffe9e2;font-size:12.5px;letter-spacing:4px;
     font-family:inherit;font-weight:600;box-shadow:0 0 16px rgba(207,42,31,.2)}
@@ -153,6 +155,18 @@ button{touch-action:manipulation}
 .endstats b{color:#f0e6da;font-variant-numeric:tabular-nums;font-weight:700}
 .endstats .rl{display:block;color:#c9b6a2;margin-bottom:8px;font-size:11px}
 .overlay h1.win{color:#ffd9cf;text-shadow:0 0 22px rgba(207,42,31,.55)}
+
+.start-confirm{width:min(360px,calc(100% - 32px));padding:18px;margin:auto;border:1px solid #624039;
+   border-top:2px solid #cf2a1f;border-radius:3px;background:#1b1210;color:#efe4d8;box-shadow:0 16px 45px #000b}
+.start-confirm::backdrop{background:#000a}
+.start-confirm h2{margin:0 0 8px;font-size:17px}
+.start-confirm p{margin:0;font-size:13px;color:#c7b8aa;line-height:1.6;overflow-wrap:anywhere}
+.start-confirm strong{color:#ffe4c5}
+.start-actions{display:flex;gap:8px;margin-top:16px}
+.start-actions button{flex:1;min-height:44px;padding:6px;border:1px solid #55413a;border-radius:2px;
+   background:#211713;color:#e8d9ca;font:inherit;font-size:13px;cursor:pointer}
+.start-actions button[value="start"]{background:#781610;border-color:#bd3528;color:#fff1eb;font-weight:700}
+.start-actions button:focus-visible{outline:2px solid #ffd48a;outline-offset:2px}
 
 /* ============ 病原体徽记 ============ */
 .hbadge{width:26px;height:26px;margin-top:2px;border:1px solid #8e1310;border-radius:50%;
@@ -194,6 +208,25 @@ button{touch-action:manipulation}
 .drow b{color:#e2d6c6;font-variant-numeric:tabular-nums;font-weight:600;font-size:12px}
 .dnote{margin-top:auto;padding:8px 0 3px;font-size:11px;color:#a19589;line-height:1.5}
 
+/* ============ 玩法引导 ============ */
+.guide-toggle,.guide-step button,.guide-help button{min-width:44px;min-height:32px;padding:0 7px;border:1px solid #5d4938;
+   border-radius:2px;background:#1a120d;color:#f3d9b7;font:inherit;font-size:11px;cursor:pointer}
+.guide-toggle{flex:none;border-width:0 0 0 1px;border-radius:0;padding:0 10px}
+.guide-toggle[aria-expanded="true"]{background:#4a321d;color:#ffe4be}
+.guide-toggle:focus-visible,.guide-step button:focus-visible,.guide-help button:focus-visible{outline:2px solid #ffd48a;outline-offset:-3px}
+.guide-step:not([hidden]){display:flex}
+.guide-step{flex:none;align-items:center;gap:8px;padding:5px 8px;background:#20160e;border-bottom:1px solid #715331}
+.guide-copy{flex:1;min-width:0;font-size:11px;line-height:1.4;color:#dac6ad}
+.guide-copy strong{display:block;margin-bottom:2px;color:#ffe0aa;font-size:12px}
+.guide-step button{flex:none}
+.guide-help{position:absolute;inset:0;z-index:9;overflow:auto;padding:9px 12px 13px;background:#17110d;color:#e5d1bc;
+   border:1px solid #715331;overscroll-behavior:contain;font-size:12px;line-height:1.5}
+.guide-help-header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.guide-help h2{margin:0;font-size:15px;color:#ffe0aa}
+.guide-help dl{margin:8px 0 0}
+.guide-help dt{margin:6px 0 2px;font-weight:700;color:#f8dbbc}
+.guide-help dd{margin:0}
+
 /* ============ 桌面与横屏 ============ */
 @media (min-width:540px){
   .overlay-content{width:min(100%,600px)}
@@ -209,7 +242,7 @@ button{touch-action:manipulation}
   .bars{grid-area:bars}
   .world{grid-area:world}
   .mapwrap{grid-area:map;height:auto;min-height:0}
-  .news{grid-area:news}
+  .news-row{grid-area:news}
   .panel{grid-area:panel;border-top:0;border-left:1px solid #3b302c}
   .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .cinfo,.flash{right:auto;width:min(420px,calc(100% - 18px))}
@@ -237,17 +270,19 @@ button{touch-action:manipulation}
   .legend{font-size:10px}
   .flash{top:33px}
   .news{line-height:30px}
+  .news-row{min-height:36px}
 }
 
 @media (min-width:540px) and (max-height:450px) and (orientation:landscape){
   .overlay{padding-top:calc(49px + var(--safe-top));padding-bottom:calc(14px + var(--safe-bottom))}
   #startScreen .overlay-content{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);column-gap:12px;
-     grid-template-areas:"cards title" "cards sub" "cards difficulty" "cards action" "cards tip";align-items:center}
+     grid-template-areas:"cards title" "cards sub" "cards difficulty" "cards diff-note" "cards action" "cards tip";align-items:center}
   #startScreen h1{grid-area:title;font-size:clamp(21px,4vw,28px)}
   #startScreen .sub{grid-area:sub;margin:3px 0 7px}
   #startScreen .cards{grid-area:cards}
   #startScreen .diffs{grid-area:difficulty;margin:0}
   #startScreen .diffs button{min-width:0;padding:0;letter-spacing:0}
+  #startScreen .diff-note{grid-area:diff-note}
   #startScreen .btn{grid-area:action;margin-top:7px;letter-spacing:1px}
   #startScreen .tip{grid-area:tip;margin-top:6px}
 }

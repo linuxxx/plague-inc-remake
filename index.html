@@ -62,9 +62,19 @@
     <div class="cinfo" id="cinfo" style="display:none"></div>
   </div>
 
-  <div class="news" id="newsTxt">世界卫生组织正在密切监测全球疫情…</div>
+  <div class="news-row">
+    <div class="news" id="newsTxt">世界卫生组织正在密切监测全球疫情…</div>
+    <button class="guide-toggle" id="guideToggle" type="button" aria-controls="guideHelp" aria-expanded="false" hidden>玩法</button>
+  </div>
 
   <div class="panel">
+    <div class="guide-step" id="guideStep" hidden>
+      <div class="guide-copy" role="status">
+        <strong id="guideStepTitle"></strong>
+        <span id="guideStepText"></span>
+      </div>
+      <button id="guideSkip" type="button" aria-label="跳过新手提示">跳过</button>
+    </div>
     <div class="tabs">
       <button data-cat="tra" class="on"><i>☣</i>传播</button>
       <button data-cat="sym"><i>☠</i>症状</button>
@@ -83,6 +93,18 @@
       <div class="drow"><span>感染率</span><b id="dShare">0.0%</b></div>
       <div class="dnote" id="dNote">把病毒铺满全世界，赶在解药之前。</div>
     </div>
+    <section class="guide-help" id="guideHelp" aria-labelledby="guideHelpTitle" hidden>
+      <div class="guide-help-header">
+        <h2 id="guideHelpTitle">玩法说明</h2>
+        <button id="guideClose" type="button" aria-label="关闭玩法说明">关闭</button>
+      </div>
+      <dl>
+        <dt>开局</dt><dd>选择一个病原体和难度。在地图上点选起始国家，再确认开局。第一次玩可以选「简单」。</dd>
+        <dt>收集与进化</dt><dd>点破金色菱形气泡获取基因点数。在「传播」「症状」或「能力」页点亮起的项目，数字是所需点数。部分项目需要先完成前置进化。</dd>
+        <dt>观察进度</dt><dd>地图上方的全球感染进度接近 100% 即获胜。解药进度先达到 100% 时，本局失败。「数据」页可查看详情。</dd>
+        <dt>暂停与调速</dt><dd>顶部的暂停键可以让游戏停下来，点 1×、2× 或 3× 恢复并调整速度。</dd>
+      </dl>
+    </section>
   </div>
 
   <div class="overlay" id="startScreen">
@@ -93,8 +115,9 @@
       <div class="diffs" id="diffRow">
         <button data-d="easy">简单</button><button data-d="normal" class="on">普通</button><button data-d="hard">困难</button>
       </div>
+      <div class="diff-note" id="diffNote" aria-live="polite">解药研发加快，进化消耗略高。</div>
       <button class="btn" id="btnPick" disabled>选择起始国家</button>
-      <div class="tip">先选病原体，再在地图上点一个国家投放零号病人。</div>
+      <div class="tip">第一次玩可以选「简单」。进入地图后，点选起始国家并确认开局。</div>
     </div>
   </div>
 
@@ -106,11 +129,23 @@
       <button class="btn" id="btnAgain">再来一局</button>
     </div>
   </div>
+
+  <dialog class="start-confirm" id="startConfirm" aria-labelledby="startConfirmTitle" aria-describedby="startConfirmPrompt">
+    <form method="dialog">
+      <h2 id="startConfirmTitle">确认起始国家</h2>
+      <p id="startConfirmPrompt">本局将从 <strong id="startConfirmCountry"></strong> 开始。</p>
+      <div class="start-actions">
+        <button type="submit" value="cancel" autofocus>重新选择</button>
+        <button type="submit" value="start">确认开局</button>
+      </div>
+    </form>
+  </dialog>
 </div>
 
 
 <div id="boot">正在生成世界地图…</div>
 <script src="audio.js"></script>
+<script src="tutorial.js"></script>
 <script src="data.js"></script>
 </body>
 </html>
