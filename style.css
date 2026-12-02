@@ -154,6 +154,8 @@ button{touch-action:manipulation}
 .endstats{font-size:10.5px;color:#a2937f;margin:14px 0 4px;line-height:2;text-align:center;position:relative}
 .endstats b{color:#f0e6da;font-variant-numeric:tabular-nums;font-weight:700}
 .endstats .rl{display:block;color:#c9b6a2;margin-bottom:8px;font-size:11px}
+.challenge-result{margin:10px 0 0;padding:6px 9px;border:1px solid #715331;border-radius:2px;background:#21160e;
+   color:#f1d7b8;text-align:center;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 .overlay h1.win{color:#ffd9cf;text-shadow:0 0 22px rgba(207,42,31,.55)}
 
 .start-confirm{width:min(360px,calc(100% - 32px));padding:18px;margin:auto;border:1px solid #624039;
@@ -211,7 +213,7 @@ button{touch-action:manipulation}
 /* ============ 玩法引导 ============ */
 .guide-toggle,.guide-step button,.guide-help button{min-width:44px;min-height:32px;padding:0 7px;border:1px solid #5d4938;
    border-radius:2px;background:#1a120d;color:#f3d9b7;font:inherit;font-size:11px;cursor:pointer}
-.guide-toggle{flex:none;border-width:0 0 0 1px;border-radius:0;padding:0 10px}
+.guide-toggle{flex:none;border-width:0 0 0 1px;border-radius:0;padding:0 8px;white-space:nowrap}
 .guide-toggle[aria-expanded="true"]{background:#4a321d;color:#ffe4be}
 .guide-toggle:focus-visible,.guide-step button:focus-visible,.guide-help button:focus-visible{outline:2px solid #ffd48a;outline-offset:-3px}
 .guide-step:not([hidden]){display:flex}
@@ -226,6 +228,12 @@ button{touch-action:manipulation}
 .guide-help dl{margin:8px 0 0}
 .guide-help dt{margin:6px 0 2px;font-weight:700;color:#f8dbbc}
 .guide-help dd{margin:0}
+.run-challenge{margin-top:7px;padding:6px 8px;border:1px solid #715331;border-radius:2px;background:#21160e;
+   color:#e5d1bc;overflow-wrap:anywhere}
+.run-challenge h3{margin:0;color:#ffe0aa;font-size:13px;line-height:1.4}
+.run-challenge p{margin:2px 0 0}
+#challengeProgress,#challengeMedals{font-weight:600;color:#f3d2a2}
+#challengeProgress:empty{display:none}
 
 /* ============ 桌面与横屏 ============ */
 @media (min-width:540px){

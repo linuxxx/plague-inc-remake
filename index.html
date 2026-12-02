@@ -64,7 +64,7 @@
 
   <div class="news-row">
     <div class="news" id="newsTxt">世界卫生组织正在密切监测全球疫情…</div>
-    <button class="guide-toggle" id="guideToggle" type="button" aria-controls="guideHelp" aria-expanded="false" hidden>玩法</button>
+    <button class="guide-toggle" id="guideToggle" type="button" aria-controls="guideHelp" aria-expanded="false" hidden>玩法与挑战</button>
   </div>
 
   <div class="panel">
@@ -95,9 +95,15 @@
     </div>
     <section class="guide-help" id="guideHelp" aria-labelledby="guideHelpTitle" hidden>
       <div class="guide-help-header">
-        <h2 id="guideHelpTitle">玩法说明</h2>
-        <button id="guideClose" type="button" aria-label="关闭玩法说明">关闭</button>
+        <h2 id="guideHelpTitle">玩法与挑战</h2>
+        <button id="guideClose" type="button" aria-label="关闭玩法与挑战">关闭</button>
       </div>
+      <section class="run-challenge" aria-label="本局挑战">
+        <h3 id="challengeTitle">本局挑战</h3>
+        <p id="challengeDetail">确认开局后会抽取一项可选挑战。</p>
+        <p id="challengeProgress"></p>
+        <p id="challengeMedals">挑战徽章 0 / 3</p>
+      </section>
       <dl>
         <dt>开局</dt><dd>选择一个病原体和难度。在地图上点选起始国家，再确认开局。第一次玩可以选「简单」。</dd>
         <dt>收集与进化</dt><dd>点破金色菱形气泡获取基因点数。在「传播」「症状」或「能力」页点亮起的项目，数字是所需点数。部分项目需要先完成前置进化。</dd>
@@ -126,6 +132,7 @@
       <h1 id="endTitle" class="win">人类灭绝</h1>
       <div class="sub" id="endSub">本局胜利</div>
       <div class="endstats" id="endStats"></div>
+      <div class="challenge-result" id="challengeResult" hidden></div>
       <button class="btn" id="btnAgain">再来一局</button>
     </div>
   </div>
@@ -146,6 +153,7 @@
 <div id="boot">正在生成世界地图…</div>
 <script src="audio.js"></script>
 <script src="tutorial.js"></script>
+<script src="challenge.js"></script>
 <script src="data.js"></script>
 </body>
 </html>

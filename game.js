@@ -410,6 +410,7 @@ if (typeof document !== 'undefined') (function(){
   var S = newGame('bacteria');
   var audio = window.GameAudio;
   var guide = window.GameGuide;
+  var challenge = window.GameChallenge;
   var soundToggle = document.getElementById('soundToggle');
   var soundPreference = 'plague-inc-sound-muted';
   if (audio && soundToggle && (window.AudioContext || window.webkitAudioContext)) {
@@ -632,6 +633,7 @@ if (typeof document !== 'undefined') (function(){
       if (t === 'dna') {
         pulseDna();
         if (guide) guide.setStage('upgrade');
+        if (challenge) challenge.bubble(S.day, Math.floor(S.dna));
       }
       if (audio) audio.play(t);
     });
@@ -696,7 +698,9 @@ if (typeof document !== 'undefined') (function(){
     dnEl.textContent = S.name;
     ptypeEl.textContent = S.p.name;
     dnumEl.textContent = Math.floor(S.day);
-    dnaEl.textContent = Math.floor(S.dna);
+    var points = Math.floor(S.dna);
+    dnaEl.textContent = points;
+    if (challenge && S.started) challenge.update(S.day, points);
     vI.textContent = Math.round(st.inf); vS.textContent = Math.round(st.sev); vL.textContent = Math.round(st.let);
     pI.style.width = Math.min(100, st.inf/70*100) + '%';
     pS.style.width = Math.min(100, st.sev/50*100) + '%';
@@ -744,10 +748,14 @@ if (typeof document !== 'undefined') (function(){
     var els = grid.querySelectorAll('.node');
     for (var j = 0; j < els.length; j++){
       els[j].addEventListener('click', function(){
+        if (S.over) return;
+        var trackChallenge = challenge && S.started;
+        if (trackChallenge) challenge.update(S.day, Math.floor(S.dna));
         var id = this.dataset.id;
         if (buyNode(S, id)) {
           if (audio) audio.play('evolve');
           if (guide && S.started) guide.setStage('done');
+          if (trackChallenge) challenge.purchase(cat, S.day, Math.floor(S.dna));
           this.classList.remove('can');
           renderNodes(); updateHud();
         }
@@ -860,6 +868,7 @@ if (typeof document !== 'undefined') (function(){
       return;
     }
     startOne(S, idx);
+    if (challenge) challenge.start();
     if (audio) audio.play('start');
     if (guide) guide.setStage('collect');
     picked = idx; showInfo = idx;
@@ -1003,6 +1012,7 @@ if (typeof document !== 'undefined') (function(){
         '<span class="rl">' + (S.reason||'') + '</span>存活天数 <b>' + Math.floor(S.day) + '</b><br>'
         + '感染人口 <b>' + fmt2(S.inf) + '</b> · 死亡 <b>' + fmt2(S.dead) + '</b><br>'
         + '感染国家 <b>' + S.ctryCount + '/' + MAPDATA.countries.length + '</b>';
+      if (challenge) challenge.end(S.day, Math.floor(S.dna));
       document.getElementById('endScreen').style.display = 'flex';
     }
   }
