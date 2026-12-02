@@ -17,7 +17,7 @@ var PATHOGENS = {
   bacteria: { name:'细菌', ic:'🦠', inf:8,  sev:1, let:1, mut:0.005, dna:1.00,
     desc:'标准病原体。各项均衡，最容易上手，也最考验节奏。' },
   virus:    { name:'病毒', ic:'🧬', inf:11, sev:2, let:2, mut:0.022, dna:0.95,
-    desc:'基因极不稳定，会频繁自发突变。省下买症状的 DNA，但严重性也压不住。' },
+    desc:'基因极不稳定，会频繁自发突变。省下买症状的基因点数，但严重性也压不住。' },
   fungus:   { name:'真菌', ic:'🍄', inf:6,  sev:2, let:1, mut:0.003, dna:1.10,
     desc:'孢子扩散，跨洲传播极慢。想出海必须先点出空港/水源相关的传播。' },
   parasite: { name:'寄生虫', ic:'🪱', inf:7,  sev:4, let:3, mut:0.007, dna:1.00,
@@ -26,22 +26,22 @@ var PATHOGENS = {
 
 var NODES = [
  // ---- 传播 ----
- {id:'air1', cat:'tra', n:'空气传播 I',  ic:'💨', c:4,  inf:3, req:[]},
- {id:'air2', cat:'tra', n:'空气传播 II', ic:'💨', c:9,  inf:5, req:['air1']},
+ {id:'air1', cat:'tra', n:'空气传播一级',  ic:'💨', c:4,  inf:3, req:[]},
+ {id:'air2', cat:'tra', n:'空气传播二级', ic:'💨', c:9,  inf:5, req:['air1']},
  {id:'air3', cat:'tra', n:'极限空气',    ic:'🌪️', c:16, inf:8, air:0.25, req:['air2']},
- {id:'wat1', cat:'tra', n:'水源传播 I',  ic:'💧', c:4,  inf:3, sea:0.15, req:[]},
- {id:'wat2', cat:'tra', n:'水源传播 II', ic:'💧', c:10, inf:5, sea:0.25, req:['wat1']},
+ {id:'wat1', cat:'tra', n:'水源传播一级',  ic:'💧', c:4,  inf:3, sea:0.15, req:[]},
+ {id:'wat2', cat:'tra', n:'水源传播二级', ic:'💧', c:10, inf:5, sea:0.25, req:['wat1']},
  {id:'wat3', cat:'tra', n:'极限水源',    ic:'🌊', c:15, inf:7, req:['wat2']},
- {id:'live1',cat:'tra', n:'牲畜传播 I',  ic:'🐄', c:5,  inf:3, req:[]},
- {id:'live2',cat:'tra', n:'牲畜传播 II', ic:'🐄', c:11, inf:5, req:['live1']},
+ {id:'live1',cat:'tra', n:'牲畜传播一级',  ic:'🐄', c:5,  inf:3, req:[]},
+ {id:'live2',cat:'tra', n:'牲畜传播二级', ic:'🐄', c:11, inf:5, req:['live1']},
  {id:'live3',cat:'tra', n:'极限牲畜',    ic:'🐖', c:14, inf:6, req:['live2']},
- {id:'rod1', cat:'tra', n:'鼠类传播 I',  ic:'🐀', c:5,  inf:3, req:[]},
- {id:'rod2', cat:'tra', n:'鼠类传播 II', ic:'🐀', c:10, inf:5, req:['rod1']},
- {id:'ins1', cat:'tra', n:'昆虫传播 I',  ic:'🦟', c:6,  inf:4, hot:0.15, req:[]},
- {id:'ins2', cat:'tra', n:'昆虫传播 II', ic:'🦟', c:11, inf:5, req:['ins1']},
+ {id:'rod1', cat:'tra', n:'鼠类传播一级',  ic:'🐀', c:5,  inf:3, req:[]},
+ {id:'rod2', cat:'tra', n:'鼠类传播二级', ic:'🐀', c:10, inf:5, req:['rod1']},
+ {id:'ins1', cat:'tra', n:'昆虫传播一级',  ic:'🦟', c:6,  inf:4, hot:0.15, req:[]},
+ {id:'ins2', cat:'tra', n:'昆虫传播二级', ic:'🦟', c:11, inf:5, req:['ins1']},
  {id:'ins3', cat:'tra', n:'极限昆虫',    ic:'🪰', c:14, inf:6, req:['ins2']},
- {id:'blo1', cat:'tra', n:'血液传播 I',  ic:'🩸', c:7,  inf:4, req:[]},
- {id:'blo2', cat:'tra', n:'血液传播 II', ic:'🩸', c:13, inf:6, req:['blo1']},
+ {id:'blo1', cat:'tra', n:'血液传播一级',  ic:'🩸', c:7,  inf:4, req:[]},
+ {id:'blo2', cat:'tra', n:'血液传播二级', ic:'🩸', c:13, inf:6, req:['blo1']},
  // ---- 症状 ----
  {id:'nau', cat:'sym', n:'恶心',       ic:'🤢', c:2, sev:1, req:[]},
  {id:'vom', cat:'sym', n:'呕吐',       ic:'🤮', c:4, sev:2, inf:1, req:['nau']},
@@ -68,18 +68,18 @@ var NODES = [
  {id:'ane', cat:'sym', n:'贫血',       ic:'🩹', c:5, sev:2, let:1, req:[]},
  {id:'imm', cat:'sym', n:'免疫抑制',   ic:'🛡️', c:12, sev:2, inf:3, req:['ane']},
  // ---- 能力 ----
- {id:'cold1', cat:'abi', n:'抗寒 I',   ic:'❄️', c:5,  cold:0.35, req:[]},
- {id:'cold2', cat:'abi', n:'抗寒 II',  ic:'❄️', c:10, cold:0.40, req:['cold1']},
- {id:'heat1', cat:'abi', n:'耐热 I',   ic:'🔥', c:5,  hot:0.35, req:[]},
- {id:'heat2', cat:'abi', n:'耐热 II',  ic:'🔥', c:10, hot:0.40, req:['heat1']},
- {id:'drug1', cat:'abi', n:'抗药性 I', ic:'💊', c:8,  drug:0.30, req:[]},
- {id:'drug2', cat:'abi', n:'抗药性 II', ic:'💊', c:15, drug:0.35, req:['drug1']},
- {id:'hard1', cat:'abi', n:'基因强化 I', ic:'🔒', c:7,  harden:0.25, req:[]},
- {id:'hard2', cat:'abi', n:'基因强化 II', ic:'🔒', c:14, harden:0.30, req:['hard1']},
+ {id:'cold1', cat:'abi', n:'抗寒一级',   ic:'❄️', c:5,  cold:0.35, req:[]},
+ {id:'cold2', cat:'abi', n:'抗寒二级',  ic:'❄️', c:10, cold:0.40, req:['cold1']},
+ {id:'heat1', cat:'abi', n:'耐热一级',   ic:'🔥', c:5,  hot:0.35, req:[]},
+ {id:'heat2', cat:'abi', n:'耐热二级',  ic:'🔥', c:10, hot:0.40, req:['heat1']},
+ {id:'drug1', cat:'abi', n:'抗药性一级', ic:'💊', c:8,  drug:0.30, req:[]},
+ {id:'drug2', cat:'abi', n:'抗药性二级', ic:'💊', c:15, drug:0.35, req:['drug1']},
+ {id:'hard1', cat:'abi', n:'基因强化一级', ic:'🔒', c:7,  harden:0.25, req:[]},
+ {id:'hard2', cat:'abi', n:'基因强化二级', ic:'🔒', c:14, harden:0.30, req:['hard1']},
  {id:'reco',  cat:'abi', n:'基因重组', ic:'🧬', c:12, mut:-0.01, dna:0.3, req:['hard1']},
  {id:'env',   cat:'abi', n:'环境适应', ic:'🌍', c:9,  cold:0.15, hot:0.15, arid:0.2, req:['cold1','heat1']},
- {id:'arid1', cat:'abi', n:'耐旱 I',   ic:'🏜️', c:6,  arid:0.35, req:[]},
- {id:'arid2', cat:'abi', n:'耐旱 II',  ic:'🏜️', c:11, arid:0.40, req:['arid1']}
+ {id:'arid1', cat:'abi', n:'耐旱一级',   ic:'🏜️', c:6,  arid:0.35, req:[]},
+ {id:'arid2', cat:'abi', n:'耐旱二级',  ic:'🏜️', c:11, arid:0.40, req:['arid1']}
 ];
 
 function newGame(pid, startIdx, diff) {
@@ -126,7 +126,7 @@ function once(s, key, fn) {
 }
 
 function addNews(s, t) {
-  s.news.unshift('D' + s.day + ' · ' + t);
+  s.news.unshift('第 ' + Math.floor(s.day) + ' 天 · ' + t);
   if (s.news.length > 12) s.news.pop();
   s.newsDirty = true;
 }
@@ -330,21 +330,21 @@ function tickSim(s, dt) {   // dt: 天
   // ---------- 重大新闻 ----------
   var deadShare = s.dead / s.totalPop;
   var infShare = s.inf / s.totalPop;
-  once(s, 'inf1', function(){ pushFlash(s, 'WHO', '全球感染人数突破 ' + fmtB(s.inf) + ' 人', '世界卫生组织确认，疫情已扩散至 ' + s.ctryCount + ' 个国家，多国医疗系统开始出现挤兑。'); });
-  if (shareInf >= 0.01) once(s, 'share1', function(){ pushFlash(s, 'BBC', '全球百分之一人口已被感染', '专家警告：若防控失败，「' + s.name + '」将在数周内席卷所有大陆。'); });
+  once(s, 'inf1', function(){ pushFlash(s, '世界卫生组织', '全球感染人数突破 ' + fmtB(s.inf) + ' 人', '世界卫生组织确认，疫情已扩散至 ' + s.ctryCount + ' 个国家，多国医疗系统开始出现挤兑。'); });
+  if (shareInf >= 0.01) once(s, 'share1', function(){ pushFlash(s, '英国广播公司', '全球百分之一人口已被感染', '专家警告：若防控失败，「' + s.name + '」将在数周内席卷所有大陆。'); });
   if (shareInf >= 0.10) once(s, 'share10', function(){ pushFlash(s, '路透社', '全球十分之一人口倒下', '各国边境相继封锁，国际航空运输几近停摆，粮食与药品供应链断裂。'); });
   if (shareInf >= 0.35) once(s, 'share35', function(){ pushFlash(s, '新华社', '三分之一人类已被感染', '多个城市进入紧急状态，军队上街维持秩序，全球进入「非常时期」。'); });
-  if (shareInf >= 0.60) once(s, 'share60', function(){ pushFlash(s, 'CNN', '全球六成人口沦陷', '各国政府承认防疫体系全面崩溃，幸存者开始向少数未沦陷地区迁徙。'); });
-  if (shareInf >= 0.90) once(s, 'share90', function(){ pushFlash(s, 'BBC', '最后的人类', '全球九成人口已被感染，仅剩零星孤岛与极地据点仍在抵抗。'); });
+  if (shareInf >= 0.60) once(s, 'share60', function(){ pushFlash(s, '美国有线电视新闻网', '全球六成人口沦陷', '各国政府承认防疫体系全面崩溃，幸存者开始向少数未沦陷地区迁徙。'); });
+  if (shareInf >= 0.90) once(s, 'share90', function(){ pushFlash(s, '英国广播公司', '最后的人类', '全球九成人口已被感染，仅剩零星孤岛与极地据点仍在抵抗。'); });
 
-  if (deadShare >= 0.001) once(s, 'd1', function(){ pushFlash(s, 'WHO', '死亡人数突破百万', '各国开始大规模掩埋尸体，世卫组织将本事件定性为「史无前例的灾难」。'); });
+  if (deadShare >= 0.001) once(s, 'd1', function(){ pushFlash(s, '世界卫生组织', '死亡人数突破百万', '各国开始大规模掩埋尸体，世卫组织将本事件定性为「史无前例的灾难」。'); });
   if (deadShare >= 0.02) once(s, 'd2', function(){ pushFlash(s, '半岛电视台', '死亡人数突破一亿', '医院停尸间已无处安放，多国宣布暂停一切公共活动与选举。'); });
   if (deadShare >= 0.20) once(s, 'd3', function(){ pushFlash(s, '美联社', '五分之一人类死亡', '社会秩序彻底瓦解，货币与法律失去意义，幸存者以部落形式群居。'); });
 
   if (s.cureOn) {
-    if (s.cure >= 25) once(s, 'c25', function(){ pushFlash(s, 'WHO', '解药研发完成 25%', '全球顶尖实验室联合攻关，动物实验显示初步抗体有效。'); });
+    if (s.cure >= 25) once(s, 'c25', function(){ pushFlash(s, '世界卫生组织', '解药研发完成 25%', '全球顶尖实验室联合攻关，动物实验显示初步抗体有效。'); });
     if (s.cure >= 50) once(s, 'c50', function(){ pushFlash(s, '路透社', '解药研发过半', '三期临床启动，若顺利，人类或将在数月内获得反击手段。'); });
-    if (s.cure >= 75) once(s, 'c75', function(){ pushFlash(s, 'BBC', '解药研发进入最后阶段', '各国已开始筹备大规模生产，「' + s.name + '」的时间所剩不多。'); });
+    if (s.cure >= 75) once(s, 'c75', function(){ pushFlash(s, '英国广播公司', '解药研发进入最后阶段', '各国已开始筹备大规模生产，「' + s.name + '」的时间所剩不多。'); });
   }
 
   // 胜利
@@ -425,27 +425,34 @@ if (typeof document !== 'undefined') (function(){
     soundToggle.querySelector('span').textContent = enabled ? '开' : '关';
   }
 
-  var W = 0, H = 0, DPR = 1, paths = [], projectFn = null;
+  var W = 0, H = 0, DPR = 1, paths = [];
+  var mapX = 0, mapY = 0, mapWidth = 0, mapHeight = 0;
   var LAT0 = -56, LAT1 = 82;
   var M0 = merc(LAT1), M1 = merc(LAT0);
 
   function merc(lat){ return Math.log(Math.tan(Math.PI/4 + lat * Math.PI / 360)); }
 
   function resize(){
-    var w = wrap.clientWidth;
-    var h = Math.round(w / 1.32);
-    wrap.style.height = h + 'px';
-    DPR = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = w * DPR; canvas.height = h * DPR;
+    var w = wrap.clientWidth, h = wrap.clientHeight;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (!w || !h || (w === W && h === H && dpr === DPR)) return;
     W = w; H = h;
+    DPR = dpr;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    mapWidth = Math.min(w, h * 1.9);
+    mapHeight = Math.min(h, w / 1.28);
+    mapX = (w - mapWidth) / 2;
+    mapY = (h - mapHeight) / 2;
     buildPaths();
+    S.bubbles.forEach(positionBubble);
     render();
   }
 
   function project(lon, lat){
     lat = Math.max(LAT0, Math.min(LAT1, lat));
-    var x = (lon + 180) / 360 * W;
-    var y = (M0 - merc(lat)) / (M0 - M1) * H;
+    var x = mapX + (lon + 180) / 360 * mapWidth;
+    var y = mapY + (M0 - merc(lat)) / (M0 - M1) * mapHeight;
     return [x, y];
   }
 
@@ -485,7 +492,7 @@ if (typeof document !== 'undefined') (function(){
   var hover = -1, picked = -1, showInfo = -1;
   function render(){
     if (!W) return;
-    ctx.setTransform(DPR,0,0,DPR,0,0);
+    ctx.setTransform(canvas.width / W,0,0,canvas.height / H,0,0);
     var og = ctx.createLinearGradient(0,0,0,H);
     og.addColorStop(0,'#0b1a20'); og.addColorStop(.55,'#070f13'); og.addColorStop(1,'#04080a');
     ctx.fillStyle = og; ctx.fillRect(0,0,W,H);
@@ -513,19 +520,27 @@ if (typeof document !== 'undefined') (function(){
   var bubblesEl = document.getElementById('bubbles');
   var bubbleTimer = 0, lastT = 0;
 
+  function positionBubble(bubble){
+    var country = S.cs[bubble.ci];
+    var point = project(country.x, country.y);
+    bubble.el.style.left = Math.max(22, Math.min(W - 22, point[0] + bubble.dx)) + 'px';
+    bubble.el.style.top = Math.max(22, Math.min(H - 22, point[1] + bubble.dy)) + 'px';
+  }
+
   function spawnBubble(){
     var cands = [];
     S.cs.forEach(function(c){ if (c.inf > 0) cands.push(c); });
     if (!cands.length) return;
     var c = cands[Math.floor(Math.pow(Math.random(), 1.6) * cands.length)];
-    var pt = project(c.x, c.y);
     var t = Math.random() < 0.72 ? 'dna' : 'bio';
     var el = document.createElement('div');
     el.className = 'bub ' + (t === 'dna' ? 'd' : 'b');
     el.textContent = t === 'dna' ? '◆' : '☣';
-    el.style.left = (pt[0] + (Math.random()-0.5)*22) + 'px';
-    el.style.top = (pt[1] + (Math.random()-0.5)*16) + 'px';
-    var b = { el: el, t: t, ci: c.i, v: (t === 'dna' ? (Math.random() < 0.25 ? 2 : 1) : 0), born: performance.now() };
+    var b = {
+      el: el, t: t, ci: c.i, dx: (Math.random() - 0.5) * 22, dy: (Math.random() - 0.5) * 16,
+      v: (t === 'dna' ? (Math.random() < 0.25 ? 2 : 1) : 0), born: performance.now()
+    };
+    positionBubble(b);
     el.addEventListener('click', function(ev){
       ev.stopPropagation();
       if (S.over) return;
@@ -701,6 +716,7 @@ if (typeof document !== 'undefined') (function(){
 
   var HITBOX = null;
   function hitTest(px, py){
+    if (px < mapX || px > mapX + mapWidth || py < mapY || py > mapY + mapHeight) return -1;
     if (!HITBOX){
       HITBOX = MAPDATA.countries.map(function(c){
         var b=[1e9,-1e9,1e9,-1e9];
@@ -713,8 +729,8 @@ if (typeof document !== 'undefined') (function(){
       });
     }
     // 反投影到经纬度
-    var lon = px / W * 360 - 180;
-    var my = M0 - py / H * (M0 - M1);
+    var lon = (px - mapX) / mapWidth * 360 - 180;
+    var my = M0 - (py - mapY) / mapHeight * (M0 - M1);
     var lat = (2 * Math.atan(Math.exp(my)) - Math.PI / 2) * 180 / Math.PI;
     var best = -1, bestArea = 1e18;
     for (var i=0;i<MAPDATA.countries.length;i++){
@@ -744,7 +760,8 @@ if (typeof document !== 'undefined') (function(){
 
   canvas.addEventListener('click', function(e){
     var rect = canvas.getBoundingClientRect();
-    var px = e.clientX - rect.left, py = e.clientY - rect.top;
+    var px = (e.clientX - rect.left) * W / rect.width;
+    var py = (e.clientY - rect.top) * H / rect.height;
     var idx = hitTest(px, py);
     if (idx < 0) return;
     if (!S.started && S.phase === 'pick'){
@@ -847,7 +864,7 @@ if (typeof document !== 'undefined') (function(){
       var tEl = document.getElementById('endTitle');
       tEl.textContent = S.win ? '人类灭绝' : '解药完成';
       tEl.className = S.win ? 'win' : '';
-      document.getElementById('endSub').textContent = S.win ? 'HUMANITY EXTINCT' : 'CURE DEVELOPED';
+      document.getElementById('endSub').textContent = S.win ? '本局胜利' : '本局失败';
       document.getElementById('endStats').innerHTML =
         '<span class="rl">' + (S.reason||'') + '</span>存活天数 <b>' + Math.floor(S.day) + '</b><br>'
         + '感染人口 <b>' + fmt2(S.inf) + '</b> · 死亡 <b>' + fmt2(S.dead) + '</b><br>'

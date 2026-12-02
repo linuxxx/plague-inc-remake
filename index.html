@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>瘟疫公司 · 复刻版</title>
 <link rel="stylesheet" href="style.css">
 <style>
@@ -19,12 +19,12 @@
       <div class="dname" id="dn">未命名病原体</div>
       <div class="hmeta"><span id="ptype">细菌</span> · 第 <b id="dnum">0</b> 天</div>
     </div>
-    <div class="dnabox"><em>DNA</em><b id="dna">3</b></div>
+    <div class="dnabox"><em>基因点数</em><b id="dna">3</b></div>
     <div class="spd">
-      <button id="sp0" data-s="0">❚❚</button>
-      <button id="sp1" data-s="1" class="on">1×</button>
-      <button id="sp2" data-s="2">2×</button>
-      <button id="sp3" data-s="3">3×</button>
+      <button id="sp0" data-s="0" aria-label="暂停游戏">❚❚</button>
+      <button id="sp1" data-s="1" aria-label="一倍速" class="on">1×</button>
+      <button id="sp2" data-s="2" aria-label="二倍速">2×</button>
+      <button id="sp3" data-s="3" aria-label="三倍速">3×</button>
     </div>
   </div>
 
@@ -39,7 +39,6 @@
       <span id="wInfSpan">感染 <b id="wInf">0</b></span>
       <span id="wDeadSpan">死亡 <b id="wDead">0</b></span>
       <span id="wCtrySpan">国家 <b id="wCtry">0/175</b></span>
-      <span style="flex:1"></span>
       <span id="wPop">世界 76.1 亿</span>
     </div>
     <div class="cure">
@@ -56,7 +55,7 @@
     </div>
     <div class="frame"></div>
     <div class="flash" id="flash" style="display:none">
-      <div class="fbar"><span>● 突发新闻</span><em id="fTag">BBC</em></div>
+      <div class="fbar"><span>● 突发新闻</span><em id="fTag"></em></div>
       <div class="fbody"><b id="fTitle"></b><p id="fBody"></p></div>
     </div>
     <div id="bubbles"></div>
@@ -87,21 +86,25 @@
   </div>
 
   <div class="overlay" id="startScreen">
-    <h1>瘟 疫 公 司</h1>
-    <div class="sub">PLAGUE INC · REMAKE</div>
-    <div class="cards" id="pathoCards"></div>
-    <div class="diffs" id="diffRow">
-      <button data-d="easy">简单</button><button data-d="normal" class="on">普通</button><button data-d="hard">困难</button>
+    <div class="overlay-content">
+      <h1>瘟疫公司</h1>
+      <div class="sub">网页版</div>
+      <div class="cards" id="pathoCards"></div>
+      <div class="diffs" id="diffRow">
+        <button data-d="easy">简单</button><button data-d="normal" class="on">普通</button><button data-d="hard">困难</button>
+      </div>
+      <button class="btn" id="btnPick" disabled>选择起始国家</button>
+      <div class="tip">先选病原体，再在地图上点一个国家投放零号病人。</div>
     </div>
-    <button class="btn" id="btnPick" disabled>选择起始国家</button>
-    <div class="tip">先选病原体，再在地图上点一个国家投放零号病人。</div>
   </div>
 
   <div class="overlay" id="endScreen" style="display:none">
-    <h1 id="endTitle" class="win">人类灭绝</h1>
-    <div class="sub" id="endSub">HUMANITY EXTINCT</div>
-    <div class="endstats" id="endStats"></div>
-    <button class="btn" id="btnAgain">再来一局</button>
+    <div class="overlay-content">
+      <h1 id="endTitle" class="win">人类灭绝</h1>
+      <div class="sub" id="endSub">本局胜利</div>
+      <div class="endstats" id="endStats"></div>
+      <button class="btn" id="btnAgain">再来一局</button>
+    </div>
   </div>
 </div>
 

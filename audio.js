@@ -134,8 +134,8 @@
       chord.pad.forEach(function (note, index) {
         voice(musicBus, time, {
           shape: index === 0 ? 'triangle' : 'sine', pitch: frequency(note),
-          level: index === 0 ? 0.044 : 0.024, filter: ['lowpass', 620, 0.4],
-          attack: 1.5 + index * 0.22, hold: 3.6, duration: 7.5
+          level: index === 0 ? 0.022 : 0.015, filter: ['lowpass', 620, 0.4],
+          attack: 1.5 + index * 0.22, hold: 1.9, duration: 6
         }, musicVoices);
       });
     }
