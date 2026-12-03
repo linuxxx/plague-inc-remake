@@ -14,7 +14,7 @@ var BAL = {
 
 var DIFFICULTIES = {
   easy: { name:'简单', points:5, costMul:1, cureMul:0.72, note:'开局有 5 点基因点数，解药研发较慢。' },
-  normal: { name:'普通', points:3, costMul:1.15, cureMul:1.30, note:'解药研发加快，进化消耗略高。' },
+  normal: { name:'普通', points:3, costMul:1.25, cureMul:1.68, latePressure:1.12, note:'进化消耗提高，解药到 45% 后会再次加速。' },
   hard: { name:'困难', points:3, costMul:1.35, cureMul:1.90, note:'解药研发最快，进化要花更多点数。' }
 };
 
@@ -101,7 +101,7 @@ function newGame(pid, startIdx, diff) {
     inf:0, dead:0, cs:cs, mods:{inf:0,sev:0,let:0,cold:0,hot:0,arid:0,drug:0,harden:0,mut:0,air:0,sea:0,dna:0},
     owned:{}, news:[], newCountryBonus:0, ctryCount:0, totalPop:0,
     flash:[], mil:{}, peakShare:0, closedCount:0, bubbles:[], lastBubble:0,
-    name:'未命名病原体', diff:diff, rules:rules
+    name:'未知病原体', pendingName:'', named:false, nextUpgradeDiscount:0, diff:diff, rules:rules
   };
   cs.forEach(function(c){ s.totalPop += c.pop; });
   if (typeof startIdx === 'number') startOne(s, startIdx);
@@ -156,7 +156,12 @@ function stats(s) {
 function ownedNode(s, id){ return !!s.owned[id]; }
 
 function nodeCost(s, node) {
-  return Math.round(node.c * s.rules.costMul);
+  return Math.max(1, Math.round(node.c * s.rules.costMul) - (s.nextUpgradeDiscount || 0));
+}
+
+function curePace(s) {
+  var latePressure = s.cure >= 45 ? (s.rules.latePressure || 1) : 1;
+  return s.rules.cureMul * latePressure;
 }
 
 function canBuy(s, node) {
@@ -171,6 +176,7 @@ function buyNode(s, id) {
   for (var i = 0; i < NODES.length; i++) if (NODES[i].id === id) node = NODES[i];
   if (!node || !canBuy(s, node)) return false;
   s.dna -= nodeCost(s, node);
+  s.nextUpgradeDiscount = 0;
   s.owned[node.id] = 1;
   var m = s.mods;
   m.inf += node.inf || 0; m.sev += node.sev || 0; m.let += node.let || 0;
@@ -282,7 +288,7 @@ function tickSim(s, dt) {   // dt: 天
     addNews(s, '世界卫生组织宣布启动全球解药研发计划。');
   }
   if (s.cureOn) {
-    var cr = BAL.cureBase * s.rules.cureMul * (0.55 + avgWealth * 1.6)
+    var cr = BAL.cureBase * curePace(s) * (0.55 + avgWealth * 1.6)
            * (0.35 + Math.min(1.4, sev / 26))
            * (1 + worldDeadFrac * 1.6)
            * (0.65 + worldInfFrac * 1.3)
@@ -414,6 +420,17 @@ if (typeof document !== 'undefined') (function(){
   var campaign = window.GameCampaign;
   var campaignUI = window.GameCampaignUI;
   var campaignMode = false, campaignPauseAt = null;
+  // 开局规则是本局轮换分配的点数与关卡目标。
+  var START_RULES = [
+    { name:'即用补给', hint:'开局额外获得 2 点', points:2 },
+    { name:'收集委托', hint:'开局少 1 点，收满 3 个金泡奖 5 点', points:-1, goldTarget:3, goldReward:5 },
+    { name:'首项折扣', hint:'首次进化最多省 2 点', points:0, discount:2 },
+    { name:'过热演练', hint:'开局 +3 点，第 24 天警报，限期花 4 点，逾期判负', points:3, alertDay:24, alertDuration:18, alertCost:4 }
+  ];
+  var startRuleOffset = 0;
+  var startAlert = document.getElementById('startAlert');
+  var startAlertText = document.getElementById('startAlertText');
+  var startAlertResolve = document.getElementById('startAlertResolve');
   var soundToggle = document.getElementById('soundToggle');
   var soundPreference = 'plague-inc-sound-muted';
   if (audio && soundToggle && (window.AudioContext || window.webkitAudioContext)) {
@@ -439,6 +456,52 @@ if (typeof document !== 'undefined') (function(){
     soundToggle.setAttribute('aria-pressed', String(enabled));
     soundToggle.querySelector('span').textContent = enabled ? '开' : '关';
   }
+
+  function startRuleFor(idx){
+    return S.diff === 'normal' ? START_RULES[(idx + startRuleOffset) % START_RULES.length] : null;
+  }
+
+  function collectForStartRule(){
+    var rule = S.startRule;
+    if (!rule || !rule.goldTarget || S.startGold >= rule.goldTarget) return;
+    S.startGold++;
+    if (S.startGold === rule.goldTarget) {
+      S.dna += rule.goldReward;
+      addNews(S, '收集委托完成，额外获得 ' + rule.goldReward + ' 点基因点数。');
+    }
+  }
+
+  function advanceStartAlert(){
+    var rule = S.startRule;
+    if (!rule || !rule.alertDay || S.over || S.startAlertState === 'resolved') return;
+    if (S.day >= rule.alertDay + rule.alertDuration) {
+      S.startAlertState = 'failed';
+      endGame(S, false, '设备过热警报逾期，演练失败。');
+    } else if (!S.startAlertState && S.day >= rule.alertDay) {
+      S.startAlertState = 'active';
+      addNews(S, '设备过热警报。限期投入 ' + rule.alertCost + ' 点处理，逾期判负。');
+    }
+  }
+
+  function renderStartAlert(){
+    if (!startAlert) return;
+    var active = !S.over && S.startAlertState === 'active';
+    startAlert.hidden = !active;
+    if (!active) return;
+    var rule = S.startRule;
+    var daysLeft = Math.ceil(rule.alertDay + rule.alertDuration - S.day);
+    startAlertText.textContent = '剩 ' + daysLeft + ' 天 · 逾期判负';
+    startAlertResolve.disabled = campaignChoosing() || S.dna < rule.alertCost;
+  }
+
+  if (startAlertResolve) startAlertResolve.addEventListener('click', function(){
+    var rule = S.startRule;
+    if (S.over || campaignChoosing() || S.startAlertState !== 'active' || S.dna < rule.alertCost) return;
+    S.dna -= rule.alertCost;
+    S.startAlertState = 'resolved';
+    addNews(S, '设备恢复运行，过热警报解除。');
+    updateHud(); renderNodes();
+  });
 
   function campaignSnapshot(){
     return {day:S.day, points:Math.floor(S.dna), cureOn:S.cureOn, cure:S.cure,
@@ -644,13 +707,14 @@ if (typeof document !== 'undefined') (function(){
 
   /* ------- 气泡 ------- */
   var bubblesEl = document.getElementById('bubbles');
+  var bubbleRadius = 28;
   var bubbleTimer = 0, lastT = 0;
 
   function positionBubble(bubble){
     var country = S.cs[bubble.ci];
     var point = project(country.x, country.y);
-    bubble.el.style.left = Math.max(22, Math.min(W - 22, point[0] + bubble.dx)) + 'px';
-    bubble.el.style.top = Math.max(22, Math.min(H - 22, point[1] + bubble.dy)) + 'px';
+    bubble.el.style.left = Math.max(bubbleRadius, Math.min(W - bubbleRadius, point[0] + bubble.dx)) + 'px';
+    bubble.el.style.top = Math.max(bubbleRadius, Math.min(H - bubbleRadius, point[1] + bubble.dy)) + 'px';
   }
 
   function spawnBubble(){
@@ -667,9 +731,13 @@ if (typeof document !== 'undefined') (function(){
       v: (t === 'dna' ? (Math.random() < 0.25 ? 2 : 1) : 0), born: performance.now()
     };
     if (t === 'dna') {
+      var diamond = document.createElement('span');
+      diamond.className = 'bubble-diamond';
+      diamond.setAttribute('aria-hidden', 'true');
       var pointsLabel = document.createElement('span');
       pointsLabel.className = 'bubble-points';
       pointsLabel.textContent = b.v;
+      el.appendChild(diamond);
       el.appendChild(pointsLabel);
       el.setAttribute('aria-label', '收集 ' + b.v + ' 点基因点数');
     } else {
@@ -687,6 +755,7 @@ if (typeof document !== 'undefined') (function(){
       popBubble(S, b);
       el.remove(); S.bubbles.splice(S.bubbles.indexOf(b),1);
       if (t === 'dna') {
+        collectForStartRule();
         pulseDna();
         if (guide) guide.setStage('upgrade');
         if (challenge) challenge.bubble(S.day, Math.floor(S.dna));
@@ -713,6 +782,7 @@ if (typeof document !== 'undefined') (function(){
     var sp = S.speed;
     if (sp > 0 && !S.over && S.phase === 'play' && S.started && !campaignChoosing()){
       tickSim(S, real / BAL.daySec * sp);
+      advanceStartAlert();
       advanceCampaign();
       if (!S.over && !campaignChoosing()) {
         bubbleTimer += real * sp;
@@ -753,8 +823,14 @@ if (typeof document !== 'undefined') (function(){
 
   function updateHud(){
     var st = stats(S);
+    if (S.started && S.cureOn && !S.named) {
+      S.named = true;
+      S.name = S.pendingName || '余晖';
+      addNews(S, '世界卫生组织发布命名通报，将未知病原体定名为「' + S.name + '」。');
+      pushFlash(S, '世界卫生组织', '未知病原体获得名称', '本局病原体正式定名为「' + S.name + '」。');
+    }
     dnEl.textContent = S.name;
-    ptypeEl.textContent = S.p.name;
+    ptypeEl.textContent = S.named ? S.p.name : '待定性';
     dnumEl.textContent = Math.floor(S.day);
     var points = Math.floor(S.dna);
     dnaEl.textContent = points;
@@ -773,6 +849,7 @@ if (typeof document !== 'undefined') (function(){
     cureBar.style.width = S.cure + '%';
     curePct.textContent = (S.cureOn ? (S.cure >= 99.5 ? '完成' : S.cure.toFixed(1) + '%') : '未启动');
     if (S.newsDirty && S.news[0]) { newsTxt.textContent = S.news[0]; S.newsDirty = false; }
+    renderStartAlert();
     showCampaign();
   }
 
@@ -793,7 +870,7 @@ if (typeof document !== 'undefined') (function(){
     var dv = document.getElementById('dataview');
     if (cat === 'data'){ dv.style.display = 'flex'; grid.style.display = 'none'; fillData(); return; }
     dv.style.display = 'none'; grid.style.display = 'flex';
-    var sig = cat + '|' + S.diff + '|' + Math.floor(S.dna) + '|' + Object.keys(S.owned).length;
+    var sig = cat + '|' + S.diff + '|' + Math.floor(S.dna) + '|' + Object.keys(S.owned).length + '|' + S.nextUpgradeDiscount;
     if (sig === nodeSig) return;
     nodeSig = sig;
     var groups = new Map();
@@ -852,8 +929,22 @@ if (typeof document !== 'undefined') (function(){
 
   function fillData(){
     var st = stats(S);
-    document.getElementById('dPatho').textContent = S.p.name + ' · ' + S.rules.name;
+    document.getElementById('dPatho').textContent = (S.named ? S.p.name : '待定性') + ' · ' + S.rules.name;
     document.getElementById('dDay').textContent = Math.floor(S.day);
+    var startRuleRow = document.getElementById('dStartRuleRow');
+    if (startRuleRow) {
+      var rule = S.startRule;
+      startRuleRow.hidden = !rule;
+      if (rule) {
+        var status = rule.hint;
+        if (rule.goldTarget) status = S.startGold === rule.goldTarget ? '已领取 ' + rule.goldReward + ' 点'
+          : '金泡 ' + S.startGold + ' / ' + rule.goldTarget + '，集齐奖励 ' + rule.goldReward + ' 点';
+        if (rule.discount) status = S.nextUpgradeDiscount ? '折扣待使用' : '折扣已使用';
+        if (S.startAlertState === 'active') status = '等待处理设备警报';
+        if (S.startAlertState === 'resolved') status = '设备已恢复';
+        document.getElementById('dStartRule').textContent = rule.name + ' · ' + status;
+      }
+    }
     document.getElementById('dInf').textContent = fmt2(S.inf);
     document.getElementById('dDead').textContent = fmt2(S.dead);
     document.getElementById('dCtry').textContent = S.ctryCount + ' / ' + MAPDATA.countries.length;
@@ -943,6 +1034,7 @@ if (typeof document !== 'undefined') (function(){
 
   var startConfirm = document.getElementById('startConfirm');
   var startConfirmCountry = document.getElementById('startConfirmCountry');
+  var startRulePreview = document.getElementById('startRulePreview');
   var pendingStart = -1;
 
   function finishStart(confirmed){
@@ -954,13 +1046,20 @@ if (typeof document !== 'undefined') (function(){
       render();
       return;
     }
+    var rule = startRuleFor(idx);
+    if (rule) {
+      S.startRule = rule;
+      S.startGold = 0;
+      S.dna = Math.max(0, S.dna + rule.points);
+      S.nextUpgradeDiscount = rule.discount || 0;
+    }
     startOne(S, idx);
     if (challenge) challenge.start();
     if (campaignMode) campaign.start(campaignSnapshot());
     if (audio) audio.play('start');
     if (guide) guide.setStage('collect');
     picked = idx; showInfo = idx;
-    updateHud(); render(); showCountry(idx);
+    updateHud(); renderNodes(); render(); showCountry(idx);
   }
 
   startConfirm.addEventListener('submit', function(event){
@@ -986,6 +1085,11 @@ if (typeof document !== 'undefined') (function(){
     if (!S.started && S.phase === 'pick'){
       pendingStart = picked = idx;
       startConfirmCountry.textContent = S.cs[idx].n;
+      if (startRulePreview) {
+        var rule = startRuleFor(idx);
+        startRulePreview.hidden = !rule;
+        startRulePreview.textContent = rule ? rule.name + ' · ' + rule.hint : '';
+      }
       render();
       if (!startConfirm.open) startConfirm.show();
       return;
@@ -1026,6 +1130,7 @@ if (typeof document !== 'undefined') (function(){
   /* ------- 开局选择 ------- */
   var cardsEl = document.getElementById('pathoCards');
   var pickBtn = document.getElementById('btnPick');
+  var pathogenName = document.getElementById('pathogenName');
   var chosen = null;
   var order = ['bacteria','virus','fungus','parasite'];
   cardsEl.innerHTML = order.map(function(k){
@@ -1065,13 +1170,19 @@ if (typeof document !== 'undefined') (function(){
 
   document.querySelector('.dname').addEventListener('click', function(){
     if (!S.started) return;
-    var v = prompt('为你的病原体命名', S.name);
-    if (v && v.trim()) { S.name = v.trim().slice(0, 12); updateHud(); }
+    var v = prompt(S.named ? '更改显示名称' : '预设名称，定性后公开', S.named ? S.name : S.pendingName);
+    if (v && v.trim()) {
+      S.pendingName = v.trim().slice(0, 12);
+      if (S.named) S.name = S.pendingName;
+      updateHud();
+    }
   });
 
   pickBtn.addEventListener('click', function(){
     if (!chosen) return;
     S = newGame(chosen, undefined, diffSel);
+    if (pathogenName) S.pendingName = pathogenName.value.trim().slice(0, 12);
+    if (S.diff === 'normal') startRuleOffset = Math.floor(Math.random() * START_RULES.length);
     campaignMode = !!(campaign && campaignUI && campaignUI.getMode() === 'campaign');
     S.phase = 'pick';
     document.getElementById('dn').textContent = S.name;
@@ -1096,7 +1207,7 @@ if (typeof document !== 'undefined') (function(){
         audio.play(S.win ? 'win' : 'lose');
       }
       var tEl = document.getElementById('endTitle');
-      tEl.textContent = S.win ? '人类灭绝' : '解药完成';
+      tEl.textContent = S.win ? '人类灭绝' : (S.startAlertState === 'failed' ? '应对失败' : '解药完成');
       tEl.className = S.win ? 'win' : '';
       document.getElementById('endSub').textContent = S.win ? '本局胜利' : '本局失败';
       document.getElementById('endStats').innerHTML =

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>瘟疫公司 · 复刻版</title>
+<title>瘟疫公司2（末日）</title>
 <link rel="stylesheet" href="style.css">
 <style>
 #boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
@@ -16,8 +16,8 @@
   <div class="hdr">
     <div class="hbadge">☣</div>
     <div class="hl">
-      <div class="dname" id="dn">未命名病原体</div>
-      <div class="hmeta"><span id="ptype">细菌</span> · 第 <b id="dnum">0</b> 天</div>
+      <div class="dname" id="dn">未知病原体</div>
+      <div class="hmeta"><span id="ptype">待定性</span> · 第 <b id="dnum">0</b> 天</div>
     </div>
     <div class="dnabox"><em>基因点数</em><b id="dna">3</b></div>
     <div class="spd">
@@ -63,9 +63,12 @@
   </div>
 
   <div class="news-row">
-    <dialog class="start-confirm" id="startConfirm" aria-label="确认起始国家" aria-describedby="startConfirmCountry">
+    <dialog class="start-confirm" id="startConfirm" aria-label="确认起始国家" aria-describedby="startConfirmCountry startRulePreview">
       <form method="dialog">
-        <strong id="startConfirmCountry" aria-live="polite" aria-atomic="true"></strong>
+        <div class="start-country" aria-live="polite" aria-atomic="true">
+          <strong id="startConfirmCountry"></strong>
+          <small class="start-rule" id="startRulePreview" hidden></small>
+        </div>
         <div class="start-actions">
           <button type="submit" value="cancel" autofocus>重选</button>
           <button type="submit" value="start">确认开局</button>
@@ -91,6 +94,13 @@
         <div class="campaign-options" id="campaignOptions"></div>
       </section>
     </section>
+    <section class="start-alert" id="startAlert" aria-labelledby="startAlertTitle" hidden>
+      <div class="start-alert-copy">
+        <h2 id="startAlertTitle">设备过热</h2>
+        <p id="startAlertText"></p>
+      </div>
+      <button id="startAlertResolve" type="button" aria-describedby="startAlertText">投入 4 点</button>
+    </section>
     <div class="guide-step" id="guideStep" hidden>
       <div class="guide-copy" role="status">
         <strong id="guideStepTitle"></strong>
@@ -106,7 +116,8 @@
     </div>
     <div class="grid" id="grid"></div>
     <div class="dataview" id="dataview" style="display:none">
-      <div class="drow"><span>病原体</span><b id="dPatho">细菌</b></div>
+      <div class="drow"><span>病原体</span><b id="dPatho">待定性</b></div>
+      <div class="drow drow-start-rule" id="dStartRuleRow" hidden><span>开局规则</span><b id="dStartRule"></b></div>
       <div class="drow"><span>存活天数</span><b id="dDay">0</b></div>
       <div class="drow"><span>已感染</span><b id="dInf">0</b></div>
       <div class="drow"><span>已死亡</span><b id="dDead">0</b></div>
@@ -142,9 +153,12 @@
     <div class="overlay-content">
       <div class="setup-main">
         <div class="setup-heading">
-          <h1>瘟疫公司</h1>
-          <div class="sub">网页版</div>
+          <h1>瘟疫公司2<wbr><span>（末日）</span></h1>
         </div>
+        <label class="setup-name" for="pathogenName">
+          <span>预设病原体名</span>
+          <input id="pathogenName" type="text" maxlength="12" placeholder="留空由剧情命名" autocomplete="off" spellcheck="false">
+        </label>
         <div class="cards" id="pathoCards"></div>
         <div class="setup-options">
           <fieldset class="mode-picker" id="modePicker">
