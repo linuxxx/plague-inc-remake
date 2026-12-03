@@ -633,6 +633,10 @@ if (typeof document !== 'undefined') (function(){
     } else if (!S.startAlertState && S.day >= rule.alertDay) {
       S.startAlertState = 'active';
       addNews(S, '设备过热警报。限期投入 ' + rule.alertCost + ' 点处理，逾期判负。');
+    } else if (!S.startAlertState && S.day >= rule.alertDay - 5) {
+      once(S, 'equipment-warning', function(){
+        addNews(S, '第 ' + rule.alertDay + ' 天有设备警报，请预留 ' + rule.alertCost + ' 点。');
+      });
     }
   }
 
@@ -643,9 +647,10 @@ if (typeof document !== 'undefined') (function(){
     if (!active) return;
     var rule = S.startRule;
     var daysLeft = Math.ceil(rule.alertDay + rule.alertDuration - S.day);
+    var missing = Math.max(0, rule.alertCost - Math.floor(S.dna));
     startAlertText.textContent = '剩 ' + daysLeft + ' 天 · 逾期判负';
-    startAlertResolve.textContent = '投入 ' + rule.alertCost + ' 点';
-    startAlertResolve.disabled = campaignChoosing() || S.dna < rule.alertCost;
+    startAlertResolve.textContent = missing ? '还缺 ' + missing + ' 点' : '投入 ' + rule.alertCost + ' 点';
+    startAlertResolve.disabled = campaignChoosing() || missing > 0;
   }
 
   function renderOpeningPressure(){
@@ -1050,6 +1055,8 @@ if (typeof document !== 'undefined') (function(){
         if (guide) guide.setStage('upgrade');
         if (challenge) challenge.bubble(S.day, Math.floor(S.dna));
         advanceCampaign('bubble');
+        updateHud();
+        renderNodes();
       }
       if (audio) audio.play(t);
     });
@@ -1243,11 +1250,15 @@ if (typeof document !== 'undefined') (function(){
   var nodeSig = '', availabilitySig = '';
   function renderTabAvailability(){
     var counts = {tra:0, sym:0, abi:0};
+    var names = {tra:'传播', sym:'症状', abi:'能力', data:'数据'};
     if (S.started && !S.over) NODES.forEach(function(node){ if (canBuy(S, node)) counts[node.cat]++; });
     tabs.forEach(function(tab){
-      var count = counts[tab.dataset.cat] || 0;
+      var category = tab.dataset.cat;
+      var count = counts[category] || 0;
       tab.classList.toggle('has-available', count > 0);
+      tab.dataset.available = count;
       tab.title = count ? count + ' 项可升级' : '';
+      tab.setAttribute('aria-label', names[category] + (count ? '，' + count + ' 项可升级' : ''));
     });
   }
 
