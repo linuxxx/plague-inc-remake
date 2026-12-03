@@ -61,11 +61,64 @@
     ]
   };
 
+  function symptomNotes(first, second, delay) {
+    return [
+      { shape: 'triangle', pitch: first, level: 0.085, duration: 0.12 },
+      { pitch: second, level: 0.065, duration: 0.13, delay: delay }
+    ];
+  }
+
+  const SYMPTOM_CUES = {
+    nau: symptomNotes(325, 262, 0.082),
+    vom: [
+      { shape: 'noise', filter: ['bandpass', 560, 0.9], level: 0.12, attack: 0.018, duration: 0.16 },
+      { shape: 'triangle', pitch: 172, endPitch: 109, level: 0.085, duration: 0.14, delay: 0.048 }
+    ],
+    dia: symptomNotes(382, 298, 0.047),
+    dys: symptomNotes(216, 162, 0.105),
+    cou: CUES.cough,
+    sne: [
+      { shape: 'noise', filter: ['bandpass', 910, 0.9], level: 0.075, attack: 0.035, duration: 0.09 },
+      { shape: 'noise', filter: ['bandpass', 1750, 0.72], level: 0.19, attack: 0.011, duration: 0.15, delay: 0.065 }
+    ],
+    pne: [
+      { shape: 'noise', filter: ['bandpass', 800, 1.2], level: 0.12, attack: 0.067, duration: 0.25 },
+      { pitch: 231, endPitch: 189, level: 0.055, duration: 0.11, delay: 0.13 }
+    ],
+    arf: [
+      { shape: 'noise', filter: ['bandpass', 490, 1.2], level: 0.13, attack: 0.05, duration: 0.21 },
+      { shape: 'noise', filter: ['bandpass', 710, 0.82], level: 0.085, attack: 0.035, duration: 0.15, delay: 0.19 }
+    ],
+    ras: [
+      { shape: 'noise', filter: ['bandpass', 1940, 1.25], level: 0.11, duration: 0.067 },
+      { shape: 'noise', filter: ['bandpass', 1460, 1.1], level: 0.09, duration: 0.086, delay: 0.066 }
+    ],
+    swe: [
+      { shape: 'noise', filter: ['bandpass', 1180, 1.35], level: 0.11, attack: 0.047, duration: 0.16 },
+      { pitch: 414, endPitch: 287, level: 0.045, duration: 0.13, delay: 0.045 }
+    ],
+    les: symptomNotes(431, 357, 0.065),
+    nec: symptomNotes(247, 130, 0.07),
+    hem: symptomNotes(182, 176, 0.145),
+    fev: symptomNotes(540, 720, 0.11),
+    hea: symptomNotes(463, 412, 0.09),
+    ins: symptomNotes(493, 493, 0.145),
+    psy: symptomNotes(520, 318, 0.055),
+    com: symptomNotes(365, 195, 0.12),
+    mus: symptomNotes(295, 225, 0.038),
+    joi: symptomNotes(611, 465, 0.06),
+    par: symptomNotes(284, 171, 0.10),
+    tof: symptomNotes(155, 117, 0.13),
+    ane: symptomNotes(408, 263, 0.09),
+    imm: symptomNotes(354, 453, 0.115)
+  };
+
   const musicVoices = new Set();
   let context, master, musicBus, effectBus, noise;
   let muted = false, musicEnabled = false, masterOpen = false;
   let resumePending = null, pendingCue = null;
   let musicTimer = null, step = 0, nextStepAt = 0;
+  let lastSymptomAt = -Infinity;
 
   function fade(param, target, duration) {
     const now = context.currentTime;
@@ -214,7 +267,7 @@
     if (context.state === 'running' && pendingCue) {
       const cue = pendingCue;
       pendingCue = null;
-      play(cue);
+      playCue(cue.notes, cue.symptom);
     }
   }
 
@@ -277,15 +330,18 @@
     }
   }
 
-  function play(name) {
-    const cue = CUES[name];
-    if (!Array.isArray(cue) || !context || !audible()) return;
+  function playCue(notes, symptom) {
+    if (!Array.isArray(notes) || !context || !audible()) return;
     if (context.state !== 'running') {
-      if (resumePending) pendingCue = name;
+      if (resumePending) pendingCue = { notes: notes, symptom: symptom };
       return;
     }
-    const time = context.currentTime + 0.006;
-    cue.forEach(function (spec) { voice(effectBus, time, spec); });
+    const now = context.currentTime;
+    if (symptom) {
+      if (now - lastSymptomAt < 0.45) return;
+      lastSymptomAt = now;
+    }
+    notes.forEach(function (spec) { voice(effectBus, now + 0.006, spec); });
   }
 
   document.addEventListener('visibilitychange', function () {
@@ -296,7 +352,8 @@
 
   window.GameAudio = {
     unlock: unlock,
-    play: play,
+    play: function (name) { playCue(CUES[name], false); },
+    playSymptom: function (nodeId) { playCue(SYMPTOM_CUES[nodeId], true); },
     setMuted: function (value) {
       muted = Boolean(value);
       if (muted) pendingCue = null;

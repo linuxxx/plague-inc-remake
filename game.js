@@ -117,6 +117,7 @@ function startOne(s, idx) {
   c.everInf = true;
   s.ctryCount = 1;
   s.started = true;
+  s.motherCountry = idx;
   s.phase = 'play';
   if (s.rules.openingDays) refreshOpeningPressure(s);
   addNews(s, '零号病人在' + c.n + '被发现，当地医院束手无策。');
@@ -155,8 +156,22 @@ function canUpgradeSystem(s) {
 function upgradeSystem(s) {
   if (!canUpgradeSystem(s)) return false;
   s.systemLevel++;
-  addNews(s, '病原体系统升至 ' + s.systemLevel + ' 级，开放了更多进化项目。');
+  addNews(s, '瘟疫母体升至 ' + s.systemLevel + ' 级，开放了更多进化项目。');
   return true;
+}
+
+function motherHealth(s) {
+  if (s.over && !s.win) return 0;
+  var health = 100 - s.cure;
+  var deadline = s.openingPressureDeadline;
+  if (deadline && deadline < OPENING_PRESSURE_END) {
+    health = Math.min(health, (deadline - s.day) / s.rules.openingDays * 100);
+  }
+  if (s.startAlertState === 'active') {
+    var rule = s.startRule;
+    health = Math.min(health, (rule.alertDay + rule.alertDuration - s.day) / rule.alertDuration * 100);
+  }
+  return Math.max(0, Math.min(100, health));
 }
 
 // 开局维持只取决于游戏天数和玩家实际购买的进化。
@@ -391,6 +406,7 @@ function tickSim(s, dt) {   // dt: 天
     if (pool.length) {
       var pick = pool[Math.floor(Math.random() * pool.length)];
       s.owned[pick.id] = 1;
+      s.lastSymptom = pick.id;
       s.mods.inf += pick.inf || 0; s.mods.sev += pick.sev || 0; s.mods.let += pick.let || 0;
       addNews(s, '病原体自发突变，获得症状「' + pick.n + '」。');
     }
@@ -495,6 +511,9 @@ if (typeof document !== 'undefined') (function(){
   var systemLevel = document.getElementById('systemLevel');
   var systemProgressText = document.getElementById('systemProgressText');
   var systemUpgrade = document.getElementById('systemUpgrade');
+  var motherMeter = document.getElementById('motherHealth');
+  var motherHealthValue = document.getElementById('motherHealthValue');
+  var motherHealthFill = document.getElementById('motherHealthFill');
   var startAlert = document.getElementById('startAlert');
   var startAlertText = document.getElementById('startAlertText');
   var startAlertResolve = document.getElementById('startAlertResolve');
@@ -584,8 +603,21 @@ if (typeof document !== 'undefined') (function(){
     var ready = canUpgradeSystem(S);
     systemUpgrade.disabled = !ready;
     var description = target === undefined ? '已满级' : '累计获得 ' + earned + ' 点，升级需要 ' + target + ' 点';
-    if (ready) description += '，可升级系统';
-    systemUpgrade.setAttribute('aria-label', '病原体系统 ' + S.systemLevel + ' 级，' + description);
+    if (ready) description += '，可升级母体';
+    systemUpgrade.setAttribute('aria-label', '瘟疫母体 ' + S.systemLevel + ' 级，' + description);
+  }
+
+  function renderMotherHealth(){
+    if (!motherMeter) return;
+    motherMeter.hidden = !S.started || campaignChoosing();
+    if (motherMeter.hidden) return;
+    var health = Math.ceil(motherHealth(S));
+    var critical = health <= 25;
+    if (motherMeter.classList.contains('is-critical') !== critical) lastAircraftFrame = null;
+    motherMeter.setAttribute('aria-valuenow', health);
+    motherMeter.classList.toggle('is-critical', critical);
+    motherHealthValue.textContent = health + '%';
+    if (motherHealthFill) motherHealthFill.style.width = health + '%';
   }
 
   if (systemUpgrade) systemUpgrade.addEventListener('click', function(){
@@ -656,6 +688,8 @@ if (typeof document !== 'undefined') (function(){
   var aircraftCtx = aircraftCanvas.getContext('2d');
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   var aircraftTime = 0, lastAircraftFrame = null;
+  var mapEffects = window.GameMapEffects && window.GameMapEffects.create();
+  var mapEffectsTime = 0, effectsVisible = false;
   var aircraftShape = new Path2D('M10 0Q10-1.6 7-1.6H2L-4-8H-6L-2.8-1.6H-7L-9-4H-11L-9.5 0L-11 4H-9L-7 1.6H-2.8L-6 8H-4L2 1.6H7Q10 1.6 10 0Z');
 
   // 地图装饰使用固定的归一化画布坐标。
@@ -664,6 +698,22 @@ if (typeof document !== 'undefined') (function(){
     { from: [.86,.69], bend: [.55,.77], to: [.19,.57], offset: 9.2 },
     { from: [.28,.68], bend: [.57,.54], to: [.91,.40], offset: 16.5 }
   ];
+
+  // 装饰路线取画布比例，和游戏地图上的地点、线路或数值无关。
+  var mapRouteKinds = ['land', 'water', 'air', 'bird'];
+  var mapRoutePoints = [[.20,.58], [.46,.48], [.24,.67], [.72,.67], [.16,.46], [.83,.52], [.36,.43], [.86,.40]];
+
+  function addMapEffect(kind){
+    if (!mapEffects || !S.started || S.over) return;
+    var offset = mapRouteKinds.indexOf(kind) * 2;
+    mapEffects.add(kind, offset, offset + 1, mapEffectsTime);
+    lastAircraftFrame = null;
+  }
+
+  function projectMapEffect(index){
+    var point = mapRoutePoints[index];
+    return [point[0] * W, point[1] * H];
+  }
 
   function merc(lat){ return Math.log(Math.tan(Math.PI/4 + lat * Math.PI / 360)); }
 
@@ -789,6 +839,32 @@ if (typeof document !== 'undefined') (function(){
     aircraftCtx.restore();
   }
 
+  function drawMother(health){
+    var country = S.cs[S.motherCountry];
+    if (!country) return;
+    var point = project(country.x, country.y);
+    var x = Math.max(11, Math.min(W - 11, point[0]));
+    var y = Math.max(11, Math.min(H - 11, point[1]));
+    var accent = health <= 25 ? '#ff9c86' : '#e3c1ff';
+    aircraftCtx.save();
+    aircraftCtx.beginPath();
+    aircraftCtx.arc(x, y, 9, 0, Math.PI * 2);
+    aircraftCtx.fillStyle = '#1d1126';
+    aircraftCtx.fill();
+    aircraftCtx.strokeStyle = accent;
+    aircraftCtx.lineWidth = 1.5;
+    aircraftCtx.stroke();
+    aircraftCtx.beginPath();
+    aircraftCtx.moveTo(x, y - 4);
+    aircraftCtx.lineTo(x + 4, y);
+    aircraftCtx.lineTo(x, y + 4);
+    aircraftCtx.lineTo(x - 4, y);
+    aircraftCtx.closePath();
+    aircraftCtx.fillStyle = accent;
+    aircraftCtx.fill();
+    aircraftCtx.restore();
+  }
+
   function updateAircraft(ts, elapsed){
     if (!aircraftCtx || !W) return;
     if (!S.started || S.over) {
@@ -798,12 +874,28 @@ if (typeof document !== 'undefined') (function(){
       }
       return;
     }
-    var moving = S.speed > 0 && !campaignChoosing() && !reducedMotion.matches;
+    var running = S.speed > 0 && !campaignChoosing();
+    var moving = running && !reducedMotion.matches;
+    if (running) mapEffectsTime += elapsed * 1000;
     if (moving) aircraftTime = (aircraftTime + elapsed) % 22;
-    if (lastAircraftFrame !== null && (!moving || ts - lastAircraftFrame < 32)) return;
+    if (lastAircraftFrame !== null && (!(moving || (running && effectsVisible)) || ts - lastAircraftFrame < 32)) return;
     aircraftCtx.clearRect(0,0,W,H);
     aircraftPaths.forEach(drawAircraft);
+    var health = motherHealth(S);
+    effectsVisible = !!mapEffects && mapEffects.draw(aircraftCtx, projectMapEffect, mapEffectsTime, W, H,
+      reducedMotion.matches, health / 100);
+    drawMother(health);
     lastAircraftFrame = ts;
+  }
+
+  if (reducedMotion.addEventListener) {
+    reducedMotion.addEventListener('change', function(){ lastAircraftFrame = null; });
+  }
+
+  function playSymptom(id){
+    if (!audio) return;
+    if (audio.playSymptom) audio.playSymptom(id);
+    else audio.play(id === 'cou' ? 'cough' : 'evolve');
   }
 
   /* ------- 气泡 ------- */
@@ -882,11 +974,15 @@ if (typeof document !== 'undefined') (function(){
     lastT = ts;
     var sp = S.speed;
     if (sp > 0 && !S.over && S.phase === 'play' && S.started && !campaignChoosing()){
+      var previousCountryCount = S.ctryCount;
+      var previousSymptom = S.lastSymptom;
       tickSim(S, real / BAL.daySec * sp);
       advanceStartAlert();
       advanceOpeningPressure(S);
       advanceCampaign();
       if (!S.over && !campaignChoosing()) {
+        if (S.ctryCount > previousCountryCount) addMapEffect(mapRouteKinds[S.ctryCount % mapRouteKinds.length]);
+        if (S.lastSymptom !== previousSymptom) playSymptom(S.lastSymptom);
         bubbleTimer += real * sp;
         if (bubbleTimer > BAL.bubbleSec){
           bubbleTimer = 0;
@@ -898,6 +994,7 @@ if (typeof document !== 'undefined') (function(){
         }
       }
     }
+    if (S.over) checkEnd();
     if (ts - lastRender > 260 || forceRender) { render(); lastRender = ts; forceRender = false; }
     updateAircraft(ts, real);
     requestAnimationFrame(loop);
@@ -952,6 +1049,7 @@ if (typeof document !== 'undefined') (function(){
     curePct.textContent = (S.cureOn ? (S.cure >= 99.5 ? '完成' : S.cure.toFixed(1) + '%') : '未启动');
     if (S.newsDirty && S.news[0]) { newsTxt.textContent = S.news[0]; S.newsDirty = false; }
     renderSystemProgress();
+    renderMotherHealth();
     renderOpeningPressure();
     renderStartAlert();
     showCampaign();
@@ -995,9 +1093,9 @@ if (typeof document !== 'undefined') (function(){
         var tierLocked = !owned && !nodeUnlocked(S, n);
         var available = !owned && canBuy(S, n);
         var cls = owned ? 'own' : (available ? 'can' : (tierLocked ? 'lock tier-lock' : 'lock'));
-        var state = owned ? '已升级' : (available ? '可升级' : (tierLocked ? '系统 ' + nodeSystemLevel(n) + ' 级' : '未升级'));
+        var state = owned ? '已升级' : (available ? '可升级' : (tierLocked ? '母体 ' + nodeSystemLevel(n) + ' 级' : '未升级'));
         var cost = owned ? '' : nodeCost(S, n);
-        var label = n.n + '，' + (tierLocked ? '需要病原体' : '') + state + (owned ? '' : '，需要 ' + cost + ' 点');
+        var label = n.n + '，' + (tierLocked ? '需要瘟疫' : '') + state + (owned ? '' : '，需要 ' + cost + ' 点');
         html += '<button type="button" class="node '+cls+'" data-id="'+n.id+'"'
              + ' aria-label="'+label+'" aria-disabled="'+!available+'">'
              + '<span class="node-meta"><span class="node-state">'
@@ -1021,7 +1119,10 @@ if (typeof document !== 'undefined') (function(){
         if (trackChallenge) challenge.update(S.day, Math.floor(S.dna));
         var id = this.dataset.id;
         if (buyNode(S, id)) {
-          if (audio) audio.play(id === 'cou' ? 'cough' : 'evolve');
+          if (cat === 'sym') playSymptom(id);
+          else if (audio) audio.play('evolve');
+          if (cat === 'tra') addMapEffect(id.indexOf('air') === 0 ? 'air' : (id.indexOf('wat') === 0 ? 'water' : 'land'));
+          lastAircraftFrame = null;
           if (guide && S.started) guide.setStage('done');
           if (trackChallenge) challenge.purchase(cat, S.day, Math.floor(S.dna));
           if (S.started) advanceCampaign('purchase');
@@ -1160,6 +1261,7 @@ if (typeof document !== 'undefined') (function(){
       S.nextUpgradeDiscount = rule.discount || 0;
     }
     startOne(S, idx);
+    lastAircraftFrame = null;
     if (challenge) challenge.start();
     if (campaignMode) campaign.start(campaignSnapshot());
     if (audio) audio.play('start');
@@ -1287,6 +1389,9 @@ if (typeof document !== 'undefined') (function(){
   pickBtn.addEventListener('click', function(){
     if (!chosen) return;
     S = newGame(chosen, undefined, diffSel);
+    if (mapEffects) mapEffects.clear();
+    effectsVisible = false;
+    mapEffectsTime = 0;
     if (pathogenName) S.pendingName = pathogenName.value.trim().slice(0, 12);
     if (S.diff === 'normal') startRuleOffset = Math.floor(Math.random() * START_RULES.length);
     campaignMode = !!(campaign && campaignUI && campaignUI.getMode() === 'campaign');
@@ -1319,7 +1424,8 @@ if (typeof document !== 'undefined') (function(){
       document.getElementById('endStats').innerHTML =
         '<span class="rl">' + (S.reason||'') + '</span>存活天数 <b>' + Math.floor(S.day) + '</b><br>'
         + '感染人口 <b>' + fmt2(S.inf) + '</b> · 死亡 <b>' + fmt2(S.dead) + '</b><br>'
-        + '感染国家 <b>' + S.ctryCount + '/' + MAPDATA.countries.length + '</b>';
+        + '感染国家 <b>' + S.ctryCount + '/' + MAPDATA.countries.length + '</b><br>'
+        + '母体生命 <b>' + Math.ceil(motherHealth(S)) + '%</b>';
       if (challenge) challenge.end(S.day, Math.floor(S.dna));
       if (campaignMode) {
         campaign.end(S.win, campaignSnapshot());
