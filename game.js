@@ -42,7 +42,7 @@ var PATHOGENS = {
   fungus:   { name:'真菌', ic:'🍄', inf:6,  sev:2, let:1, mut:0.003, dna:1.10,
     desc:'孢子扩散，跨洲传播极慢。想出海必须先点出空港/水源相关的传播。' },
   parasite: { name:'寄生虫', ic:'🪱', inf:7,  sev:4, let:3, mut:0.007, dna:1.00,
-    desc:'高致死起步，但会被宿主的死亡拖累传播。适合慢慢养、最后一击。' }
+    desc:'致死潜力较高，出现带致死效果的症状后才会发挥。适合慢慢养、最后一击。' }
 };
 
 var NODES = [
@@ -242,7 +242,7 @@ function stats(s) {
   return {
     inf: p.inf + m.inf,
     sev: p.sev + m.sev,
-    let: p.let + m.let,
+    let: m.let > 0 ? p.let + m.let : 0,
     mut: Math.max(0.004, p.mut + m.mut)
   };
 }
@@ -330,9 +330,18 @@ function climateF(s, c) {
   return 1.0;
 }
 
+function addEventCases(s, c, amount) {
+  // 限制单次游戏事件的病例增量，避免开局人数一步跳到后期规模。
+  var limit = Math.max(3, Math.floor(s.inf * 0.1));
+  var add = Math.max(0, Math.min(c.pop - c.dead - c.inf, amount, limit));
+  c.inf += add;
+  s.inf += add;
+  return add;
+}
+
 function seedCountry(s, c, amount) {
-  if (c.inf >= c.pop) return 0;
-  var add = Math.min(c.pop - c.inf, Math.max(1, amount));
+  var add = addEventCases(s, c, Math.max(1, amount));
+  if (!add) return 0;
   if (!c.everInf) {
     c.everInf = true;
     s.ctryCount++;
@@ -340,7 +349,6 @@ function seedCountry(s, c, amount) {
     if (s.ctryCount > 4 && s.ctryCount % 12 === 0)
       addNews(s, '已有 ' + s.ctryCount + ' 个国家出现病例。');
   }
-  c.inf += add;
   return add;
 }
 
@@ -370,7 +378,6 @@ function tickSim(s, dt) {   // dt: 天
       if (dd > c.inf) dd = c.inf;
       c.inf -= dd; c.dead += dd;
     }
-    if (c.inf + c.dead >= pop) { c.inf = 0; c.dead = pop; }
   }
 
   // ---------- 跨境传播 ----------
@@ -536,8 +543,8 @@ function popBubble(s, b) {
   if (b.t === 'dna') creditDna(s, b.v || 1);
   else {
     var c = s.cs[b.ci];
-    var add = Math.min(c.pop - c.inf, Math.max(2, c.pop * 0.004));
-    c.inf += add;
+    var eventSize = Math.min(c.pop * 0.004, Math.ceil(c.inf * 0.08));
+    addEventCases(s, c, Math.max(2, eventSize));
   }
 }
 //</SIM>
@@ -550,10 +557,7 @@ if (typeof document !== 'undefined') (function(){
   var audio = window.GameAudio;
   var guide = window.GameGuide;
   var challenge = window.GameChallenge;
-  var campaign = window.GameCampaign;
-  var campaignUI = window.GameCampaignUI;
-  var campaignMode = false;
-  // 开局规则是本局轮换分配的点数与关卡目标。
+  // 开局规则是本局轮换分配的点数与额外任务。
   var START_RULES = [
     { name:'即用补给', points:2 },
     { name:'收集委托', points:-1, goldTarget:3, goldReward:5 },
@@ -650,14 +654,14 @@ if (typeof document !== 'undefined') (function(){
     var missing = Math.max(0, rule.alertCost - Math.floor(S.dna));
     startAlertText.textContent = '剩 ' + daysLeft + ' 天 · 逾期判负';
     startAlertResolve.textContent = missing ? '还缺 ' + missing + ' 点' : '投入 ' + rule.alertCost + ' 点';
-    startAlertResolve.disabled = campaignChoosing() || missing > 0;
+    startAlertResolve.disabled = missing > 0;
   }
 
   function renderOpeningPressure(){
     if (!openingPressure) return;
     var deadline = S.openingPressureDeadline;
     var observing = S.started && S.day < OPENING_OBSERVATION_DAYS;
-    openingPressure.hidden = (!deadline && !observing) || S.over || campaignChoosing();
+    openingPressure.hidden = (!deadline && !observing) || S.over;
     if (openingPressure.hidden) return;
     var needsUpgrade = !observing && deadline < OPENING_PRESSURE_END;
     var daysLeft = Math.ceil((observing ? OPENING_OBSERVATION_DAYS : Math.min(deadline, OPENING_PRESSURE_END)) - S.day);
@@ -670,7 +674,7 @@ if (typeof document !== 'undefined') (function(){
 
   function renderSystemProgress(){
     if (!systemProgress) return;
-    systemProgress.hidden = S.over || campaignChoosing();
+    systemProgress.hidden = S.over;
     if (systemProgress.hidden) return;
     var next = SYSTEM_UPGRADES[S.systemLevel];
     var earned = Math.floor(S.dnaEarned);
@@ -693,7 +697,7 @@ if (typeof document !== 'undefined') (function(){
 
   function renderMotherHealth(){
     if (!motherMeter) return;
-    motherMeter.hidden = !S.started || campaignChoosing();
+    motherMeter.hidden = !S.started;
     if (motherMeter.hidden) return;
     var status = motherStatus(S);
     var health = Math.ceil(status.health);
@@ -714,66 +718,26 @@ if (typeof document !== 'undefined') (function(){
   }
 
   if (systemUpgrade) systemUpgrade.addEventListener('click', function(){
-    if (campaignChoosing() || !upgradeSystem(S)) return;
+    if (!upgradeSystem(S)) return;
     if (audio) audio.play('evolve');
     updateHud(); renderNodes();
   });
 
   if (startAlertResolve) startAlertResolve.addEventListener('click', function(){
     var rule = S.startRule;
-    if (S.over || campaignChoosing() || S.startAlertState !== 'active' || S.dna < rule.alertCost) return;
+    if (S.over || S.startAlertState !== 'active' || S.dna < rule.alertCost) return;
     S.dna -= rule.alertCost;
     S.startAlertState = 'resolved';
     addNews(S, '设备恢复运行，过热警报解除。');
     updateHud(); renderNodes();
   });
 
-  function campaignSnapshot(){
-    return {day:S.day, points:Math.floor(S.dna), level:S.systemLevel, cureOn:S.cureOn, cure:S.cure,
-            progress:S.totalPop ? (S.inf + S.dead) / S.totalPop * 100 : 0};
-  }
-
-  function campaignChoosing(){
-    return campaignMode && campaign.isChoosing();
-  }
-
   function helpOpen(){
     return !!(guide && guide.isHelpOpen && guide.isHelpOpen());
   }
 
   function gameClockPaused(){
-    return S.speed <= 0 || campaignChoosing() || helpOpen() || document.hidden;
-  }
-
-  function showCampaign(){
-    if (campaignMode) campaignUI.render(campaign.getView());
-  }
-
-  function settleCampaign(){
-    if (typeof campaign.getSettlement !== 'function') return;
-    var result = campaign.getSettlement();
-    if (result) endGame(S, result.won, result.reason, result.title);
-  }
-
-  function advanceCampaign(action){
-    if (!campaignMode || S.over) return;
-    creditDna(S, campaign.update(campaignSnapshot(), action));
-    settleCampaign();
-    if (campaignChoosing()) {
-      bubblesEl.inert = true;
-      updateHud();
-    }
-  }
-
-  if (campaign && campaignUI) {
-    campaignUI.onChoice(function(optionId){
-      if (!campaignChoosing() || S.over) return;
-      creditDna(S, campaign.choose(optionId, campaignSnapshot()));
-      settleCampaign();
-      bubblesEl.inert = campaignChoosing();
-      updateHud();
-      renderNodes();
-    });
+    return S.speed <= 0 || helpOpen() || document.hidden;
   }
 
   var W = 0, H = 0, DPR = 1, paths = [];
@@ -1046,7 +1010,7 @@ if (typeof document !== 'undefined') (function(){
     positionBubble(b);
     el.addEventListener('click', function(ev){
       ev.stopPropagation();
-      if (S.over || campaignChoosing() || helpOpen()) return;
+      if (S.over || helpOpen()) return;
       popBubble(S, b);
       el.remove(); S.bubbles.splice(S.bubbles.indexOf(b),1);
       if (t === 'dna') {
@@ -1054,10 +1018,9 @@ if (typeof document !== 'undefined') (function(){
         pulseDna();
         if (guide) guide.setStage('upgrade');
         if (challenge) challenge.bubble(S.day, Math.floor(S.dna));
-        advanceCampaign('bubble');
-        updateHud();
-        renderNodes();
       }
+      updateHud();
+      if (t === 'dna') renderNodes();
       if (audio) audio.play(t);
     });
     bubblesEl.appendChild(el);
@@ -1092,9 +1055,8 @@ if (typeof document !== 'undefined') (function(){
       if (gameDays > 0) tickSim(S, gameDays);
       advanceStartAlert();
       advanceOpeningPressure(S);
-      advanceCampaign();
       closeEvolutionObservations(S);
-      if (!S.over && !campaignChoosing()) {
+      if (!S.over) {
         if (S.ctryCount > previousCountryCount) addMapEffect(mapRouteKinds[S.ctryCount % mapRouteKinds.length]);
         if (S.lastSymptom !== previousSymptom) playSymptom(S.lastSymptom);
         for (var i = S.bubbles.length - 1; i >= 0; i--){
@@ -1225,7 +1187,6 @@ if (typeof document !== 'undefined') (function(){
     renderMotherHealth();
     renderOpeningPressure();
     renderStartAlert();
-    showCampaign();
   }
 
   /* ------- 进化面板 ------- */
@@ -1339,7 +1300,7 @@ if (typeof document !== 'undefined') (function(){
     for (var j = 0; j < els.length; j++){
       if (els[j].dataset.id === focusedId) els[j].focus({preventScroll:true});
       els[j].addEventListener('click', function(){
-        if (S.over || campaignChoosing()) return;
+        if (S.over) return;
         var trackChallenge = challenge && S.started;
         if (trackChallenge) challenge.update(S.day, Math.floor(S.dna));
         var id = this.dataset.id;
@@ -1350,7 +1311,6 @@ if (typeof document !== 'undefined') (function(){
           lastAircraftFrame = null;
           if (guide && S.started) guide.setStage('done');
           if (trackChallenge) challenge.purchase(cat, S.day, Math.floor(S.dna));
-          if (S.started) advanceCampaign('purchase');
           this.classList.remove('can');
           renderNodes(); updateHud();
         }
@@ -1506,7 +1466,6 @@ if (typeof document !== 'undefined') (function(){
     startOne(S, idx);
     lastAircraftFrame = null;
     if (challenge) challenge.start();
-    if (campaignMode) campaign.start(campaignSnapshot());
     if (audio) audio.play('start');
     if (guide) guide.setStage('collect');
     picked = idx; showInfo = idx;
@@ -1573,7 +1532,7 @@ if (typeof document !== 'undefined') (function(){
   for (var s2 = 0; s2 < spBtns.length; s2++){
     spBtns[s2].setAttribute('aria-pressed', String(+spBtns[s2].dataset.s === S.speed));
     spBtns[s2].addEventListener('click', function(){
-      if (S.over || campaignChoosing()) return;
+      if (S.over) return;
       S.speed = +this.dataset.s;
       for (var k = 0; k < spBtns.length; k++) {
         var selected = spBtns[k] === this;
@@ -1593,7 +1552,7 @@ if (typeof document !== 'undefined') (function(){
   cardsEl.innerHTML = order.map(function(k){
     var p = PATHOGENS[k];
     return '<button type="button" class="card" aria-pressed="false" data-k="'+k+'"><span class="ci">'+p.ic+'</span><span class="cm">'
-      + '<b>'+p.name+'</b><span>传染 '+p.inf+' · 严重 '+p.sev+' · 致死 '+p.let+' · 突变 '+(p.mut*100).toFixed(0)+'%</span>'
+      + '<b>'+p.name+'</b><span>传染 '+p.inf+' · 严重 '+p.sev+' · 致死潜力 '+p.let+' · 突变 '+(p.mut*100).toFixed(0)+'%</span>'
       + '<span>'+p.desc+'</span></span></button>';
   }).join('');
   var cards = cardsEl.querySelectorAll('.card');
@@ -1649,7 +1608,6 @@ if (typeof document !== 'undefined') (function(){
     mapEffectsTime = 0;
     if (pathogenName) S.pendingName = pathogenName.value.trim().slice(0, 12);
     if (S.diff === 'normal') startRuleOffset = Math.floor(Math.random() * START_RULES.length);
-    campaignMode = !!(campaign && campaignUI && campaignUI.getMode() === 'campaign');
     S.phase = 'pick';
     document.getElementById('dn').textContent = S.name;
     document.getElementById('startScreen').style.display = 'none';
@@ -1684,9 +1642,6 @@ if (typeof document !== 'undefined') (function(){
         + '感染国家 <b>' + S.ctryCount + '/' + MAPDATA.countries.length + '</b><br>'
         + '母体生命 <b>' + Math.ceil(motherHealth(S)) + '%</b>';
       if (challenge) challenge.end(S.day, Math.floor(S.dna));
-      if (campaignMode) {
-        campaign.end(S.win, campaignSnapshot());
-      }
       updateHud();
       var endScreen = document.getElementById('endScreen');
       endScreen.style.display = 'flex';
@@ -1698,7 +1653,7 @@ if (typeof document !== 'undefined') (function(){
 
   var hudTimer = setInterval(function(){
     updateHud();
-    if (!S.over && !campaignChoosing() && !helpOpen() && !document.hidden) tickFlash();
+    if (!S.over && !helpOpen() && !document.hidden) tickFlash();
     if (!S.over) renderNodes();
     if (S.over) checkEnd();
   }, 400);
