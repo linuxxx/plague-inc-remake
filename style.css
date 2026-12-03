@@ -256,6 +256,7 @@ button{touch-action:manipulation}
 .node-status-icon{display:inline-block;flex:none;font-size:.95em;line-height:1;font-weight:800}
 .node .cost{grid-area:2/2/3/3;justify-self:end;color:var(--node-accent);
       font-weight:700;font-variant-numeric:tabular-nums}
+.node-replay{grid-area:1/2/2/3;justify-self:end;font-size:var(--text-detail);line-height:1}
 .node .ic{grid-area:2/1/3/-1;font-size:1.125rem;line-height:1.05}
 .node:not(.own) .ic{grid-column:1/2}
 .node .nm{grid-area:3/1/4/-1;font-size:var(--text-small);line-height:1.25;
@@ -266,6 +267,8 @@ button{touch-action:manipulation}
 @media (hover:hover){.node.can:hover{border-color:var(--gold);background:#473124}}
 .node.own{--node-accent:#aaf0ca;--node-badge:#2c4639;
       border-color:#62967d;background:#203029;color:#e5f7ed}
+.node.own[aria-disabled="false"]{cursor:pointer}
+@media (hover:hover){.node.own[aria-disabled="false"]:hover{border-color:var(--node-accent)}}
 .node.lock{grid-template-rows:auto 1fr auto auto}
 .node.lock .node-status-icon{filter:grayscale(1)}
 .node.lock .ic{filter:grayscale(.9) brightness(.76)}

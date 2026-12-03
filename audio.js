@@ -1,4 +1,4 @@
-/* 原创配乐和反馈音，由浏览器实时合成。 */
+/* 浏览器合成的配乐与反馈音，咳嗽使用一段公有领域录音。 */
 (function () {
   'use strict';
 
@@ -16,6 +16,8 @@
     [1, 0, 0.55, 0, 0.8, 0, 0, 0]
   ];
   const SIGNALS = { 11: 69, 19: 67, 30: 65, 38: 64, 46: 60, 52: 65, 59: 62 };
+  // Short Coughs，stilgar，公有领域。https://commons.wikimedia.org/wiki/File:Short_coughs.ogg
+  const coughUrl = document.currentScript && new URL('sfx/cough.mp3', document.currentScript.src);
 
   const CUES = {
     dna: [
@@ -114,11 +116,12 @@
   };
 
   const musicVoices = new Set();
-  let context, master, musicBus, effectBus, noise;
+  let context, master, musicBus, effectBus, noise, coughSample;
   let muted = false, musicEnabled = false, masterOpen = false;
   let resumePending = null, pendingCue = null;
   let musicTimer = null, step = 0, nextStepAt = 0;
   let lastSymptomAt = -Infinity;
+  let lastCoughAt = -Infinity;
 
   function fade(param, target, duration) {
     const now = context.currentTime;
@@ -138,9 +141,9 @@
     const volume = context.createGain();
     let source;
 
-    if (spec.shape === 'noise') {
+    if (spec.buffer || spec.shape === 'noise') {
       source = context.createBufferSource();
-      source.buffer = noise;
+      source.buffer = spec.buffer || noise;
     } else {
       source = context.createOscillator();
       source.type = spec.shape || 'sine';
@@ -267,7 +270,7 @@
     if (context.state === 'running' && pendingCue) {
       const cue = pendingCue;
       pendingCue = null;
-      playCue(cue.notes, cue.symptom);
+      playCue(cue.notes, cue.symptom, cue.manual);
     }
   }
 
@@ -295,6 +298,17 @@
       for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
       nextContext.addEventListener('statechange', syncAudio);
       context = nextContext;
+      if (coughUrl) {
+        fetch(coughUrl).then(function (response) {
+          if (response.ok) return response.arrayBuffer();
+        }).then(function (data) {
+          if (data) return nextContext.decodeAudioData(data);
+        }).then(function (sample) {
+          coughSample = sample;
+        }).catch(function () {
+          // 录音无法加载时，保留合成音作为反馈。
+        });
+      }
     } catch (error) {
       nextContext.close().catch(function () {});
       throw error;
@@ -330,16 +344,28 @@
     }
   }
 
-  function playCue(notes, symptom) {
+  function playCue(notes, symptom, manual) {
     if (!Array.isArray(notes) || !context || !audible()) return;
     if (context.state !== 'running') {
-      if (resumePending) pendingCue = { notes: notes, symptom: symptom };
+      if (resumePending && (manual || !pendingCue || !pendingCue.manual)) {
+        pendingCue = { notes: notes, symptom: symptom, manual: manual };
+      }
       return;
     }
     const now = context.currentTime;
-    if (symptom) {
-      if (now - lastSymptomAt < 0.45) return;
-      lastSymptomAt = now;
+    if (symptom && !manual && now - lastSymptomAt < 0.45) return;
+    const isCough = notes === CUES.cough;
+    if (isCough && now - lastCoughAt < 0.30) return;
+    if (symptom) lastSymptomAt = now;
+    if (isCough) {
+      lastCoughAt = now;
+      if (coughSample) {
+        voice(effectBus, now + 0.006, {
+          buffer: coughSample, level: 0.5, attack: 0.005,
+          hold: coughSample.duration - 0.02, duration: coughSample.duration
+        });
+        return;
+      }
     }
     notes.forEach(function (spec) { voice(effectBus, now + 0.006, spec); });
   }
@@ -353,7 +379,7 @@
   window.GameAudio = {
     unlock: unlock,
     play: function (name) { playCue(CUES[name], false); },
-    playSymptom: function (nodeId) { playCue(SYMPTOM_CUES[nodeId], true); },
+    playSymptom: function (nodeId, manual) { playCue(SYMPTOM_CUES[nodeId], true, manual); },
     setMuted: function (value) {
       muted = Boolean(value);
       if (muted) pendingCue = null;

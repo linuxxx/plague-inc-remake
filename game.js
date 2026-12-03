@@ -957,9 +957,9 @@ if (typeof document !== 'undefined') (function(){
     reducedMotion.addEventListener('change', function(){ lastAircraftFrame = null; });
   }
 
-  function playSymptom(id){
+  function playSymptom(id, manual){
     if (!audio) return;
-    if (audio.playSymptom) audio.playSymptom(id);
+    if (audio.playSymptom) audio.playSymptom(id, manual);
     else audio.play(id === 'cou' ? 'cough' : 'evolve');
   }
 
@@ -1250,6 +1250,7 @@ if (typeof document !== 'undefined') (function(){
            + '<div class="upgrade-group-cards">';
       nodes.forEach(function(n){
         var owned = ownedNode(S, n.id);
+        var replaySound = owned && n.id === 'cou' && !S.over;
         var cost = nodeCost(S, n);
         var lock = owned ? '' : nodeLockReason(S, n, cost);
         var available = !owned && !lock;
@@ -1279,13 +1280,15 @@ if (typeof document !== 'undefined') (function(){
           reason = '缺' + missing + '点';
           explanation = '还缺 ' + missing + ' 点基因点数';
         }
+        if (replaySound) explanation = '播放咳嗽音效';
         var label = n.n + '，' + state + (explanation ? '，' + explanation : '') + (owned ? '' : '，需要 ' + cost + ' 点');
         html += '<button type="button" class="node '+cls+'" data-id="'+n.id+'"'
-             + ' aria-label="'+label+'" aria-disabled="'+!available+'"'
+             + ' aria-label="'+label+'" aria-disabled="'+!(available || replaySound)+'"'
              + (explanation ? ' title="'+explanation+'"' : '') + '>'
              + '<span class="node-meta"><span class="node-state"><span class="node-status-icon" aria-hidden="true">'
              + icon + '</span>' + (owned ? '' : state) + '</span>'
-             + (owned ? '' : '<span class="cost">'+cost+'</span>') + '</span>'
+             + (replaySound ? '<span class="node-replay" aria-hidden="true">🔊</span>'
+                : owned ? '' : '<span class="cost">'+cost+'</span>') + '</span>'
              + '<span class="ic" aria-hidden="true">'+n.ic+'</span><span class="nm">'+n.n+'</span>'
              + (reason ? '<span class="node-lock-reason">'+reason+'</span>' : '') + '</button>';
       });
@@ -1301,11 +1304,15 @@ if (typeof document !== 'undefined') (function(){
       if (els[j].dataset.id === focusedId) els[j].focus({preventScroll:true});
       els[j].addEventListener('click', function(){
         if (S.over) return;
+        var id = this.dataset.id;
+        if (id === 'cou' && ownedNode(S, id)) {
+          playSymptom(id, true);
+          return;
+        }
         var trackChallenge = challenge && S.started;
         if (trackChallenge) challenge.update(S.day, Math.floor(S.dna));
-        var id = this.dataset.id;
         if (buyNode(S, id)) {
-          if (cat === 'sym') playSymptom(id);
+          if (cat === 'sym') playSymptom(id, true);
           else if (audio) audio.play('evolve');
           if (cat === 'tra') addMapEffect(id.indexOf('air') === 0 ? 'air' : (id.indexOf('wat') === 0 ? 'water' : 'land'));
           lastAircraftFrame = null;
