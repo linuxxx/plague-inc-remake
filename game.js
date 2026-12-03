@@ -1447,6 +1447,7 @@ if (typeof document !== 'undefined') (function(){
         spBtns[k].classList.toggle('on', selected);
         spBtns[k].setAttribute('aria-pressed', String(selected));
       }
+      if (S.speed === 0) updateHud();
     });
   }
 
