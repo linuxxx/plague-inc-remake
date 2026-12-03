@@ -162,8 +162,9 @@ button{touch-action:manipulation}
 .overlay h1.win{color:#ffd9cf;text-shadow:0 0 22px rgba(207,42,31,.55)}
 
 .start-confirm{width:min(25rem,calc(100% - 32px));padding:18px;margin:auto;border:1px solid #624039;
-   border-top:2px solid #cf2a1f;border-radius:3px;background:#1b1210;color:#efe4d8;box-shadow:0 16px 45px #000b}
-.start-confirm::backdrop{background:#000a}
+   border-top:2px solid #cf2a1f;border-radius:3px;background:rgb(27 18 16 / .58);color:#efe4d8;
+   box-shadow:0 12px 30px rgb(0 0 0 / .45)}
+.start-confirm::backdrop{background:rgb(0 0 0 / .16)}
 .start-confirm h2{margin:0 0 8px;font-size:var(--text-title)}
 .start-confirm p{margin:0;font-size:var(--text-body);color:#e0ccba;line-height:1.55;overflow-wrap:anywhere}
 .start-confirm strong{color:#ffe4c5}
