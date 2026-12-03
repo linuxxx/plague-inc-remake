@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>瘟疫公司2（末日）</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=story-response-20261204">
 <style>
 #boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
   background:#070707;color:#c1b6ad;font-size:1rem;letter-spacing:.04em;z-index:20}
@@ -61,6 +61,9 @@
         <span id="openingPressureHint">消耗点数进化可续时</span>
       </p>
     </div>
+    <div class="response-pressure" id="responsePressure" hidden>
+      <span>应对压力</span><b id="responsePressureValue">监测已启动</b>
+    </div>
   </div>
 
   <div class="mapwrap" id="mapwrap">
@@ -77,6 +80,7 @@
     </div>
     <div id="bubbles"></div>
     <div class="cinfo" id="cinfo" style="display:none"></div>
+    <span class="bubble-feedback" id="bubbleFeedback" role="status" aria-live="polite" aria-atomic="true"></span>
   </div>
 
   <div class="news-row">
@@ -120,6 +124,7 @@
     <div class="grid" id="grid"></div>
     <div class="dataview" id="dataview" style="display:none">
       <div class="drow"><span>病原体</span><b id="dPatho">待定性</b></div>
+      <div class="drow"><span>剧情阶段</span><b id="dStoryStage">待开局</b></div>
       <div class="drow drow-start-rule" id="dStartRuleRow" hidden><span>开局规则</span><b id="dStartRule"></b></div>
       <div class="drow"><span>存活天数</span><b id="dDay">0</b></div>
       <div class="drow drow-mother-health"><span>母体生命</span><b id="dMotherHealth">—</b></div>
@@ -133,6 +138,9 @@
       <div class="drow"><span>剧情住院</span><b id="dHospital">0</b></div>
       <div class="drow"><span>累计报告病例的国家</span><b id="dCtry">0</b></div>
       <div class="drow"><span>国际应对</span><b id="dResponse">尚未开始</b></div>
+      <div class="drow drow-response"><span>国家应对阶段</span><b id="dResponseLevels">—</b></div>
+      <div class="drow drow-response"><span>国家研发加成</span><b id="dResponseBonus">—</b></div>
+      <div class="drow drow-response"><span>拦截红色事件</span><b id="dBlockedEvents">0</b></div>
       <details class="response-log" id="responseLog" hidden>
         <summary>本局通报</summary>
         <ul id="responseList"></ul>
@@ -156,15 +164,21 @@
         <p id="challengeMedals">挑战徽章 0 / 3</p>
       </section>
       <dl>
-        <dt>开局</dt><dd>选择病原体和难度，再点选地图上的起始国家并确认开局。前 6 个游戏日为观察期，期间保持首例，可收集金色气泡。第一次玩可以选「简单」。</dd>
-        <dt>地图气泡</dt><dd>金色 ◆ 里显示 1 或 2，点破后获得对应的基因点数。红色 ☣ 会小幅增加当地病例。</dd>
+        <dt>开局</dt><dd>选择病原体和难度，再点选国家并确认。开局会随机出现「首例人类病例」或「动物异常调查」剧情。前者在前 6 个游戏日保持 1 例，后者在调查期保持人类病例为 0，第 6 天出现首例。期间均可收集金色气泡。第一次玩可以选「简单」。</dd>
+        <dt>地图气泡</dt>
+        <dd class="bubble-help">
+          <p><span class="bubble-help-icon is-gold" aria-hidden="true">◆</span><span><strong>金色气泡 · 收集 DNA</strong>点一下获得圈内标出的 1 或 2 点，用来购买进化。</span></p>
+          <p><span class="bubble-help-icon is-red" aria-hidden="true">☣</span><span><strong>红色气泡 · 传播事件</strong>点一下增加当地少量感染，不增加 DNA。国家应对会削弱或拦截这个事件。</span></p>
+        </dd>
         <dt>地图动画</dt><dd>地面虚线、水纹、飞机弧线和飞鸟剪影区分不同的地图演出。</dd>
         <dt>地图里程碑</dt><dd>地图覆盖达到新刻度时，自动获得一笔基因点数。下一档的目标和奖励见「数据」页。</dd>
-        <dt>进化</dt><dd>「传播」「症状」或「能力」页签上的金色数字表示当前可购买的进化数量。卡片上的数字是所需点数，部分项目还需要先购买前置进化。</dd>
-        <dt>进化观察</dt><dd>购买传播或症状进化后，可在「数据」页查看本局数值的变化。出现带致死效果的症状后才会累计死亡。剧情住院是虚构的游戏指标。</dd>
+        <dt>进化</dt><dd>页签上的金色数字表示当前可购买的进化数量。卡片会显示点数消耗和增加的游戏属性，部分项目需要先完成前置进化。传播项目按空气、水源、动物接触、虫媒和血液分组。</dd>
+        <dt>进化观察</dt><dd>购买传播或症状进化后，「数据」页会记录购买时与随后 8 个游戏日的数值变化，期间其他事件也会计入。出现带致死效果的症状后才会累计死亡。剧情住院是虚构的游戏指标。</dd>
         <dt>瘟疫母体</dt><dd>升到 2、3、4、5 级分别需要累计获得 12、30、60、100 点，并成功购买 1、3、5、8 项新进化。累计从本局获得的奖励开始计，花掉的点也算。两项达标后可免费升级母体。母体生命取决于进化时限、设备警报和解药进度中当前压力最大的一项。</dd>
         <dt>进化时限</dt><dd>普通和困难档在观察期结束后启动进化倒计时。观察期结束后，每购买一项新进化都会刷新时限。时限覆盖到第 60 天即达标。达标后可继续游玩，提前超时则失败。</dd>
         <dt>全球应对</dt><dd>受影响的国家会发布病例通报。联合解药研发最迟在 20 个国家报告病例时启动，世卫组织同时定名。达到 100 个国家后进入联合应急，解药研发提速 10%。可在「数据」页查看应对阶段和通报记录。</dd>
+        <dt>国家措施</dt><dd>每国发现病例后立即进入监测，红色气泡的病例增量减少 25%。经过 18 个游戏日进入协同阶段，减少 60%。经过 45 天进入应急阶段，拦截当地红色事件。全球达到 20 个报告国时，已监测 6 天的国家可提前协同；达到 100 个报告国时，已监测 12 天的国家可提前应急。点击国家可查看当前措施及升级时间。</dd>
+        <dt>研发压力</dt><dd>国家措施升级会提高联合研发速度，国家加成按全地图平均计算，最高 20%，与全球应急的 10% 加成叠加。上方「应对压力」和「数据」页会显示实际效果。</dd>
         <dt>观察进度</dt><dd>地图上方显示累计感染比例。累计达到 99.95% 时获胜。解药达到 100% 或母体生命归零时，本局失败。「数据」页可查看详情。</dd>
         <dt>暂停与调速</dt><dd>打开这份玩法说明会暂停游戏，关闭后恢复之前的速度。也可点顶部的暂停键，再点 1×、2× 或 3× 继续。</dd>
       </dl>
@@ -216,6 +230,6 @@
 <script src="tutorial.js"></script>
 <script src="challenge.js"></script>
 <script src="map-effects.js"></script>
-<script src="data.js"></script>
+<script src="data.js?v=story-response-20261204"></script>
 </body>
 </html>

@@ -123,6 +123,11 @@ button{touch-action:manipulation}
 .cure u i{display:block;height:100%;width:0;transition:width .3s;
      border-radius:inherit;background:linear-gradient(90deg,#9e424f,#f28473)}
 .cure>b{font-size:var(--text-small);color:#ffae9f;min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+.response-pressure:not([hidden]){display:flex}
+.response-pressure{align-items:baseline;gap:6px;margin-top:4px;color:var(--muted);
+   font-size:var(--text-small);line-height:1.3}
+.response-pressure>span{flex:none}
+.response-pressure b{min-width:0;color:#9cd6ef;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .mother-health{flex:none;min-width:0;padding:1px 6px 2px;border-radius:var(--radius-sm);background:#2d243b;
    color:#efe0ff;font-size:var(--text-small);font-variant-numeric:tabular-nums;line-height:1.25;white-space:nowrap}
 .mother-health-source{margin-inline-start:3px;padding:0 2px;border-radius:3px;background:#ffffff14;
@@ -156,6 +161,11 @@ button{touch-action:manipulation}
    height:clamp(116px,74vw,min(52vh,500px));height:clamp(116px,74vw,min(52dvh,500px))}
 #map{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:manipulation}
 #bubbles{position:absolute;inset:0;pointer-events:none;z-index:7}
+.bubble-feedback{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:8;
+   width:max-content;max-width:calc(100% - 20px);padding:4px 9px;border:1px solid #6b8792;border-radius:var(--radius-sm);
+   background:#12202be8;color:#e9f6fc;box-shadow:0 2px 8px #0005;font-size:var(--text-small);
+   line-height:1.3;white-space:normal;overflow-wrap:anywhere;text-align:center;pointer-events:none}
+.bubble-feedback:empty{display:none}
 .bub{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;padding:0;border:0;border-radius:50%;
      display:flex;align-items:center;justify-content:center;background:transparent;font:inherit;cursor:pointer;
      touch-action:manipulation;pointer-events:auto}
@@ -173,12 +183,22 @@ button{touch-action:manipulation}
 .bubble-points,.bubble-event{position:relative;z-index:2;pointer-events:none;line-height:1}
 .bubble-points{color:#2e1406;font-size:1.25rem;font-weight:900;font-variant-numeric:tabular-nums;text-shadow:0 1px #fff2a9}
 .bubble-event{color:#fff1e7;font-size:1.625rem;font-weight:800;text-shadow:0 1px 2px #5c110e}
+.bub.responding{flex-direction:column;gap:2px}
+.bub.responding .bubble-event{font-size:1.25rem}
+.bubble-response{position:relative;z-index:2;pointer-events:none;color:#fff6ec;
+   font-size:.75rem;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.bub.blocked{cursor:default;pointer-events:none;animation:response-blocked .6s ease-out both}
+.bub.blocked::before{border-color:#b9e4fa;background:radial-gradient(circle at 34% 28%,#417c9a,#1c435c 70%);
+   box-shadow:inset 0 1px 3px #a6d5ec,0 0 8px #70bad440}
+.bub.blocked .bubble-event{color:#e0f5ff;text-shadow:none}
+@keyframes response-blocked{0%,45%{opacity:1}100%{opacity:0}}
 @media (hover:hover){.bub:hover{--bubble-scale:1.04}.bub:hover::before{filter:brightness(1.05)}}
 .bub:active{--bubble-scale:.95}
 .bub:active::before{filter:brightness(1.10)}
 @keyframes bubble-face-in{from{opacity:.7}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){
   .bub::before{transform:none;transition:none;animation:none}
+  .bub.blocked{animation:none;opacity:.65}
 }
 
 .cinfo{position:absolute;left:9px;right:9px;bottom:9px;z-index:6;pointer-events:none;background:#191e2aee;
@@ -261,6 +281,9 @@ button{touch-action:manipulation}
 .node:not(.own) .ic{grid-column:1/2}
 .node .nm{grid-area:3/1/4/-1;font-size:var(--text-small);line-height:1.25;
       max-width:100%;overflow-wrap:anywhere;text-wrap:balance}
+.node:has(.node-effect){grid-template-rows:auto 1fr auto auto}
+.node-effect{grid-area:4/1/5/-1;max-width:100%;color:var(--node-accent);
+      font-size:var(--text-detail);line-height:1.3;text-align:center;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .node.can{--node-accent:var(--gold);--node-badge:#543926;
       border-color:#c69a63;background:#35271e;color:#fff1d7;
       box-shadow:inset 0 -2px #936134;cursor:pointer}
@@ -270,10 +293,11 @@ button{touch-action:manipulation}
 .node.own[aria-disabled="false"]{cursor:pointer}
 @media (hover:hover){.node.own[aria-disabled="false"]:hover{border-color:var(--node-accent)}}
 .node.lock{grid-template-rows:auto 1fr auto auto}
+.node.lock:has(.node-effect){grid-template-rows:auto 1fr auto auto auto}
 .node.lock .node-status-icon{filter:grayscale(1)}
 .node.lock .ic{filter:grayscale(.9) brightness(.76)}
 .node.lock .cost{color:var(--muted)}
-.node-lock-reason{grid-area:4/1/5/-1;justify-self:center;min-width:0;text-align:center;
+.node-lock-reason{grid-area:5/1/6/-1;justify-self:center;min-width:0;text-align:center;
       color:var(--muted);font-size:.75rem;line-height:1.2;overflow-wrap:anywhere}
 .node:focus-visible{outline:2px solid #fff0cc;outline-offset:-2px}
 
@@ -388,6 +412,8 @@ button{touch-action:manipulation}
    border-bottom:1px solid #ffffff0b;font-size:var(--text-body);line-height:1.35;color:var(--muted)}
 .drow:nth-child(odd){background:#262a362e;border-radius:var(--radius-sm)}
 .drow b{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:650}
+.drow-response>span{flex:none}
+.drow-response b{min-width:0;text-align:right;overflow-wrap:anywhere}
 .response-log{flex:none;margin:4px 0;padding:4px 8px;border:1px solid var(--line);border-radius:var(--radius-sm);
    background:var(--surface);color:var(--muted);font-size:var(--text-small);line-height:1.4;overflow-wrap:anywhere}
 .response-log summary{min-height:34px;padding-block:6px;color:var(--ink);font-weight:700;cursor:pointer}
@@ -431,6 +457,12 @@ button{touch-action:manipulation}
 .guide-help dl{margin:8px 0 0}
 .guide-help dt{margin:6px 0 2px;font-weight:700;color:var(--gold)}
 .guide-help dd{margin:0}
+.bubble-help p{display:flex;align-items:flex-start;gap:7px;margin:4px 0 7px}
+.bubble-help strong{display:block;color:var(--ink)}
+.bubble-help-icon{flex:none;display:grid;place-items:center;width:25px;height:25px;margin-top:1px;
+   border:1px solid;border-radius:50%;font-size:17px;line-height:1}
+.bubble-help-icon.is-gold{border-color:#ffda7d;background:#63360d;color:#ffe091}
+.bubble-help-icon.is-red{border-color:#ffbbb0;background:#a52824;color:#fff1e7}
 .run-challenge{margin-top:7px;padding:6px 8px;border:1px solid #665448;border-radius:var(--radius);background:#322820;
    color:#e5d1bc;overflow-wrap:anywhere}
 .run-challenge h3{margin:0;color:#ffe0aa;font-size:var(--text-body);line-height:1.4}
