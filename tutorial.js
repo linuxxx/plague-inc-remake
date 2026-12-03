@@ -13,7 +13,7 @@
   const helpSiblings = Array.from(help.parentElement.children).filter(element => element !== help);
   const prompts = {
     pick: ['先在地图上选个起点', '点选起始国家，再确认开局。'],
-    collect: ['收集基因点数', '看到金色菱形气泡就点破它。顶部可以暂停或调速。'],
+    collect: ['收集基因点数', '点金色气泡，数字就是点数。'],
     upgrade: ['试一次进化', '在「传播」「症状」或「能力」页点一个亮起的项目。']
   };
   const encountered = new Set();
