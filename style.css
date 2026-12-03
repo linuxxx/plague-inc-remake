@@ -56,6 +56,26 @@ button{touch-action:manipulation}
      background:repeating-linear-gradient(90deg,#c05a1c 0 3px,#7d3a12 3px 4px)}
 .b2 u i{background:repeating-linear-gradient(90deg,#c9971f 0 3px,#7f6014 3px 4px)}
 .b3 u i{background:repeating-linear-gradient(90deg,#c0190f 0 3px,#76100a 3px 4px)}
+.bars:has(.system-progress:not([hidden])){align-items:center;padding-block:1px}
+.system-progress{flex:none}
+.system-upgrade{display:grid;justify-items:center;align-content:center;gap:1px;width:7.25rem;min-height:34px;
+   padding:2px 5px;border:1px solid #72608c;border-radius:2px;background:#211929;color:#e5dbed;font:inherit;
+   font-size:var(--text-small);line-height:1.1;white-space:nowrap}
+.system-level{color:#ede1ff;font-weight:700}
+.system-details{display:flex;align-items:baseline;gap:4px;font-size:var(--text-detail);
+   color:#ddd0e7;font-variant-numeric:tabular-nums}
+.system-action{display:none;color:#fff0ff;font-weight:700}
+.system-upgrade:enabled{background:#473355;border-color:#cca8f5;cursor:pointer}
+.system-upgrade:enabled .system-action{display:inline}
+.system-upgrade:focus-visible{outline:2px solid #efe0ff;outline-offset:-2px}
+@media (max-width:460px){
+  .bars:has(.system-progress:not([hidden])){gap:5px;padding-inline:8px}
+  .system-upgrade{width:6.375rem}
+  .system-full-name{display:none}
+}
+@media (max-width:360px){
+  .bars:has(.system-progress:not([hidden])) .bar label{font-size:var(--text-detail)}
+}
 
 /* ============ 世界 / 解药 ============ */
 .world{padding:5px 11px 7px;background:#0a0807;border-bottom:1px solid #3b302c}
@@ -178,6 +198,8 @@ button{touch-action:manipulation}
 .node.can{--node-accent:#ffd183;border-color:#c29147;background:#2b2013;color:#f3e2c8;cursor:pointer}
 .node.can .cost{color:var(--node-accent)}
 .node.own{--node-accent:#aaf0c9;border-color:#70c79a;background:linear-gradient(#203a2c,#172b22);color:#e5f7eb}
+.node.tier-lock{--node-accent:#dac3fb;border-color:#6c5a84;background:#211929;color:#dfd0e8}
+.node.tier-lock .cost{color:#d4c0df}
 .node.can .ic,.node.own .ic{filter:none}
 .node:focus-visible{outline:2px solid #fff0cc;outline-offset:-2px}
 
@@ -384,6 +406,8 @@ button{touch-action:manipulation}
   .dnabox b{font-size:1.375rem}
   .spd button{width:42px;height:40px}
   .bars,.world{padding:8px 20px}
+  .bars:has(.system-progress:not([hidden])){padding-block:2px}
+  .system-upgrade{min-height:38px}
   .tabs{padding:10px 10px 8px;gap:6px}
   .tabs button{min-height:44px}
   .grid{padding:0 10px 8px;gap:9px}

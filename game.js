@@ -19,6 +19,7 @@ var DIFFICULTIES = {
 };
 var OPENING_PRESSURE_END = 60;
 var OPENING_PRESSURE_WARNING = 8;
+var SYSTEM_THRESHOLDS = [0, 10, 24];
 
 var PATHOGENS = {
   bacteria: { name:'细菌', ic:'🦠', inf:8,  sev:1, let:1, mut:0.005, dna:1.00,
@@ -35,43 +36,43 @@ var NODES = [
  // ---- 传播 ----
  {id:'air1', cat:'tra', group:'空气传播', n:'空气传播一级',  ic:'💨', c:4,  inf:3, req:[]},
  {id:'air2', cat:'tra', group:'空气传播', n:'空气传播二级', ic:'💨', c:9,  inf:5, req:['air1']},
- {id:'air3', cat:'tra', group:'空气传播', n:'极限空气',    ic:'🌪️', c:16, inf:8, air:0.25, req:['air2']},
+ {id:'air3', cat:'tra', group:'空气传播', n:'极限空气',    ic:'🌪️', c:16, inf:8, air:0.25, req:['air2'], systemLevel:3},
  {id:'wat1', cat:'tra', group:'水源传播', n:'水源传播一级',  ic:'💧', c:4,  inf:3, sea:0.15, req:[]},
  {id:'wat2', cat:'tra', group:'水源传播', n:'水源传播二级', ic:'💧', c:10, inf:5, sea:0.25, req:['wat1']},
- {id:'wat3', cat:'tra', group:'水源传播', n:'极限水源',    ic:'🌊', c:15, inf:7, req:['wat2']},
+ {id:'wat3', cat:'tra', group:'水源传播', n:'极限水源',    ic:'🌊', c:15, inf:7, req:['wat2'], systemLevel:3},
  {id:'live1',cat:'tra', group:'牲畜传播', n:'牲畜传播一级',  ic:'🐄', c:5,  inf:3, req:[]},
  {id:'live2',cat:'tra', group:'牲畜传播', n:'牲畜传播二级', ic:'🐄', c:11, inf:5, req:['live1']},
- {id:'live3',cat:'tra', group:'牲畜传播', n:'极限牲畜',    ic:'🐖', c:14, inf:6, req:['live2']},
+ {id:'live3',cat:'tra', group:'牲畜传播', n:'极限牲畜',    ic:'🐖', c:14, inf:6, req:['live2'], systemLevel:3},
  {id:'rod1', cat:'tra', group:'鼠类传播', n:'鼠类传播一级',  ic:'🐀', c:5,  inf:3, req:[]},
  {id:'rod2', cat:'tra', group:'鼠类传播', n:'鼠类传播二级', ic:'🐀', c:10, inf:5, req:['rod1']},
  {id:'ins1', cat:'tra', group:'昆虫传播', n:'昆虫传播一级',  ic:'🦟', c:6,  inf:4, hot:0.15, req:[]},
  {id:'ins2', cat:'tra', group:'昆虫传播', n:'昆虫传播二级', ic:'🦟', c:11, inf:5, req:['ins1']},
- {id:'ins3', cat:'tra', group:'昆虫传播', n:'极限昆虫',    ic:'🪰', c:14, inf:6, req:['ins2']},
+ {id:'ins3', cat:'tra', group:'昆虫传播', n:'极限昆虫',    ic:'🪰', c:14, inf:6, req:['ins2'], systemLevel:3},
  {id:'blo1', cat:'tra', group:'血液传播', n:'血液传播一级',  ic:'🩸', c:7,  inf:4, req:[]},
  {id:'blo2', cat:'tra', group:'血液传播', n:'血液传播二级', ic:'🩸', c:13, inf:6, req:['blo1']},
  // ---- 症状 ----
  {id:'nau', cat:'sym', group:'消化道', n:'恶心',       ic:'🤢', c:2, sev:1, req:[]},
  {id:'vom', cat:'sym', group:'消化道', n:'呕吐',       ic:'🤮', c:4, sev:2, inf:1, req:['nau']},
- {id:'dia', cat:'sym', group:'消化道', n:'腹泻',       ic:'🚽', c:5, sev:2, inf:1, req:['vom']},
- {id:'dys', cat:'sym', group:'消化道', n:'痢疾',       ic:'💩', c:8, sev:3, let:2, req:['dia']},
+ {id:'dia', cat:'sym', group:'消化道', n:'腹泻',       ic:'🚽', c:5, sev:2, inf:1, req:['vom'], systemLevel:3},
+ {id:'dys', cat:'sym', group:'消化道', n:'痢疾',       ic:'💩', c:8, sev:3, let:2, req:['dia'], systemLevel:3},
  {id:'cou', cat:'sym', group:'呼吸道', n:'咳嗽',       ic:'😷', c:2, inf:1, sev:1, req:[]},
  {id:'sne', cat:'sym', group:'呼吸道', n:'喷嚏',       ic:'🤧', c:3, inf:2, req:['cou']},
- {id:'pne', cat:'sym', group:'呼吸道', n:'肺炎',       ic:'🫁', c:9, sev:4, let:2, req:['sne']},
- {id:'arf', cat:'sym', group:'呼吸道', n:'呼吸衰竭',   ic:'💀', c:14, sev:3, let:6, req:['pne']},
+ {id:'pne', cat:'sym', group:'呼吸道', n:'肺炎',       ic:'🫁', c:9, sev:4, let:2, req:['sne'], systemLevel:3},
+ {id:'arf', cat:'sym', group:'呼吸道', n:'呼吸衰竭',   ic:'💀', c:14, sev:3, let:6, req:['pne'], systemLevel:3},
  {id:'ras', cat:'sym', group:'皮肤与出血', n:'皮疹',       ic:'🔴', c:3, sev:1, req:[]},
  {id:'swe', cat:'sym', group:'皮肤与出血', n:'出汗',       ic:'💦', c:4, inf:1, sev:1, req:['ras']},
- {id:'les', cat:'sym', group:'皮肤与出血', n:'皮肤病变',   ic:'🟣', c:6, sev:2, req:['swe']},
- {id:'nec', cat:'sym', group:'皮肤与出血', n:'坏死',       ic:'⚫', c:12, sev:2, let:4, req:['les']},
- {id:'hem', cat:'sym', group:'皮肤与出血', n:'内出血',     ic:'🩸', c:15, sev:2, let:6, req:['nec']},
+ {id:'les', cat:'sym', group:'皮肤与出血', n:'皮肤病变',   ic:'🟣', c:6, sev:2, req:['swe'], systemLevel:3},
+ {id:'nec', cat:'sym', group:'皮肤与出血', n:'坏死',       ic:'⚫', c:12, sev:2, let:4, req:['les'], systemLevel:3},
+ {id:'hem', cat:'sym', group:'皮肤与出血', n:'内出血',     ic:'🩸', c:15, sev:2, let:6, req:['nec'], systemLevel:3},
  {id:'fev', cat:'sym', group:'发热与神经', n:'发热',       ic:'🌡️', c:3, sev:2, inf:1, req:[]},
  {id:'hea', cat:'sym', group:'发热与神经', n:'头痛',       ic:'🤕', c:5, sev:1, inf:1, req:['fev']},
- {id:'ins', cat:'sym', group:'发热与神经', n:'失眠',       ic:'😵', c:6, sev:1, req:['hea']},
- {id:'psy', cat:'sym', group:'发热与神经', n:'精神错乱',   ic:'🌀', c:10, sev:3, inf:1, req:['ins']},
- {id:'com', cat:'sym', group:'发热与神经', n:'昏迷',       ic:'😴', c:13, sev:2, let:4, req:['psy']},
+ {id:'ins', cat:'sym', group:'发热与神经', n:'失眠',       ic:'😵', c:6, sev:1, req:['hea'], systemLevel:3},
+ {id:'psy', cat:'sym', group:'发热与神经', n:'精神错乱',   ic:'🌀', c:10, sev:3, inf:1, req:['ins'], systemLevel:3},
+ {id:'com', cat:'sym', group:'发热与神经', n:'昏迷',       ic:'😴', c:13, sev:2, let:4, req:['psy'], systemLevel:3},
  {id:'mus', cat:'sym', group:'肌肉与器官', n:'肌肉疼痛',   ic:'💪', c:4, sev:1, req:[]},
  {id:'joi', cat:'sym', group:'肌肉与器官', n:'关节痛',     ic:'🦴', c:6, sev:2, req:['mus']},
- {id:'par', cat:'sym', group:'肌肉与器官', n:'瘫痪',       ic:'♿', c:11, sev:3, let:3, req:['joi']},
- {id:'tof', cat:'sym', group:'肌肉与器官', n:'全面器官衰竭', ic:'☠️', c:18, sev:3, let:10, req:['par']},
+ {id:'par', cat:'sym', group:'肌肉与器官', n:'瘫痪',       ic:'♿', c:11, sev:3, let:3, req:['joi'], systemLevel:3},
+ {id:'tof', cat:'sym', group:'肌肉与器官', n:'全面器官衰竭', ic:'☠️', c:18, sev:3, let:10, req:['par'], systemLevel:3},
  {id:'ane', cat:'sym', group:'血液与免疫', n:'贫血',       ic:'🩹', c:5, sev:2, let:1, req:[]},
  {id:'imm', cat:'sym', group:'血液与免疫', n:'免疫抑制',   ic:'🛡️', c:12, sev:2, inf:3, req:['ane']},
  // ---- 能力 ----
@@ -80,9 +81,9 @@ var NODES = [
  {id:'heat1', cat:'abi', group:'耐热', n:'耐热一级',   ic:'🔥', c:5,  hot:0.35, req:[]},
  {id:'heat2', cat:'abi', group:'耐热', n:'耐热二级',  ic:'🔥', c:10, hot:0.40, req:['heat1']},
  {id:'drug1', cat:'abi', group:'抗药性', n:'抗药性一级', ic:'💊', c:8,  drug:0.30, req:[]},
- {id:'drug2', cat:'abi', group:'抗药性', n:'抗药性二级', ic:'💊', c:15, drug:0.35, req:['drug1']},
+ {id:'drug2', cat:'abi', group:'抗药性', n:'抗药性二级', ic:'💊', c:15, drug:0.35, req:['drug1'], systemLevel:3},
  {id:'hard1', cat:'abi', group:'基因强化', n:'基因强化一级', ic:'🔒', c:7,  harden:0.25, req:[]},
- {id:'hard2', cat:'abi', group:'基因强化', n:'基因强化二级', ic:'🔒', c:14, harden:0.30, req:['hard1']},
+ {id:'hard2', cat:'abi', group:'基因强化', n:'基因强化二级', ic:'🔒', c:14, harden:0.30, req:['hard1'], systemLevel:3},
  {id:'reco',  cat:'abi', group:'基因强化', n:'基因重组', ic:'🧬', c:12, mut:-0.01, dna:0.3, req:['hard1']},
  {id:'env',   cat:'abi', group:'综合适应', n:'环境适应', ic:'🌍', c:9,  cold:0.15, hot:0.15, arid:0.2, req:['cold1','heat1']},
  {id:'arid1', cat:'abi', group:'耐旱', n:'耐旱一级',   ic:'🏜️', c:6,  arid:0.35, req:[]},
@@ -98,7 +99,7 @@ function newGame(pid, startIdx, diff) {
              inf:0, dead:0, everInf:false, airC:false, seaC:false, landC:false, mil:0 };
   });
   var s = {
-    pid:pid, p:p, day:0, dna:rules.points, speed:1, phase:'play',
+    pid:pid, p:p, day:0, dna:rules.points, dnaEarned:0, systemLevel:1, speed:1, phase:'play',
     started:false, over:false, win:false, cure:0, cureOn:false,
     inf:0, dead:0, cs:cs, mods:{inf:0,sev:0,let:0,cold:0,hot:0,arid:0,drug:0,harden:0,mut:0,air:0,sea:0,dna:0},
     owned:{}, news:[], newCountryBonus:0, ctryCount:0, totalPop:0,
@@ -138,6 +139,24 @@ function addNews(s, t) {
   s.news.unshift('第 ' + Math.floor(s.day) + ' 天 · ' + t);
   if (s.news.length > 12) s.news.pop();
   s.newsDirty = true;
+}
+
+function creditDna(s, amount) {
+  if (amount <= 0) return;
+  s.dna += amount;
+  s.dnaEarned += amount;
+}
+
+function canUpgradeSystem(s) {
+  var target = SYSTEM_THRESHOLDS[s.systemLevel];
+  return s.started && !s.over && target !== undefined && s.dnaEarned >= target;
+}
+
+function upgradeSystem(s) {
+  if (!canUpgradeSystem(s)) return false;
+  s.systemLevel++;
+  addNews(s, '病原体系统升至 ' + s.systemLevel + ' 级，开放了更多进化项目。');
+  return true;
 }
 
 // 开局维持只取决于游戏天数和玩家实际购买的进化。
@@ -190,13 +209,21 @@ function nodeCost(s, node) {
   return Math.max(1, Math.round(node.c * s.rules.costMul) - (s.nextUpgradeDiscount || 0));
 }
 
+function nodeSystemLevel(node) {
+  return node.systemLevel || (node.req.length ? 2 : 1);
+}
+
+function nodeUnlocked(s, node) {
+  return s.systemLevel >= nodeSystemLevel(node);
+}
+
 function curePace(s) {
   var latePressure = s.cure >= 45 ? (s.rules.latePressure || 1) : 1;
   return s.rules.cureMul * latePressure;
 }
 
 function canBuy(s, node) {
-  if (s.owned[node.id]) return false;
+  if (s.owned[node.id] || !nodeUnlocked(s, node)) return false;
   if (s.dna < nodeCost(s, node)) return false;
   for (var i = 0; i < node.req.length; i++) if (!s.owned[node.req[i]]) return false;
   return true;
@@ -235,7 +262,7 @@ function seedCountry(s, c, amount) {
   if (!c.everInf) {
     c.everInf = true;
     s.ctryCount++;
-    s.dna += 1;   // 新国家感染奖励
+    creditDna(s, 1);   // 新国家感染奖励
     if (s.ctryCount > 4 && s.ctryCount % 12 === 0)
       addNews(s, '全球已有 ' + s.ctryCount + ' 个国家沦陷。');
   }
@@ -356,7 +383,7 @@ function tickSim(s, dt) {   // dt: 天
     var pool = [];
     for (var n = 0; n < NODES.length; n++) {
       var nd = NODES[n];
-      if (nd.cat !== 'sym' || s.owned[nd.id]) continue;
+      if (nd.cat !== 'sym' || s.owned[nd.id] || !nodeUnlocked(s, nd)) continue;
       var ok = true;
       for (var r = 0; r < nd.req.length; r++) if (!s.owned[nd.req[r]]) ok = false;
       if (ok && (nd.req.length || Math.random() < 0.4)) pool.push(nd);
@@ -403,7 +430,7 @@ function tickSim(s, dt) {   // dt: 天
   }
 
   // ---------- 被动 DNA ----------
-  s.dna += (0.012 + 0.03 * shareInf) * st.inf / 8 * dt * (1 + m.dna);
+  creditDna(s, (0.012 + 0.03 * shareInf) * st.inf / 8 * dt * (1 + m.dna));
 }
 
 function pickDest(s, src, mode) {
@@ -433,7 +460,7 @@ function endGame(s, win, reason, lossTitle) {
 
 /* 点击气泡 */
 function popBubble(s, b) {
-  if (b.t === 'dna') s.dna += (b.v || 1);
+  if (b.t === 'dna') creditDna(s, b.v || 1);
   else {
     var c = s.cs[b.ci];
     var add = Math.min(c.pop - c.inf, Math.max(2, c.pop * 0.004));
@@ -464,6 +491,10 @@ if (typeof document !== 'undefined') (function(){
   var openingPressure = document.getElementById('openingPressure');
   var openingPressureDays = document.getElementById('openingPressureDays');
   var openingPressureHint = document.getElementById('openingPressureHint');
+  var systemProgress = document.getElementById('systemProgress');
+  var systemLevel = document.getElementById('systemLevel');
+  var systemProgressText = document.getElementById('systemProgressText');
+  var systemUpgrade = document.getElementById('systemUpgrade');
   var startAlert = document.getElementById('startAlert');
   var startAlertText = document.getElementById('startAlertText');
   var startAlertResolve = document.getElementById('startAlertResolve');
@@ -502,7 +533,7 @@ if (typeof document !== 'undefined') (function(){
     if (!rule || !rule.goldTarget || S.startGold >= rule.goldTarget) return;
     S.startGold++;
     if (S.startGold === rule.goldTarget) {
-      S.dna += rule.goldReward;
+      creditDna(S, rule.goldReward);
       addNews(S, '收集委托完成，额外获得 ' + rule.goldReward + ' 点基因点数。');
     }
   }
@@ -542,6 +573,27 @@ if (typeof document !== 'undefined') (function(){
     openingPressure.classList.toggle('is-urgent', needsUpgrade && daysLeft <= OPENING_PRESSURE_WARNING);
   }
 
+  function renderSystemProgress(){
+    if (!systemProgress) return;
+    systemProgress.hidden = S.over || campaignChoosing();
+    if (systemProgress.hidden) return;
+    var target = SYSTEM_THRESHOLDS[S.systemLevel];
+    var earned = Math.floor(S.dnaEarned);
+    systemLevel.textContent = S.systemLevel;
+    systemProgressText.textContent = target === undefined ? '已满级' : earned + '/' + target;
+    var ready = canUpgradeSystem(S);
+    systemUpgrade.disabled = !ready;
+    var description = target === undefined ? '已满级' : '累计获得 ' + earned + ' 点，升级需要 ' + target + ' 点';
+    if (ready) description += '，可升级系统';
+    systemUpgrade.setAttribute('aria-label', '病原体系统 ' + S.systemLevel + ' 级，' + description);
+  }
+
+  if (systemUpgrade) systemUpgrade.addEventListener('click', function(){
+    if (campaignChoosing() || !upgradeSystem(S)) return;
+    if (audio) audio.play('evolve');
+    updateHud(); renderNodes();
+  });
+
   if (startAlertResolve) startAlertResolve.addEventListener('click', function(){
     var rule = S.startRule;
     if (S.over || campaignChoosing() || S.startAlertState !== 'active' || S.dna < rule.alertCost) return;
@@ -566,10 +618,11 @@ if (typeof document !== 'undefined') (function(){
 
   function advanceCampaign(action){
     if (!campaignMode || S.over) return;
-    S.dna += campaign.update(campaignSnapshot(), action);
+    creditDna(S, campaign.update(campaignSnapshot(), action));
     if (campaignChoosing() && campaignPauseAt === null) {
       campaignPauseAt = performance.now();
       bubblesEl.inert = true;
+      renderSystemProgress();
       showCampaign();
     }
   }
@@ -577,7 +630,7 @@ if (typeof document !== 'undefined') (function(){
   if (campaign && campaignUI) {
     campaignUI.onChoice(function(optionId){
       if (!campaignChoosing() || S.over) return;
-      S.dna += campaign.choose(optionId, campaignSnapshot());
+      creditDna(S, campaign.choose(optionId, campaignSnapshot()));
       if (!campaignChoosing() && campaignPauseAt !== null) {
         // 选择期间的等待不消耗已生成气泡的可点击时间。
         var elapsed = performance.now() - campaignPauseAt;
@@ -898,6 +951,7 @@ if (typeof document !== 'undefined') (function(){
     cureBar.style.width = S.cure + '%';
     curePct.textContent = (S.cureOn ? (S.cure >= 99.5 ? '完成' : S.cure.toFixed(1) + '%') : '未启动');
     if (S.newsDirty && S.news[0]) { newsTxt.textContent = S.news[0]; S.newsDirty = false; }
+    renderSystemProgress();
     renderOpeningPressure();
     renderStartAlert();
     showCampaign();
@@ -920,7 +974,7 @@ if (typeof document !== 'undefined') (function(){
     var dv = document.getElementById('dataview');
     if (cat === 'data'){ dv.style.display = 'flex'; grid.style.display = 'none'; fillData(); return; }
     dv.style.display = 'none'; grid.style.display = 'flex';
-    var sig = cat + '|' + S.diff + '|' + Math.floor(S.dna) + '|' + Object.keys(S.owned).length + '|' + S.nextUpgradeDiscount;
+    var sig = cat + '|' + S.diff + '|' + Math.floor(S.dna) + '|' + Object.keys(S.owned).length + '|' + S.nextUpgradeDiscount + '|' + S.systemLevel;
     if (sig === nodeSig) return;
     nodeSig = sig;
     var groups = new Map();
@@ -938,11 +992,12 @@ if (typeof document !== 'undefined') (function(){
            + '<div class="upgrade-group-cards">';
       nodes.forEach(function(n){
         var owned = !!S.owned[n.id];
+        var tierLocked = !owned && !nodeUnlocked(S, n);
         var available = !owned && canBuy(S, n);
-        var cls = owned ? 'own' : (available ? 'can' : 'lock');
-        var state = owned ? '已升级' : (available ? '可升级' : '未升级');
+        var cls = owned ? 'own' : (available ? 'can' : (tierLocked ? 'lock tier-lock' : 'lock'));
+        var state = owned ? '已升级' : (available ? '可升级' : (tierLocked ? '系统 ' + nodeSystemLevel(n) + ' 级' : '未升级'));
         var cost = owned ? '' : nodeCost(S, n);
-        var label = n.n + '，' + state + (owned ? '' : '，需要 ' + cost + ' 点');
+        var label = n.n + '，' + (tierLocked ? '需要病原体' : '') + state + (owned ? '' : '，需要 ' + cost + ' 点');
         html += '<button type="button" class="node '+cls+'" data-id="'+n.id+'"'
              + ' aria-label="'+label+'" aria-disabled="'+!available+'">'
              + '<span class="node-meta"><span class="node-state">'
@@ -1100,7 +1155,8 @@ if (typeof document !== 'undefined') (function(){
     if (rule) {
       S.startRule = rule;
       S.startGold = 0;
-      S.dna = Math.max(0, S.dna + rule.points);
+      if (rule.points > 0) creditDna(S, rule.points);
+      else S.dna = Math.max(0, S.dna + rule.points);
       S.nextUpgradeDiscount = rule.discount || 0;
     }
     startOne(S, idx);

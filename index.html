@@ -32,6 +32,12 @@
     <div class="bar b1"><label>传染性<b id="vI">0</b></label><u><i id="pI"></i></u></div>
     <div class="bar b2"><label>严重性<b id="vS">0</b></label><u><i id="pS"></i></u></div>
     <div class="bar b3"><label>致死性<b id="vL">0</b></label><u><i id="pL"></i></u></div>
+    <div class="system-progress" id="systemProgress" hidden>
+      <button class="system-upgrade" id="systemUpgrade" type="button" title="累计获得的基因点数" disabled>
+        <span class="system-level"><span class="system-full-name">病原体</span>系统 <b id="systemLevel">1</b> 级</span>
+        <span class="system-details"><span id="systemProgressText">0/10</span><span class="system-action">升级系统</span></span>
+      </button>
+    </div>
   </div>
 
   <div class="world">
@@ -147,6 +153,7 @@
         <dt>关卡模式</dt><dd>开局前选择「关卡模式」。章节事件会自动暂停，你的选择会改变之后的任务与结局。</dd>
         <dt>地图气泡</dt><dd>金色 ◆ 里显示 1 或 2，点破后获得对应的基因点数。红色 ☣ 触发一次当地感染事件，让该国在游戏中的感染进度立即上升。</dd>
         <dt>进化</dt><dd>在「传播」「症状」或「能力」页按分支查看项目。点亮起的卡片进行进化，数字是所需点数。部分项目需要先完成前置进化。</dd>
+        <dt>病原体系统</dt><dd>开局后赚到的基因点数会累计，花掉的点数也计入。累计达到 10 点和 24 点时，可以点击「升级系统」，解锁三个分类里的新卡片。购买卡片仍需要点数和前置进化。</dd>
         <dt>开局维持</dt><dd>普通和困难有开局倒计时。消耗点数完成一项新进化可刷新时限，超时会判负。撑到第 60 天后，倒计时结束。</dd>
         <dt>观察进度</dt><dd>地图上方的全球感染进度接近 100% 即获胜。解药进度先达到 100% 时，本局失败。「数据」页可查看详情。</dd>
         <dt>暂停与调速</dt><dd>顶部的暂停键可以让游戏停下来，点 1×、2× 或 3× 恢复并调整速度。</dd>
