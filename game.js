@@ -237,11 +237,16 @@ function curePace(s) {
   return s.rules.cureMul * latePressure;
 }
 
+function nodeLockReason(s, node, cost) {
+  if (!nodeUnlocked(s, node)) return 'tier';
+  for (var i = 0; i < node.req.length; i++) {
+    if (!ownedNode(s, node.req[i])) return 'prerequisite';
+  }
+  return s.dna < cost ? 'points' : '';
+}
+
 function canBuy(s, node) {
-  if (s.owned[node.id] || !nodeUnlocked(s, node)) return false;
-  if (s.dna < nodeCost(s, node)) return false;
-  for (var i = 0; i < node.req.length; i++) if (!s.owned[node.req[i]]) return false;
-  return true;
+  return !ownedNode(s, node.id) && !nodeLockReason(s, node, nodeCost(s, node));
 }
 
 function buyNode(s, id) {
@@ -1059,10 +1064,15 @@ if (typeof document !== 'undefined') (function(){
   var cat = 'tra';
   var tabs = document.querySelectorAll('.tabs button');
   for (var i = 0; i < tabs.length; i++){
+    tabs[i].setAttribute('aria-pressed', String(tabs[i].dataset.cat === cat));
     tabs[i].addEventListener('click', function(){
       if (cat !== this.dataset.cat) grid.scrollTop = 0;
       cat = this.dataset.cat;
-      for (var k = 0; k < tabs.length; k++) tabs[k].classList.toggle('on', tabs[k] === this);
+      for (var k = 0; k < tabs.length; k++) {
+        var selected = tabs[k] === this;
+        tabs[k].classList.toggle('on', selected);
+        tabs[k].setAttribute('aria-pressed', String(selected));
+      }
       renderNodes();
     });
   }
@@ -1089,19 +1099,42 @@ if (typeof document !== 'undefined') (function(){
            + '<h3 class="upgrade-group-title" id="'+titleId+'">'+title+'</h3>'
            + '<div class="upgrade-group-cards">';
       nodes.forEach(function(n){
-        var owned = !!S.owned[n.id];
-        var tierLocked = !owned && !nodeUnlocked(S, n);
-        var available = !owned && canBuy(S, n);
-        var cls = owned ? 'own' : (available ? 'can' : (tierLocked ? 'lock tier-lock' : 'lock'));
-        var state = owned ? '已升级' : (available ? '可升级' : (tierLocked ? '母体 ' + nodeSystemLevel(n) + ' 级' : '未升级'));
-        var cost = owned ? '' : nodeCost(S, n);
-        var label = n.n + '，' + (tierLocked ? '需要瘟疫' : '') + state + (owned ? '' : '，需要 ' + cost + ' 点');
+        var owned = ownedNode(S, n.id);
+        var cost = nodeCost(S, n);
+        var lock = owned ? '' : nodeLockReason(S, n, cost);
+        var available = !owned && !lock;
+        var cls = owned ? 'own' : (available ? 'can' : 'lock');
+        if (lock === 'tier') cls += ' tier-lock';
+        var state = owned ? '已升级' : (available ? '可升级' : '待解锁');
+        var icon = owned ? '✓' : (available ? '↑' : '🔒');
+        var reason = '';
+        var explanation = '';
+        if (lock === 'tier') {
+          var level = nodeSystemLevel(n);
+          reason = '需母体' + level + '级';
+          explanation = '需要瘟疫母体 ' + level + ' 级';
+        } else if (lock === 'prerequisite') {
+          reason = '需前置';
+          var pending = n.req.filter(function(id){ return !ownedNode(S, id); });
+          var names = pending.map(function(id){
+            var required = NODES.find(function(node){ return node.id === id; });
+            return required ? required.n : id;
+          });
+          explanation = '需要先完成前置进化「' + names.join('」、「') + '」';
+        } else if (lock === 'points') {
+          var missing = cost - Math.floor(S.dna);
+          reason = '缺' + missing + '点';
+          explanation = '还缺 ' + missing + ' 点基因点数';
+        }
+        var label = n.n + '，' + state + (explanation ? '，' + explanation : '') + (owned ? '' : '，需要 ' + cost + ' 点');
         html += '<button type="button" class="node '+cls+'" data-id="'+n.id+'"'
-             + ' aria-label="'+label+'" aria-disabled="'+!available+'">'
-             + '<span class="node-meta"><span class="node-state">'
-             + (owned ? '<span class="node-check" aria-hidden="true">✓</span>' : '') + state + '</span>'
+             + ' aria-label="'+label+'" aria-disabled="'+!available+'"'
+             + (explanation ? ' title="'+explanation+'"' : '') + '>'
+             + '<span class="node-meta"><span class="node-state"><span class="node-status-icon" aria-hidden="true">'
+             + icon + '</span>' + state + '</span>'
              + (owned ? '' : '<span class="cost">'+cost+'</span>') + '</span>'
-             + '<span class="ic" aria-hidden="true">'+n.ic+'</span><span class="nm">'+n.n+'</span></button>';
+             + '<span class="ic" aria-hidden="true">'+n.ic+'</span><span class="nm">'+n.n+'</span>'
+             + (reason ? '<span class="node-lock-reason">'+reason+'</span>' : '') + '</button>';
       });
       html += '</div></section>';
     });
@@ -1328,10 +1361,15 @@ if (typeof document !== 'undefined') (function(){
   /* ------- 速度 ------- */
   var spBtns = document.querySelectorAll('.spd button');
   for (var s2 = 0; s2 < spBtns.length; s2++){
+    spBtns[s2].setAttribute('aria-pressed', String(+spBtns[s2].dataset.s === S.speed));
     spBtns[s2].addEventListener('click', function(){
       if (S.over || campaignChoosing()) return;
       S.speed = +this.dataset.s;
-      for (var k = 0; k < spBtns.length; k++) spBtns[k].classList.toggle('on', spBtns[k] === this);
+      for (var k = 0; k < spBtns.length; k++) {
+        var selected = spBtns[k] === this;
+        spBtns[k].classList.toggle('on', selected);
+        spBtns[k].setAttribute('aria-pressed', String(selected));
+      }
     });
   }
 
@@ -1343,7 +1381,7 @@ if (typeof document !== 'undefined') (function(){
   var order = ['bacteria','virus','fungus','parasite'];
   cardsEl.innerHTML = order.map(function(k){
     var p = PATHOGENS[k];
-    return '<button class="card" data-k="'+k+'"><span class="ci">'+p.ic+'</span><span class="cm">'
+    return '<button type="button" class="card" aria-pressed="false" data-k="'+k+'"><span class="ci">'+p.ic+'</span><span class="cm">'
       + '<b>'+p.name+'</b><span>传染 '+p.inf+' · 严重 '+p.sev+' · 致死 '+p.let+' · 突变 '+(p.mut*100).toFixed(0)+'%</span>'
       + '<span>'+p.desc+'</span></span></button>';
   }).join('');
@@ -1351,7 +1389,11 @@ if (typeof document !== 'undefined') (function(){
   for (var c2 = 0; c2 < cards.length; c2++){
     cards[c2].addEventListener('click', function(){
       chosen = this.dataset.k;
-      for (var k = 0; k < cards.length; k++) cards[k].classList.toggle('on', cards[k] === this);
+      for (var k = 0; k < cards.length; k++) {
+        var selected = cards[k] === this;
+        cards[k].classList.toggle('on', selected);
+        cards[k].setAttribute('aria-pressed', String(selected));
+      }
       pickBtn.disabled = false;
     });
   }
