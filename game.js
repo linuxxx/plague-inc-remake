@@ -170,7 +170,7 @@ function advanceOpeningPressure(s) {
   if (s.over || !deadline) return;
   var needsUpgrade = deadline < OPENING_PRESSURE_END;
   if (needsUpgrade && s.day >= deadline) {
-    endGame(s, false, '开局维持倒计时归零，未及时消耗点数完成进化。', '开局失守');
+    endGame(s, false, '病原体未能及时进化，传播逐渐放缓。传播链被切断后，残存病原体在自然环境中消亡。', '开局失守');
     return;
   }
   if (s.day >= OPENING_PRESSURE_END) {
