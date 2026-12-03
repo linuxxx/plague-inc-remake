@@ -101,6 +101,18 @@ button{touch-action:manipulation}
 .news{flex:1;min-width:0;align-self:center;line-height:1.35;padding:0 11px;font-size:var(--text-small);color:#d0bdab;
       white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .news:before{content:"▶";color:#f2654f;margin-right:5px;font-size:.8em}
+.start-confirm{display:none;position:static;inset:auto;flex:1;min-width:0;width:auto;max-width:none;height:auto;
+   max-height:none;margin:0;padding:0;border:0;background:#1b1210;color:#efe4d8;overflow:visible}
+.start-confirm[open]{display:block}
+.start-confirm[open]~.news,.start-confirm[open]~.guide-toggle{display:none}
+.start-confirm form{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px;
+   margin:0;padding:2px 8px}
+.start-confirm strong{min-width:0;color:#ffe4c5;font-size:var(--text-title);line-height:1.2;overflow-wrap:anywhere}
+.start-actions{display:flex;flex:none;gap:6px}
+.start-actions button{min-width:44px;min-height:38px;padding:3px 7px;border:1px solid #624b41;border-radius:2px;
+   background:#251914;color:#e8d9ca;font:inherit;font-size:var(--text-body);white-space:nowrap;cursor:pointer}
+.start-actions button[value="start"]{background:#781610;border-color:#bd3528;color:#fff1eb;font-weight:700}
+.start-actions button:focus-visible{outline:2px solid #ffd48a;outline-offset:-3px}
 
 /* ============ 进化面板 ============ */
 .panel{position:relative;flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;background:linear-gradient(#0c0a09,#070606);border-top:1px solid #3b302c;padding-bottom:4px}
@@ -171,19 +183,6 @@ button{touch-action:manipulation}
 .challenge-result{margin:10px 0 0;padding:6px 9px;border:1px solid #715331;border-radius:2px;background:#21160e;
    color:#f1d7b8;text-align:center;font-size:var(--text-body);line-height:1.5;overflow-wrap:anywhere}
 .overlay h1.win{color:#ffd9cf;text-shadow:0 0 22px rgba(207,42,31,.55)}
-
-.start-confirm{width:min(25rem,calc(100% - 32px));padding:18px;margin:auto;border:1px solid #624039;
-   border-top:2px solid #cf2a1f;border-radius:3px;background:rgb(27 18 16 / .58);color:#efe4d8;
-   box-shadow:0 12px 30px rgb(0 0 0 / .45)}
-.start-confirm::backdrop{background:rgb(0 0 0 / .16)}
-.start-confirm h2{margin:0 0 8px;font-size:var(--text-title)}
-.start-confirm p{margin:0;font-size:var(--text-body);color:#e0ccba;line-height:1.55;overflow-wrap:anywhere}
-.start-confirm strong{color:#ffe4c5}
-.start-actions{display:flex;gap:8px;margin-top:16px}
-.start-actions button{flex:1;min-height:44px;padding:6px;border:1px solid #55413a;border-radius:2px;
-   background:#211713;color:#f1e1d3;font:inherit;font-size:var(--text-body);cursor:pointer}
-.start-actions button[value="start"]{background:#781610;border-color:#bd3528;color:#fff1eb;font-weight:700}
-.start-actions button:focus-visible{outline:2px solid #ffd48a;outline-offset:2px}
 
 /* ============ 病原体徽记 ============ */
 .hbadge{flex:none;width:26px;height:26px;margin-top:2px;border:1px solid #8e1310;border-radius:50%;

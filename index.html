@@ -63,6 +63,15 @@
   </div>
 
   <div class="news-row">
+    <dialog class="start-confirm" id="startConfirm" aria-label="确认起始国家" aria-describedby="startConfirmCountry">
+      <form method="dialog">
+        <strong id="startConfirmCountry" aria-live="polite" aria-atomic="true"></strong>
+        <div class="start-actions">
+          <button type="submit" value="cancel" autofocus>重选</button>
+          <button type="submit" value="start">确认开局</button>
+        </div>
+      </form>
+    </dialog>
     <div class="news" id="newsTxt">世界卫生组织正在密切监测全球疫情…</div>
     <button class="guide-toggle" id="guideToggle" type="button" aria-controls="guideHelp" aria-expanded="false" hidden>玩法与挑战</button>
   </div>
@@ -146,16 +155,6 @@
     </div>
   </div>
 
-  <dialog class="start-confirm" id="startConfirm" aria-labelledby="startConfirmTitle" aria-describedby="startConfirmPrompt">
-    <form method="dialog">
-      <h2 id="startConfirmTitle">确认起始国家</h2>
-      <p id="startConfirmPrompt">本局将从 <strong id="startConfirmCountry"></strong> 开始。</p>
-      <div class="start-actions">
-        <button type="submit" value="cancel" autofocus>重新选择</button>
-        <button type="submit" value="start">确认开局</button>
-      </div>
-    </form>
-  </dialog>
 </div>
 
 

@@ -911,7 +911,10 @@ if (typeof document !== 'undefined') (function(){
     finishStart(confirmed);
   });
 
-  startConfirm.addEventListener('cancel', function(){
+  document.addEventListener('keydown', function(event){
+    if (event.key !== 'Escape' || !startConfirm.open || document.getElementById('guideHelp').contains(event.target)) return;
+    event.preventDefault();
+    startConfirm.close();
     finishStart(false);
   });
 
@@ -922,11 +925,10 @@ if (typeof document !== 'undefined') (function(){
     var idx = hitTest(px, py);
     if (idx < 0) return;
     if (!S.started && S.phase === 'pick'){
-      if (pendingStart >= 0) return;
       pendingStart = picked = idx;
       startConfirmCountry.textContent = S.cs[idx].n;
       render();
-      startConfirm.showModal();
+      if (!startConfirm.open) startConfirm.show();
       return;
     }
     picked = idx; showInfo = idx; render(); showCountry(idx);
