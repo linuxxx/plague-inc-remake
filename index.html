@@ -43,6 +43,10 @@
     </div>
     <div class="cure">
       <span>解药</span><u><i id="cureBar"></i></u><b id="curePct">0%</b>
+      <p class="opening-pressure" id="openingPressure" aria-describedby="openingPressureHint" hidden>
+        <strong>开局维持 · 剩 <b id="openingPressureDays"></b> 天</strong>
+        <span id="openingPressureHint">消耗点数进化可续时</span>
+      </p>
     </div>
   </div>
 
@@ -143,6 +147,7 @@
         <dt>关卡模式</dt><dd>开局前选择「关卡模式」。章节事件会自动暂停，你的选择会改变之后的任务与结局。</dd>
         <dt>地图气泡</dt><dd>金色 ◆ 里显示 1 或 2，点破后获得对应的基因点数。红色 ☣ 触发一次当地感染事件，让该国在游戏中的感染进度立即上升。</dd>
         <dt>进化</dt><dd>在「传播」「症状」或「能力」页按分支查看项目。点亮起的卡片进行进化，数字是所需点数。部分项目需要先完成前置进化。</dd>
+        <dt>开局维持</dt><dd>普通和困难有开局倒计时。消耗点数完成一项新进化可刷新时限，超时会判负。撑到第 60 天后，倒计时结束。</dd>
         <dt>观察进度</dt><dd>地图上方的全球感染进度接近 100% 即获胜。解药进度先达到 100% 时，本局失败。「数据」页可查看详情。</dd>
         <dt>暂停与调速</dt><dd>顶部的暂停键可以让游戏停下来，点 1×、2× 或 3× 恢复并调整速度。</dd>
       </dl>
@@ -171,7 +176,7 @@
           <div class="diffs" id="diffRow">
             <button data-d="easy">简单</button><button data-d="normal" class="on">普通</button><button data-d="hard">困难</button>
           </div>
-          <div class="diff-note" id="diffNote" aria-live="polite">解药研发加快，进化消耗略高。</div>
+          <div class="diff-note" id="diffNote" aria-live="polite">开局 32 天内要完成进化。解药达到 45% 后加速。</div>
         </div>
       </div>
       <div class="setup-actions">

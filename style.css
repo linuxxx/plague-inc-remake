@@ -64,11 +64,21 @@ button{touch-action:manipulation}
 #wPop{margin-left:auto}
 .wrow b{color:#cfc4b6;font-variant-numeric:tabular-nums;font-weight:600}
 .cure{margin-top:6px;display:flex;align-items:center;gap:6px}
-.cure span{font-size:var(--text-small);color:#c0b3a6;white-space:nowrap}
+.cure>span{font-size:var(--text-small);color:#c0b3a6;white-space:nowrap}
 .cure u{flex:1;height:7px;border:1px solid #33231f;background:#0c0908;overflow:hidden}
 .cure u i{display:block;height:100%;width:0;transition:width .3s;
      background:linear-gradient(90deg,#7e120c,#e8391f);box-shadow:0 0 10px rgba(207,42,31,.55)}
-.cure b{font-size:var(--text-small);color:#ffae9f;min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+.cure>b{font-size:var(--text-small);color:#ffae9f;min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+.opening-pressure:not([hidden]){display:flex}
+.opening-pressure{flex:none;align-items:baseline;gap:6px;margin:0 0 0 2px;padding:0 5px;
+   border-left:2px solid #b89c68;background:#211a10;color:#e0cfb3;
+   font-size:var(--text-small);white-space:nowrap}
+.opening-pressure strong{color:#ffe0a4;font-variant-numeric:tabular-nums}
+.opening-pressure.is-urgent{border-left-color:#ff806a;background:#341914;color:#f5d7ca}
+.opening-pressure.is-urgent strong{color:#ffb5a7}
+@media (max-width:410px){
+  .opening-pressure span{display:none}
+}
 
 /* ============ 地图 ============ */
 .mapwrap{position:relative;flex:none;min-width:0;overflow:hidden;background:#04070a;

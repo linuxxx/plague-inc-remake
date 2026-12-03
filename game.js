@@ -14,9 +14,11 @@ var BAL = {
 
 var DIFFICULTIES = {
   easy: { name:'简单', points:5, costMul:1, cureMul:0.72, note:'开局有 5 点基因点数，解药研发较慢。' },
-  normal: { name:'普通', points:3, costMul:1.25, cureMul:1.68, latePressure:1.12, note:'进化消耗提高，解药到 45% 后会再次加速。' },
-  hard: { name:'困难', points:3, costMul:1.35, cureMul:1.90, note:'解药研发最快，进化要花更多点数。' }
+  normal: { name:'普通', points:3, costMul:1.25, cureMul:1.68, latePressure:1.12, openingDays:32, note:'开局 32 天内要完成进化。解药达到 45% 后加速。' },
+  hard: { name:'困难', points:3, costMul:1.35, cureMul:1.90, openingDays:24, note:'开局 24 天内要完成进化。进化更贵，解药研发最快。' }
 };
+var OPENING_PRESSURE_END = 60;
+var OPENING_PRESSURE_WARNING = 8;
 
 var PATHOGENS = {
   bacteria: { name:'细菌', ic:'🦠', inf:8,  sev:1, let:1, mut:0.005, dna:1.00,
@@ -115,6 +117,7 @@ function startOne(s, idx) {
   s.ctryCount = 1;
   s.started = true;
   s.phase = 'play';
+  if (s.rules.openingDays) refreshOpeningPressure(s);
   addNews(s, '零号病人在' + c.n + '被发现，当地医院束手无策。');
 
   // 自适应：病毒突变更快（用 mut 值控制）
@@ -135,6 +138,34 @@ function addNews(s, t) {
   s.news.unshift('第 ' + Math.floor(s.day) + ' 天 · ' + t);
   if (s.news.length > 12) s.news.pop();
   s.newsDirty = true;
+}
+
+// 开局维持只取决于游戏天数和玩家实际购买的进化。
+function refreshOpeningPressure(s) {
+  s.openingPressureDeadline = s.day + s.rules.openingDays;
+  s.openingPressureWarned = false;
+}
+
+function advanceOpeningPressure(s) {
+  var deadline = s.openingPressureDeadline;
+  if (s.over || !deadline) return;
+  var needsUpgrade = deadline < OPENING_PRESSURE_END;
+  if (needsUpgrade && s.day >= deadline) {
+    endGame(s, false, '开局维持倒计时归零，未及时消耗点数完成进化。', '开局失守');
+    return;
+  }
+  if (s.day >= OPENING_PRESSURE_END) {
+    s.openingPressureDeadline = null;
+    addNews(s, '已完成开局维持，进入下一阶段。');
+    return;
+  }
+  if (s.day >= 10) once(s, 'openingResponseNews', function(){
+    addNews(s, '多地加强公共场所消毒，部分场所提醒佩戴口罩。');
+  });
+  if (needsUpgrade && !s.openingPressureWarned && deadline - s.day <= OPENING_PRESSURE_WARNING) {
+    s.openingPressureWarned = true;
+    addNews(s, '开局维持即将到期。请消耗点数完成一项新进化，刷新倒计时。');
+  }
 }
 
 function fmtB(n) {
@@ -184,6 +215,7 @@ function buyNode(s, id) {
   m.drug += node.drug || 0; m.harden += node.harden || 0; m.mut += node.mut || 0;
   m.air += node.air || 0; m.sea += node.sea || 0;
   if (node.dna) m.dna += node.dna;
+  if (s.openingPressureDeadline && s.day < s.openingPressureDeadline && s.day < OPENING_PRESSURE_END) refreshOpeningPressure(s);
   addNews(s, '病原体进化出「' + node.n + '」。');
   return true;
 }
@@ -393,9 +425,10 @@ function pickDest(s, src, mode) {
   return cand[cand.length - 1][0];
 }
 
-function endGame(s, win, reason) {
+function endGame(s, win, reason, lossTitle) {
   if (s.over) return;
   s.over = true; s.win = win; s.reason = reason; s.speed = 0;
+  s.lossTitle = lossTitle;
 }
 
 /* 点击气泡 */
@@ -428,6 +461,9 @@ if (typeof document !== 'undefined') (function(){
     { name:'过热演练', hint:'开局 +3 点，第 24 天警报，限期花 4 点，逾期判负', points:3, alertDay:24, alertDuration:18, alertCost:4 }
   ];
   var startRuleOffset = 0;
+  var openingPressure = document.getElementById('openingPressure');
+  var openingPressureDays = document.getElementById('openingPressureDays');
+  var openingPressureHint = document.getElementById('openingPressureHint');
   var startAlert = document.getElementById('startAlert');
   var startAlertText = document.getElementById('startAlertText');
   var startAlertResolve = document.getElementById('startAlertResolve');
@@ -476,7 +512,7 @@ if (typeof document !== 'undefined') (function(){
     if (!rule || !rule.alertDay || S.over || S.startAlertState === 'resolved') return;
     if (S.day >= rule.alertDay + rule.alertDuration) {
       S.startAlertState = 'failed';
-      endGame(S, false, '设备过热警报逾期，演练失败。');
+      endGame(S, false, '设备过热警报逾期，演练失败。', '应对失败');
     } else if (!S.startAlertState && S.day >= rule.alertDay) {
       S.startAlertState = 'active';
       addNews(S, '设备过热警报。限期投入 ' + rule.alertCost + ' 点处理，逾期判负。');
@@ -492,6 +528,18 @@ if (typeof document !== 'undefined') (function(){
     var daysLeft = Math.ceil(rule.alertDay + rule.alertDuration - S.day);
     startAlertText.textContent = '剩 ' + daysLeft + ' 天 · 逾期判负';
     startAlertResolve.disabled = campaignChoosing() || S.dna < rule.alertCost;
+  }
+
+  function renderOpeningPressure(){
+    if (!openingPressure) return;
+    var deadline = S.openingPressureDeadline;
+    openingPressure.hidden = !deadline || S.over || campaignChoosing();
+    if (openingPressure.hidden) return;
+    var needsUpgrade = deadline < OPENING_PRESSURE_END;
+    var daysLeft = Math.ceil(Math.min(deadline, OPENING_PRESSURE_END) - S.day);
+    openingPressureDays.textContent = daysLeft;
+    openingPressureHint.textContent = needsUpgrade ? '消耗点数进化可续时' : '已达标，等阶段结束';
+    openingPressure.classList.toggle('is-urgent', needsUpgrade && daysLeft <= OPENING_PRESSURE_WARNING);
   }
 
   if (startAlertResolve) startAlertResolve.addEventListener('click', function(){
@@ -783,6 +831,7 @@ if (typeof document !== 'undefined') (function(){
     if (sp > 0 && !S.over && S.phase === 'play' && S.started && !campaignChoosing()){
       tickSim(S, real / BAL.daySec * sp);
       advanceStartAlert();
+      advanceOpeningPressure(S);
       advanceCampaign();
       if (!S.over && !campaignChoosing()) {
         bubbleTimer += real * sp;
@@ -849,6 +898,7 @@ if (typeof document !== 'undefined') (function(){
     cureBar.style.width = S.cure + '%';
     curePct.textContent = (S.cureOn ? (S.cure >= 99.5 ? '完成' : S.cure.toFixed(1) + '%') : '未启动');
     if (S.newsDirty && S.news[0]) { newsTxt.textContent = S.news[0]; S.newsDirty = false; }
+    renderOpeningPressure();
     renderStartAlert();
     showCampaign();
   }
@@ -1207,7 +1257,7 @@ if (typeof document !== 'undefined') (function(){
         audio.play(S.win ? 'win' : 'lose');
       }
       var tEl = document.getElementById('endTitle');
-      tEl.textContent = S.win ? '人类灭绝' : (S.startAlertState === 'failed' ? '应对失败' : '解药完成');
+      tEl.textContent = S.win ? '人类灭绝' : (S.lossTitle || '解药完成');
       tEl.className = S.win ? 'win' : '';
       document.getElementById('endSub').textContent = S.win ? '本局胜利' : '本局失败';
       document.getElementById('endStats').innerHTML =
