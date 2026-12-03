@@ -77,6 +77,20 @@
   </div>
 
   <div class="panel">
+    <section class="campaign-panel" id="campaignPanel" aria-labelledby="campaignTitle" hidden>
+      <header class="campaign-status">
+        <div class="campaign-heading"><span id="campaignChapter"></span><h2 id="campaignTitle" tabindex="-1"></h2></div>
+        <p id="campaignGoal"></p>
+      </header>
+      <section class="campaign-choice" id="campaignChoice" aria-labelledby="campaignChoiceTitle" hidden>
+        <div class="campaign-choice-heading">
+          <h3 id="campaignChoiceTitle" tabindex="-1"></h3>
+          <span class="campaign-pause"><span id="campaignPauseChapter"></span>已暂停</span>
+        </div>
+        <p id="campaignChoiceText"></p>
+        <div class="campaign-options" id="campaignOptions"></div>
+      </section>
+    </section>
     <div class="guide-step" id="guideStep" hidden>
       <div class="guide-copy" role="status">
         <strong id="guideStepTitle"></strong>
@@ -115,6 +129,7 @@
       </section>
       <dl>
         <dt>开局</dt><dd>选择一个病原体和难度。在地图上点选起始国家，再确认开局。第一次玩可以选「简单」。</dd>
+        <dt>关卡模式</dt><dd>开局前选择「关卡模式」。章节事件会自动暂停，你的选择会改变之后的任务与结局。</dd>
         <dt>地图气泡</dt><dd>金色 ◆ 里显示 1 或 2，点破后获得对应的基因点数。红色 ☣ 触发一次当地感染事件，让该国在游戏中的感染进度立即上升。</dd>
         <dt>进化</dt><dd>在「传播」「症状」或「能力」页按分支查看项目。点亮起的卡片进行进化，数字是所需点数。部分项目需要先完成前置进化。</dd>
         <dt>观察进度</dt><dd>地图上方的全球感染进度接近 100% 即获胜。解药进度先达到 100% 时，本局失败。「数据」页可查看详情。</dd>
@@ -132,6 +147,13 @@
         </div>
         <div class="cards" id="pathoCards"></div>
         <div class="setup-options">
+          <fieldset class="mode-picker" id="modePicker">
+            <legend>游戏模式</legend>
+            <div class="mode-options">
+              <label class="mode-option"><input type="radio" name="gameMode" value="free" checked><span>自由模式</span></label>
+              <label class="mode-option"><input type="radio" name="gameMode" value="campaign"><span>关卡模式</span></label>
+            </div>
+          </fieldset>
           <div class="diffs" id="diffRow">
             <button data-d="easy">简单</button><button data-d="normal" class="on">普通</button><button data-d="hard">困难</button>
           </div>
@@ -147,10 +169,21 @@
 
   <div class="overlay" id="endScreen" style="display:none">
     <div class="overlay-content">
-      <h1 id="endTitle" class="win">人类灭绝</h1>
-      <div class="sub" id="endSub">本局胜利</div>
-      <div class="endstats" id="endStats"></div>
-      <div class="challenge-result" id="challengeResult" hidden></div>
+      <div class="result-detail" role="region" aria-label="本局结果" tabindex="0">
+        <h1 id="endTitle" class="win">人类灭绝</h1>
+        <div class="sub" id="endSub">本局胜利</div>
+        <div class="endstats" id="endStats"></div>
+        <div class="challenge-result" id="challengeResult" hidden></div>
+        <section class="campaign-result" id="campaignResult" aria-labelledby="campaignEndingTitle" hidden>
+          <h2 id="campaignEndingTitle"></h2>
+          <p id="campaignEndingDescription"></p>
+          <div id="campaignPath">
+            <h3>路线回顾</h3>
+            <ol id="campaignHistory"></ol>
+          </div>
+          <p id="campaignEndingCount"></p>
+        </section>
+      </div>
       <button class="btn" id="btnAgain">再来一局</button>
     </div>
   </div>
@@ -162,6 +195,8 @@
 <script src="audio.js"></script>
 <script src="tutorial.js"></script>
 <script src="challenge.js"></script>
+<script src="campaign.js"></script>
+<script src="campaign-ui.js"></script>
 <script src="data.js"></script>
 </body>
 </html>

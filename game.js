@@ -411,6 +411,9 @@ if (typeof document !== 'undefined') (function(){
   var audio = window.GameAudio;
   var guide = window.GameGuide;
   var challenge = window.GameChallenge;
+  var campaign = window.GameCampaign;
+  var campaignUI = window.GameCampaignUI;
+  var campaignMode = false, campaignPauseAt = null;
   var soundToggle = document.getElementById('soundToggle');
   var soundPreference = 'plague-inc-sound-muted';
   if (audio && soundToggle && (window.AudioContext || window.webkitAudioContext)) {
@@ -435,6 +438,45 @@ if (typeof document !== 'undefined') (function(){
     var enabled = !audio.isMuted();
     soundToggle.setAttribute('aria-pressed', String(enabled));
     soundToggle.querySelector('span').textContent = enabled ? '开' : '关';
+  }
+
+  function campaignSnapshot(){
+    return {day:S.day, points:Math.floor(S.dna), cureOn:S.cureOn, cure:S.cure,
+            progress:S.totalPop ? (S.inf + S.dead) / S.totalPop * 100 : 0};
+  }
+
+  function campaignChoosing(){
+    return campaignMode && campaign.isChoosing();
+  }
+
+  function showCampaign(){
+    if (campaignMode) campaignUI.render(campaign.getView());
+  }
+
+  function advanceCampaign(action){
+    if (!campaignMode || S.over) return;
+    S.dna += campaign.update(campaignSnapshot(), action);
+    if (campaignChoosing() && campaignPauseAt === null) {
+      campaignPauseAt = performance.now();
+      bubblesEl.inert = true;
+      showCampaign();
+    }
+  }
+
+  if (campaign && campaignUI) {
+    campaignUI.onChoice(function(optionId){
+      if (!campaignChoosing() || S.over) return;
+      S.dna += campaign.choose(optionId, campaignSnapshot());
+      if (!campaignChoosing() && campaignPauseAt !== null) {
+        // 选择期间的等待不消耗已生成气泡的可点击时间。
+        var elapsed = performance.now() - campaignPauseAt;
+        S.bubbles.forEach(function(bubble){ bubble.born += elapsed; });
+        campaignPauseAt = null;
+        bubblesEl.inert = false;
+      }
+      updateHud();
+      renderNodes();
+    });
   }
 
   var W = 0, H = 0, DPR = 1, paths = [];
@@ -592,7 +634,7 @@ if (typeof document !== 'undefined') (function(){
       }
       return;
     }
-    var moving = S.speed > 0 && !reducedMotion.matches;
+    var moving = S.speed > 0 && !campaignChoosing() && !reducedMotion.matches;
     if (moving) aircraftTime = (aircraftTime + elapsed) % 22;
     if (lastAircraftFrame !== null && (!moving || ts - lastAircraftFrame < 32)) return;
     aircraftCtx.clearRect(0,0,W,H);
@@ -637,13 +679,14 @@ if (typeof document !== 'undefined') (function(){
     positionBubble(b);
     el.addEventListener('click', function(ev){
       ev.stopPropagation();
-      if (S.over) return;
+      if (S.over || campaignChoosing()) return;
       popBubble(S, b);
       el.remove(); S.bubbles.splice(S.bubbles.indexOf(b),1);
       if (t === 'dna') {
         pulseDna();
         if (guide) guide.setStage('upgrade');
         if (challenge) challenge.bubble(S.day, Math.floor(S.dna));
+        advanceCampaign('bubble');
       }
       if (audio) audio.play(t);
     });
@@ -663,19 +706,20 @@ if (typeof document !== 'undefined') (function(){
     if (!lastT) lastT = ts;
     var real = Math.min(0.25, (ts - lastT) / 1000);
     lastT = ts;
-    if (S.speed > 0 && !S.over && S.phase === 'play' && S.started){
-      var sp = [0,1,2,3][S.speed] * 1;
+    var sp = S.speed;
+    if (sp > 0 && !S.over && S.phase === 'play' && S.started && !campaignChoosing()){
       tickSim(S, real / BAL.daySec * sp);
-      // 气泡
-      bubbleTimer += real * sp;
-      if (bubbleTimer > BAL.bubbleSec){
-        bubbleTimer = 0;
-        if (S.bubbles.length < 6) spawnBubble();
-      }
-      // 气泡过期
-      var now = performance.now();
-      for (var i = S.bubbles.length - 1; i >= 0; i--){
-        if (now - S.bubbles[i].born > 6500){ S.bubbles[i].el.remove(); S.bubbles.splice(i,1); }
+      advanceCampaign();
+      if (!S.over && !campaignChoosing()) {
+        bubbleTimer += real * sp;
+        if (bubbleTimer > BAL.bubbleSec){
+          bubbleTimer = 0;
+          if (S.bubbles.length < 6) spawnBubble();
+        }
+        var now = performance.now();
+        for (var i = S.bubbles.length - 1; i >= 0; i--){
+          if (now - S.bubbles[i].born > 6500){ S.bubbles[i].el.remove(); S.bubbles.splice(i,1); }
+        }
       }
     }
     if (ts - lastRender > 260 || forceRender) { render(); lastRender = ts; forceRender = false; }
@@ -725,6 +769,7 @@ if (typeof document !== 'undefined') (function(){
     cureBar.style.width = S.cure + '%';
     curePct.textContent = (S.cureOn ? (S.cure >= 99.5 ? '完成' : S.cure.toFixed(1) + '%') : '未启动');
     if (S.newsDirty && S.news[0]) { newsTxt.textContent = S.news[0]; S.newsDirty = false; }
+    showCampaign();
   }
 
   /* ------- 进化面板 ------- */
@@ -777,7 +822,7 @@ if (typeof document !== 'undefined') (function(){
     for (var j = 0; j < els.length; j++){
       if (els[j].dataset.id === focusedId) els[j].focus({preventScroll:true});
       els[j].addEventListener('click', function(){
-        if (S.over) return;
+        if (S.over || campaignChoosing()) return;
         var trackChallenge = challenge && S.started;
         if (trackChallenge) challenge.update(S.day, Math.floor(S.dna));
         var id = this.dataset.id;
@@ -785,6 +830,7 @@ if (typeof document !== 'undefined') (function(){
           if (audio) audio.play('evolve');
           if (guide && S.started) guide.setStage('done');
           if (trackChallenge) challenge.purchase(cat, S.day, Math.floor(S.dna));
+          if (S.started) advanceCampaign('purchase');
           this.classList.remove('can');
           renderNodes(); updateHud();
         }
@@ -898,6 +944,7 @@ if (typeof document !== 'undefined') (function(){
     }
     startOne(S, idx);
     if (challenge) challenge.start();
+    if (campaignMode) campaign.start(campaignSnapshot());
     if (audio) audio.play('start');
     if (guide) guide.setStage('collect');
     picked = idx; showInfo = idx;
@@ -958,7 +1005,7 @@ if (typeof document !== 'undefined') (function(){
   var spBtns = document.querySelectorAll('.spd button');
   for (var s2 = 0; s2 < spBtns.length; s2++){
     spBtns[s2].addEventListener('click', function(){
-      if (S.over) return;
+      if (S.over || campaignChoosing()) return;
       S.speed = +this.dataset.s;
       for (var k = 0; k < spBtns.length; k++) spBtns[k].classList.toggle('on', spBtns[k] === this);
     });
@@ -1013,6 +1060,7 @@ if (typeof document !== 'undefined') (function(){
   pickBtn.addEventListener('click', function(){
     if (!chosen) return;
     S = newGame(chosen, undefined, diffSel);
+    campaignMode = !!(campaign && campaignUI && campaignUI.getMode() === 'campaign');
     S.phase = 'pick';
     document.getElementById('dn').textContent = S.name;
     document.getElementById('startScreen').style.display = 'none';
@@ -1044,6 +1092,10 @@ if (typeof document !== 'undefined') (function(){
         + '感染人口 <b>' + fmt2(S.inf) + '</b> · 死亡 <b>' + fmt2(S.dead) + '</b><br>'
         + '感染国家 <b>' + S.ctryCount + '/' + MAPDATA.countries.length + '</b>';
       if (challenge) challenge.end(S.day, Math.floor(S.dna));
+      if (campaignMode) {
+        campaign.end(S.win, campaignSnapshot());
+        showCampaign();
+      }
       document.getElementById('endScreen').style.display = 'flex';
     }
   }
@@ -1052,7 +1104,7 @@ if (typeof document !== 'undefined') (function(){
 
   var hudTimer = setInterval(function(){
     updateHud();
-    tickFlash();
+    if (!campaignChoosing()) tickFlash();
     if (!S.over) renderNodes();
     if (S.over) checkEnd();
   }, 400);
