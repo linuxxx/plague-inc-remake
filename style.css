@@ -125,6 +125,8 @@ button{touch-action:manipulation}
 .cure>b{font-size:var(--text-small);color:#ffae9f;min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
 .mother-health{flex:none;min-width:0;padding:1px 6px 2px;border-radius:var(--radius-sm);background:#2d243b;
    color:#efe0ff;font-size:var(--text-small);font-variant-numeric:tabular-nums;line-height:1.25;white-space:nowrap}
+.mother-health-source{margin-inline-start:3px;padding:0 2px;border-radius:3px;background:#ffffff14;
+   font-size:var(--text-detail);font-weight:650}
 .mother-health-track{height:2px;border-radius:999px;overflow:hidden;background:#4b3c5b}
 .mother-health-track i{display:block;width:100%;height:100%;border-radius:inherit;background:#c59ae9}
 .mother-health.is-critical{background:#512c32;color:#ffd0c2}
@@ -140,8 +142,12 @@ button{touch-action:manipulation}
 @media (max-width:520px), (min-width:670px) and (max-height:400px) and (orientation:landscape){
   .opening-pressure > span,.opening-pressure-full,.mother-health-full{display:none}
 }
-@media (max-width:340px){
-  .cure{gap:4px}
+@media (max-width:340px), (min-width:540px) and (max-width:669px) and (max-height:400px) and (orientation:landscape){
+  .world{padding-inline:8px}
+  .cure{gap:3px}
+  .mother-health,.opening-pressure{padding-inline:4px}
+  .opening-pressure{font-size:var(--text-detail)}
+  .mother-health-source{margin-inline-start:2px}
 }
 
 /* ============ 地图 ============ */
@@ -374,6 +380,7 @@ button{touch-action:manipulation}
 #app[data-campaign-chapter="1"]{--campaign-accent:#e1b276;--campaign-frame:#b3895e88}
 #app[data-campaign-chapter="2"]{--campaign-accent:#9ad1bd;--campaign-frame:#72ac9988}
 #app[data-campaign-chapter="3"]{--campaign-accent:#c5b8ec;--campaign-frame:#a39ad288}
+#app[data-campaign-chapter="4"]{--campaign-accent:#ffb29e;--campaign-frame:#e5826d88}
 
 /* ============ 突发新闻 ============ */
 .flash{position:absolute;left:9px;right:9px;top:32px;z-index:8;overflow:hidden;cursor:pointer;
@@ -396,8 +403,19 @@ button{touch-action:manipulation}
 .drow:nth-child(odd){background:#262a362e;border-radius:var(--radius-sm)}
 .drow b{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:650}
 .drow-start-rule[hidden]{display:none}
-.drow-start-rule span,.drow-map-reward span{flex:none}
-.drow-start-rule b,.drow-map-reward b{min-width:0;text-align:right;overflow-wrap:anywhere}
+.drow-start-rule span,.drow-map-reward span,.drow-mother-health span{flex:none}
+.drow-start-rule b,.drow-map-reward b,.drow-mother-health b{min-width:0;text-align:right;overflow-wrap:anywhere}
+.upgrade-observations{flex:none;min-width:0;margin:6px 0;padding:8px;border:1px solid var(--line);
+   border-radius:var(--radius);background:var(--surface);color:var(--muted)}
+.upgrade-observations h2,.upgrade-observation h3{margin:0;color:var(--ink);font-size:var(--text-body);line-height:1.3;
+   overflow-wrap:anywhere}
+.observation-note,.observation-time{margin:3px 0 6px;font-size:var(--text-detail);line-height:1.35}
+.upgrade-observation-list{display:grid;gap:6px}
+.upgrade-observation{min-width:0;padding:6px;border:1px solid #464253;border-radius:var(--radius-sm);background:#242333}
+.observation-row{display:grid;grid-template-columns:max-content minmax(0,1fr) minmax(0,.85fr);align-items:baseline;gap:4px;
+   padding-block:3px;border-top:1px solid #ffffff0b;font-size:var(--text-detail);line-height:1.3}
+.observation-row small,.observation-delta{font:inherit;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:right}
+.observation-delta{color:#eadcff;font-weight:700}
 .dnote{margin-top:auto;padding:8px 8px 3px;font-size:var(--text-small);color:var(--muted);line-height:1.5}
 
 /* ============ 玩法引导 ============ */
@@ -542,7 +560,7 @@ button{touch-action:manipulation}
   .hdr{min-height:48px;padding-block:5px}
   .sound-toggle{top:calc(5px + var(--safe-top));height:36px}
   .world{padding-block:3px 4px}
-  .cure{gap:4px;margin-top:4px}
+  .cure{gap:3px;margin-top:4px}
   .opening-pressure > span,.opening-pressure-full,.mother-health-full{display:none}
   .mapwrap{margin-top:3px}
   .news-row{min-height:36px}

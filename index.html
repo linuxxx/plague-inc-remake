@@ -53,7 +53,7 @@
     <div class="cure">
       <span>解药</span><u><i id="cureBar"></i></u><b id="curePct">0%</b>
       <div class="mother-health" id="motherHealth" role="meter" aria-label="母体生命" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" hidden>
-        <div>母体<span class="mother-health-full">生命</span> <b id="motherHealthValue">100%</b></div>
+        <div>母体<span class="mother-health-full">生命</span> <b id="motherHealthValue">100%</b><span id="motherHealthSource" class="mother-health-source" hidden></span></div>
         <div class="mother-health-track"><i id="motherHealthFill"></i></div>
       </div>
       <p class="opening-pressure" id="openingPressure" aria-describedby="openingPressureHint" hidden>
@@ -136,8 +136,15 @@
       <div class="drow"><span>病原体</span><b id="dPatho">待定性</b></div>
       <div class="drow drow-start-rule" id="dStartRuleRow" hidden><span>开局规则</span><b id="dStartRule"></b></div>
       <div class="drow"><span>存活天数</span><b id="dDay">0</b></div>
+      <div class="drow drow-mother-health"><span>母体生命</span><b id="dMotherHealth">—</b></div>
+      <section id="upgradeObservations" class="upgrade-observations" aria-labelledby="upgradeObservationsTitle" hidden>
+        <h2 id="upgradeObservationsTitle">进化观察</h2>
+        <p class="observation-note">记录购买时与随后 8 个游戏日的本局数值。期间其他事件也会计入。</p>
+        <div id="upgradeObservationList" class="upgrade-observation-list"></div>
+      </section>
       <div class="drow"><span>当前感染</span><b id="dInf">0</b></div>
       <div class="drow"><span>已死亡</span><b id="dDead">0</b></div>
+      <div class="drow"><span>剧情住院</span><b id="dHospital">0</b></div>
       <div class="drow"><span>感染国家</span><b id="dCtry">0</b></div>
       <div class="drow drow-map-reward"><span>地图里程碑</span><b id="dMapReward">—</b></div>
       <div class="drow"><span>解药进度</span><b id="dCure">未启动</b></div>
@@ -158,15 +165,16 @@
         <p id="challengeMedals">挑战徽章 0 / 3</p>
       </section>
       <dl>
-        <dt>开局</dt><dd>选择一个病原体和难度。在地图上点选起始国家，再确认开局。第一次玩可以选「简单」。</dd>
-        <dt>关卡模式</dt><dd>开局前选择「关卡模式」。章节事件会自动暂停，你的选择会改变之后的任务与结局。</dd>
+        <dt>开局</dt><dd>选择病原体和难度，再点选地图上的起始国家并确认开局。前 6 个游戏日为观察期，期间保持首例，可收集金色气泡。第一次玩可以选「简单」。</dd>
+        <dt>关卡模式</dt><dd>前两章选择补给和计划。第三章完成限时准备，可以降低对应的终局要求。第四章可选择限时购买进化，或收集金色气泡并保留点数。完成终局目标即通关，终局超时即失败。选择期间自动暂停。</dd>
         <dt>地图气泡</dt><dd>金色 ◆ 里显示 1 或 2，点破后获得对应的基因点数。红色 ☣ 触发一次当地感染事件，让该国在游戏中的感染进度立即上升。</dd>
         <dt>地图动画</dt><dd>地面虚线、水纹、飞机弧线和飞鸟剪影区分不同的地图演出。</dd>
         <dt>地图里程碑</dt><dd>地图覆盖达到新刻度时，自动获得一笔基因点数。下一档的目标和奖励见「数据」页。</dd>
         <dt>进化</dt><dd>「传播」「症状」或「能力」页签出现一个金点，表示该分类有可购买的进化。卡片上的数字是所需点数，部分项目还需要先购买前置进化。</dd>
-        <dt>瘟疫母体</dt><dd>培养舱旁显示累计基因点数和主动进化项数。升到 2、3、4、5 级分别需要累计获得 12、30、60、100 点，并成功购买 1、3、5、8 项新进化。花掉的点数仍计入累计。两项达标后点「升级母体」，免费开放下一等级的卡片。母体生命会随进化时限、设备警报和解药进度变化。</dd>
-        <dt>进化时限</dt><dd>普通和困难档都有开局倒计时。每成功购买一项新进化，时限就会延长。超时即失败，撑到第 60 天后结束这项要求。</dd>
-        <dt>观察进度</dt><dd>地图上方显示累计感染比例。累计达到 99.95% 时获胜。解药达到 100% 或母体生命归零时，本局失败。「数据」页可查看详情。</dd>
+        <dt>进化观察</dt><dd>购买传播或症状进化后，可在「数据」页查看本局数值的变化。剧情住院是虚构的游戏指标。</dd>
+        <dt>瘟疫母体</dt><dd>培养舱旁显示累计基因点数和主动进化项数。升到 2、3、4、5 级分别需要累计获得 12、30、60、100 点，并成功购买 1、3、5、8 项新进化。花掉的点数仍计入累计。两项达标后点「升级母体」，免费开放下一等级的卡片。母体生命由进化时限、设备警报和解药进度中当前压力最大的一项决定。详情见「数据」页。</dd>
+        <dt>进化时限</dt><dd>普通和困难档在观察期结束后启动进化倒计时。每成功购买一项新进化，时限就会延长。超时即失败。</dd>
+        <dt>观察进度</dt><dd>地图上方显示累计感染比例。累计达到 99.95% 时获胜，关卡模式也可通过终局目标获胜。解药达到 100% 或母体生命归零时，本局失败。「数据」页可查看详情。</dd>
         <dt>暂停与调速</dt><dd>打开这份玩法说明会暂停游戏，关闭后恢复之前的速度。也可点顶部的暂停键，再点 1×、2× 或 3× 继续。</dd>
       </dl>
     </section>
@@ -194,7 +202,7 @@
           <div class="diffs" id="diffRow">
             <button data-d="easy">简单</button><button data-d="normal" class="on">普通</button><button data-d="hard">困难</button>
           </div>
-          <div class="diff-note" id="diffNote" aria-live="polite">开局 32 天内要完成进化。解药达到 45% 后加速。</div>
+          <div class="diff-note" id="diffNote" aria-live="polite">观察期后有 32 天完成进化。解药达到 45% 后加速。</div>
         </div>
       </div>
       <div class="setup-actions">
