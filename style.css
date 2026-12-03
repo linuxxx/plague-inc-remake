@@ -506,11 +506,16 @@ button{touch-action:manipulation}
   #app{grid-template-areas:"header header" "bars panel" "world panel" "map panel" "news panel"}
 }
 
-@media (min-width:670px) and (max-height:400px) and (orientation:landscape){
+@media (min-width:540px) and (max-width:669px) and (max-height:400px) and (orientation:landscape){
+  #app{grid-template-areas:"header header" "bars bars" "world panel" "map panel" "news panel"}
+}
+
+@media (min-width:540px) and (max-height:400px) and (orientation:landscape){
   .hdr{min-height:48px;padding-block:5px}
   .sound-toggle{top:calc(5px + var(--safe-top));height:36px}
   .world{padding-block:3px 4px}
   .cure{margin-top:4px}
+  .opening-pressure span,.mother-health-full{display:none}
   .mapwrap{margin-top:3px}
   .news-row{min-height:36px}
   .cinfo{bottom:6px;padding:5px 8px}
