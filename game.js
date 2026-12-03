@@ -113,16 +113,15 @@ function newGame(pid, startIdx, diff) {
 
 function startOne(s, idx) {
   var c = s.cs[idx];
-  c.inf = Math.max(4, Math.floor(c.pop * 0.00002));
+  c.inf = 1;
   c.everInf = true;
+  s.inf = c.inf;
   s.ctryCount = 1;
   s.started = true;
   s.motherCountry = idx;
   s.phase = 'play';
   if (s.rules.openingDays) refreshOpeningPressure(s);
-  addNews(s, '零号病人在' + c.n + '被发现，当地医院束手无策。');
-
-  // 自适应：病毒突变更快（用 mut 值控制）
+  addNews(s, '在' + c.n + '发现首例不明病原体感染。');
 }
 
 function pushFlash(s, tag, title, body) {
@@ -603,8 +602,10 @@ if (typeof document !== 'undefined') (function(){
     if (systemProgress.hidden) return;
     var target = SYSTEM_THRESHOLDS[S.systemLevel];
     var earned = Math.floor(S.dnaEarned);
+    var fill = target === undefined ? 100 : Math.min(100, earned / target * 100);
     systemLevel.textContent = S.systemLevel;
     systemProgressText.textContent = target === undefined ? '已满级' : earned + '/' + target;
+    systemUpgrade.style.setProperty('--system-fill', fill + '%');
     var ready = canUpgradeSystem(S);
     systemUpgrade.disabled = !ready;
     var description = target === undefined ? '已满级' : '累计获得 ' + earned + ' 点，升级需要 ' + target + ' 点';
@@ -1131,7 +1132,7 @@ if (typeof document !== 'undefined') (function(){
              + ' aria-label="'+label+'" aria-disabled="'+!available+'"'
              + (explanation ? ' title="'+explanation+'"' : '') + '>'
              + '<span class="node-meta"><span class="node-state"><span class="node-status-icon" aria-hidden="true">'
-             + icon + '</span>' + state + '</span>'
+             + icon + '</span>' + (owned ? '' : state) + '</span>'
              + (owned ? '' : '<span class="cost">'+cost+'</span>') + '</span>'
              + '<span class="ic" aria-hidden="true">'+n.ic+'</span><span class="nm">'+n.n+'</span>'
              + (reason ? '<span class="node-lock-reason">'+reason+'</span>' : '') + '</button>';
