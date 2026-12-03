@@ -19,7 +19,12 @@ var DIFFICULTIES = {
 };
 var OPENING_PRESSURE_END = 60;
 var OPENING_PRESSURE_WARNING = 8;
-var SYSTEM_THRESHOLDS = [0, 10, 24];
+var SYSTEM_UPGRADES = [null,
+  {points:12, evolutions:1},
+  {points:30, evolutions:3},
+  {points:60, evolutions:5},
+  {points:100, evolutions:8}
+];
 
 var PATHOGENS = {
   bacteria: { name:'细菌', ic:'🦠', inf:8,  sev:1, let:1, mut:0.005, dna:1.00,
@@ -36,58 +41,58 @@ var NODES = [
  // ---- 传播 ----
  {id:'air1', cat:'tra', group:'空气传播', n:'空气传播一级',  ic:'💨', c:4,  inf:3, req:[]},
  {id:'air2', cat:'tra', group:'空气传播', n:'空气传播二级', ic:'💨', c:9,  inf:5, req:['air1']},
- {id:'air3', cat:'tra', group:'空气传播', n:'极限空气',    ic:'🌪️', c:16, inf:8, air:0.25, req:['air2'], systemLevel:3},
+ {id:'air3', cat:'tra', group:'空气传播', n:'极限空气',    ic:'🌪️', c:16, inf:8, air:0.25, req:['air2'], systemLevel:5},
  {id:'wat1', cat:'tra', group:'水源传播', n:'水源传播一级',  ic:'💧', c:4,  inf:3, sea:0.15, req:[]},
  {id:'wat2', cat:'tra', group:'水源传播', n:'水源传播二级', ic:'💧', c:10, inf:5, sea:0.25, req:['wat1']},
- {id:'wat3', cat:'tra', group:'水源传播', n:'极限水源',    ic:'🌊', c:15, inf:7, req:['wat2'], systemLevel:3},
+ {id:'wat3', cat:'tra', group:'水源传播', n:'极限水源',    ic:'🌊', c:15, inf:7, req:['wat2'], systemLevel:5},
  {id:'live1',cat:'tra', group:'牲畜传播', n:'牲畜传播一级',  ic:'🐄', c:5,  inf:3, req:[]},
- {id:'live2',cat:'tra', group:'牲畜传播', n:'牲畜传播二级', ic:'🐄', c:11, inf:5, req:['live1']},
- {id:'live3',cat:'tra', group:'牲畜传播', n:'极限牲畜',    ic:'🐖', c:14, inf:6, req:['live2'], systemLevel:3},
+ {id:'live2',cat:'tra', group:'牲畜传播', n:'牲畜传播二级', ic:'🐄', c:11, inf:5, req:['live1'], systemLevel:3},
+ {id:'live3',cat:'tra', group:'牲畜传播', n:'极限牲畜',    ic:'🐖', c:14, inf:6, req:['live2'], systemLevel:4},
  {id:'rod1', cat:'tra', group:'鼠类传播', n:'鼠类传播一级',  ic:'🐀', c:5,  inf:3, req:[]},
  {id:'rod2', cat:'tra', group:'鼠类传播', n:'鼠类传播二级', ic:'🐀', c:10, inf:5, req:['rod1']},
  {id:'ins1', cat:'tra', group:'昆虫传播', n:'昆虫传播一级',  ic:'🦟', c:6,  inf:4, hot:0.15, req:[]},
- {id:'ins2', cat:'tra', group:'昆虫传播', n:'昆虫传播二级', ic:'🦟', c:11, inf:5, req:['ins1']},
- {id:'ins3', cat:'tra', group:'昆虫传播', n:'极限昆虫',    ic:'🪰', c:14, inf:6, req:['ins2'], systemLevel:3},
+ {id:'ins2', cat:'tra', group:'昆虫传播', n:'昆虫传播二级', ic:'🦟', c:11, inf:5, req:['ins1'], systemLevel:3},
+ {id:'ins3', cat:'tra', group:'昆虫传播', n:'极限昆虫',    ic:'🪰', c:14, inf:6, req:['ins2'], systemLevel:4},
  {id:'blo1', cat:'tra', group:'血液传播', n:'血液传播一级',  ic:'🩸', c:7,  inf:4, req:[]},
- {id:'blo2', cat:'tra', group:'血液传播', n:'血液传播二级', ic:'🩸', c:13, inf:6, req:['blo1']},
+ {id:'blo2', cat:'tra', group:'血液传播', n:'血液传播二级', ic:'🩸', c:13, inf:6, req:['blo1'], systemLevel:3},
  // ---- 症状 ----
  {id:'nau', cat:'sym', group:'消化道', n:'恶心',       ic:'🤢', c:2, sev:1, req:[]},
  {id:'vom', cat:'sym', group:'消化道', n:'呕吐',       ic:'🤮', c:4, sev:2, inf:1, req:['nau']},
  {id:'dia', cat:'sym', group:'消化道', n:'腹泻',       ic:'🚽', c:5, sev:2, inf:1, req:['vom'], systemLevel:3},
- {id:'dys', cat:'sym', group:'消化道', n:'痢疾',       ic:'💩', c:8, sev:3, let:2, req:['dia'], systemLevel:3},
+ {id:'dys', cat:'sym', group:'消化道', n:'痢疾',       ic:'💩', c:8, sev:3, let:2, req:['dia'], systemLevel:4},
  {id:'cou', cat:'sym', group:'呼吸道', n:'咳嗽',       ic:'😷', c:2, inf:1, sev:1, req:[]},
  {id:'sne', cat:'sym', group:'呼吸道', n:'喷嚏',       ic:'🤧', c:3, inf:2, req:['cou']},
  {id:'pne', cat:'sym', group:'呼吸道', n:'肺炎',       ic:'🫁', c:9, sev:4, let:2, req:['sne'], systemLevel:3},
- {id:'arf', cat:'sym', group:'呼吸道', n:'呼吸衰竭',   ic:'💀', c:14, sev:3, let:6, req:['pne'], systemLevel:3},
+ {id:'arf', cat:'sym', group:'呼吸道', n:'呼吸衰竭',   ic:'💀', c:14, sev:3, let:6, req:['pne'], systemLevel:4},
  {id:'ras', cat:'sym', group:'皮肤与出血', n:'皮疹',       ic:'🔴', c:3, sev:1, req:[]},
  {id:'swe', cat:'sym', group:'皮肤与出血', n:'出汗',       ic:'💦', c:4, inf:1, sev:1, req:['ras']},
  {id:'les', cat:'sym', group:'皮肤与出血', n:'皮肤病变',   ic:'🟣', c:6, sev:2, req:['swe'], systemLevel:3},
- {id:'nec', cat:'sym', group:'皮肤与出血', n:'坏死',       ic:'⚫', c:12, sev:2, let:4, req:['les'], systemLevel:3},
- {id:'hem', cat:'sym', group:'皮肤与出血', n:'内出血',     ic:'🩸', c:15, sev:2, let:6, req:['nec'], systemLevel:3},
+ {id:'nec', cat:'sym', group:'皮肤与出血', n:'坏死',       ic:'⚫', c:12, sev:2, let:4, req:['les'], systemLevel:4},
+ {id:'hem', cat:'sym', group:'皮肤与出血', n:'内出血',     ic:'🩸', c:15, sev:2, let:6, req:['nec'], systemLevel:5},
  {id:'fev', cat:'sym', group:'发热与神经', n:'发热',       ic:'🌡️', c:3, sev:2, inf:1, req:[]},
  {id:'hea', cat:'sym', group:'发热与神经', n:'头痛',       ic:'🤕', c:5, sev:1, inf:1, req:['fev']},
  {id:'ins', cat:'sym', group:'发热与神经', n:'失眠',       ic:'😵', c:6, sev:1, req:['hea'], systemLevel:3},
- {id:'psy', cat:'sym', group:'发热与神经', n:'精神错乱',   ic:'🌀', c:10, sev:3, inf:1, req:['ins'], systemLevel:3},
- {id:'com', cat:'sym', group:'发热与神经', n:'昏迷',       ic:'😴', c:13, sev:2, let:4, req:['psy'], systemLevel:3},
+ {id:'psy', cat:'sym', group:'发热与神经', n:'精神错乱',   ic:'🌀', c:10, sev:3, inf:1, req:['ins'], systemLevel:4},
+ {id:'com', cat:'sym', group:'发热与神经', n:'昏迷',       ic:'😴', c:13, sev:2, let:4, req:['psy'], systemLevel:5},
  {id:'mus', cat:'sym', group:'肌肉与器官', n:'肌肉疼痛',   ic:'💪', c:4, sev:1, req:[]},
  {id:'joi', cat:'sym', group:'肌肉与器官', n:'关节痛',     ic:'🦴', c:6, sev:2, req:['mus']},
  {id:'par', cat:'sym', group:'肌肉与器官', n:'瘫痪',       ic:'♿', c:11, sev:3, let:3, req:['joi'], systemLevel:3},
- {id:'tof', cat:'sym', group:'肌肉与器官', n:'全面器官衰竭', ic:'☠️', c:18, sev:3, let:10, req:['par'], systemLevel:3},
+ {id:'tof', cat:'sym', group:'肌肉与器官', n:'全面器官衰竭', ic:'☠️', c:18, sev:3, let:10, req:['par'], systemLevel:5},
  {id:'ane', cat:'sym', group:'血液与免疫', n:'贫血',       ic:'🩹', c:5, sev:2, let:1, req:[]},
- {id:'imm', cat:'sym', group:'血液与免疫', n:'免疫抑制',   ic:'🛡️', c:12, sev:2, inf:3, req:['ane']},
+ {id:'imm', cat:'sym', group:'血液与免疫', n:'免疫抑制',   ic:'🛡️', c:12, sev:2, inf:3, req:['ane'], systemLevel:3},
  // ---- 能力 ----
  {id:'cold1', cat:'abi', group:'抗寒', n:'抗寒一级',   ic:'❄️', c:5,  cold:0.35, req:[]},
  {id:'cold2', cat:'abi', group:'抗寒', n:'抗寒二级',  ic:'❄️', c:10, cold:0.40, req:['cold1']},
  {id:'heat1', cat:'abi', group:'耐热', n:'耐热一级',   ic:'🔥', c:5,  hot:0.35, req:[]},
  {id:'heat2', cat:'abi', group:'耐热', n:'耐热二级',  ic:'🔥', c:10, hot:0.40, req:['heat1']},
  {id:'drug1', cat:'abi', group:'抗药性', n:'抗药性一级', ic:'💊', c:8,  drug:0.30, req:[]},
- {id:'drug2', cat:'abi', group:'抗药性', n:'抗药性二级', ic:'💊', c:15, drug:0.35, req:['drug1'], systemLevel:3},
+ {id:'drug2', cat:'abi', group:'抗药性', n:'抗药性二级', ic:'💊', c:15, drug:0.35, req:['drug1'], systemLevel:5},
  {id:'hard1', cat:'abi', group:'基因强化', n:'基因强化一级', ic:'🔒', c:7,  harden:0.25, req:[]},
- {id:'hard2', cat:'abi', group:'基因强化', n:'基因强化二级', ic:'🔒', c:14, harden:0.30, req:['hard1'], systemLevel:3},
- {id:'reco',  cat:'abi', group:'基因强化', n:'基因重组', ic:'🧬', c:12, mut:-0.01, dna:0.3, req:['hard1']},
+ {id:'hard2', cat:'abi', group:'基因强化', n:'基因强化二级', ic:'🔒', c:14, harden:0.30, req:['hard1'], systemLevel:4},
+ {id:'reco',  cat:'abi', group:'基因强化', n:'基因重组', ic:'🧬', c:12, mut:-0.01, dna:0.3, req:['hard1'], systemLevel:3},
  {id:'env',   cat:'abi', group:'综合适应', n:'环境适应', ic:'🌍', c:9,  cold:0.15, hot:0.15, arid:0.2, req:['cold1','heat1']},
  {id:'arid1', cat:'abi', group:'耐旱', n:'耐旱一级',   ic:'🏜️', c:6,  arid:0.35, req:[]},
- {id:'arid2', cat:'abi', group:'耐旱', n:'耐旱二级',  ic:'🏜️', c:11, arid:0.40, req:['arid1']}
+ {id:'arid2', cat:'abi', group:'耐旱', n:'耐旱二级',  ic:'🏜️', c:11, arid:0.40, req:['arid1'], systemLevel:3}
 ];
 
 function newGame(pid, startIdx, diff) {
@@ -99,7 +104,7 @@ function newGame(pid, startIdx, diff) {
              inf:0, dead:0, everInf:false, airC:false, seaC:false, landC:false, mil:0 };
   });
   var s = {
-    pid:pid, p:p, day:0, dna:rules.points, dnaEarned:0, systemLevel:1, speed:1, phase:'play',
+    pid:pid, p:p, day:0, dna:rules.points, dnaEarned:0, purchasedEvolutions:0, systemLevel:1, speed:1, phase:'play',
     started:false, over:false, win:false, cure:0, cureOn:false,
     inf:0, dead:0, cs:cs, mods:{inf:0,sev:0,let:0,cold:0,hot:0,arid:0,drug:0,harden:0,mut:0,air:0,sea:0,dna:0},
     owned:{}, news:[], newCountryBonus:0, ctryCount:0, totalPop:0,
@@ -148,8 +153,8 @@ function creditDna(s, amount) {
 }
 
 function canUpgradeSystem(s) {
-  var target = SYSTEM_THRESHOLDS[s.systemLevel];
-  return s.started && !s.over && target !== undefined && s.dnaEarned >= target;
+  var next = SYSTEM_UPGRADES[s.systemLevel];
+  return s.started && !s.over && !!next && s.dnaEarned >= next.points && s.purchasedEvolutions >= next.evolutions;
 }
 
 function upgradeSystem(s) {
@@ -255,6 +260,7 @@ function buyNode(s, id) {
   s.dna -= nodeCost(s, node);
   s.nextUpgradeDiscount = 0;
   s.owned[node.id] = 1;
+  s.purchasedEvolutions++;
   var m = s.mods;
   m.inf += node.inf || 0; m.sev += node.sev || 0; m.let += node.let || 0;
   m.cold += node.cold || 0; m.hot += node.hot || 0; m.arid += node.arid || 0;
@@ -514,6 +520,7 @@ if (typeof document !== 'undefined') (function(){
   var systemProgress = document.getElementById('systemProgress');
   var systemLevel = document.getElementById('systemLevel');
   var systemProgressText = document.getElementById('systemProgressText');
+  var systemEvolutionProgress = document.getElementById('systemEvolutionProgress');
   var systemUpgrade = document.getElementById('systemUpgrade');
   var motherMeter = document.getElementById('motherHealth');
   var motherHealthValue = document.getElementById('motherHealthValue');
@@ -600,16 +607,22 @@ if (typeof document !== 'undefined') (function(){
     if (!systemProgress) return;
     systemProgress.hidden = S.over || campaignChoosing();
     if (systemProgress.hidden) return;
-    var target = SYSTEM_THRESHOLDS[S.systemLevel];
+    var next = SYSTEM_UPGRADES[S.systemLevel];
     var earned = Math.floor(S.dnaEarned);
-    var fill = target === undefined ? 100 : Math.min(100, earned / target * 100);
+    var pointsShown = next ? Math.min(earned, next.points) : earned;
+    var fill = next ? pointsShown / next.points * 100 : 100;
     systemLevel.textContent = S.systemLevel;
-    systemProgressText.textContent = target === undefined ? '已满级' : earned + '/' + target;
+    systemProgressText.textContent = next ? pointsShown + '/' + next.points : '已满级';
     systemUpgrade.style.setProperty('--system-fill', fill + '%');
     var ready = canUpgradeSystem(S);
     systemUpgrade.disabled = !ready;
-    var description = target === undefined ? '已满级' : '累计获得 ' + earned + ' 点，升级需要 ' + target + ' 点';
+    if (systemEvolutionProgress) {
+      systemEvolutionProgress.hidden = !next || ready;
+      if (next) systemEvolutionProgress.textContent = Math.min(S.purchasedEvolutions, next.evolutions) + '/' + next.evolutions + '项';
+    }
+    var description = next ? '升级需累计获得 ' + next.points + ' 点并完成 ' + next.evolutions + ' 项主动进化，已获得 ' + earned + ' 点，已完成 ' + S.purchasedEvolutions + ' 项' : '已满级';
     if (ready) description += '，可升级母体';
+    systemUpgrade.title = description;
     systemUpgrade.setAttribute('aria-label', '瘟疫母体 ' + S.systemLevel + ' 级，' + description);
   }
 

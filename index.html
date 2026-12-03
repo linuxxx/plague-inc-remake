@@ -33,11 +33,11 @@
     <div class="bar b2"><label>严重性<b id="vS">0</b></label><u><i id="pS"></i></u></div>
     <div class="bar b3"><label>致死性<b id="vL">0</b></label><u><i id="pL"></i></u></div>
     <div class="system-progress" id="systemProgress" hidden>
-      <button class="system-upgrade" id="systemUpgrade" type="button" title="累计获得的基因点数" disabled>
+      <button class="system-upgrade" id="systemUpgrade" type="button" title="累计基因点数与主动进化进度" disabled>
         <span class="system-chamber" aria-hidden="true"><span class="system-liquid"></span></span>
         <span class="system-readout">
           <span class="system-level"><span class="system-full-name">瘟疫</span>母体 <b id="systemLevel">1</b> 级</span>
-          <span class="system-details"><span id="systemProgressText">0/10</span><span class="system-action">升级<span class="system-action-suffix">母体</span></span></span>
+          <span class="system-details"><span id="systemProgressText">0/12</span><span id="systemEvolutionProgress" class="system-evolution-progress">0/1项</span><span class="system-action">升级<span class="system-action-suffix">母体</span></span></span>
         </span>
       </button>
     </div>
@@ -161,7 +161,7 @@
         <dt>地图气泡</dt><dd>金色 ◆ 里显示 1 或 2，点破后获得对应的基因点数。红色 ☣ 触发一次当地感染事件，让该国在游戏中的感染进度立即上升。</dd>
         <dt>地图动画</dt><dd>地面虚线、水纹、飞机弧线和飞鸟剪影区分不同的地图演出。</dd>
         <dt>进化</dt><dd>在「传播」「症状」或「能力」页按分支查看项目。点亮起的卡片进行进化，数字是所需点数。部分项目需要先完成前置进化。</dd>
-        <dt>瘟疫母体</dt><dd>母体位于你确认的起始国家。累计赚到 10 点和 24 点时，可以点击「升级母体」，解锁传播、症状和能力卡片。已经花掉的点数也计入累计。母体生命会随开局倒计时、设备警报和解药进度变化。生命归零时，本局结束。</dd>
+        <dt>瘟疫母体</dt><dd>母体位于你确认的起始国家，最高 5 级。升到 2、3、4、5 级分别需要累计获得 12、30、60、100 点基因点数，并累计完成 1、3、5、8 项主动进化。购买进化会消耗点数，花掉的点数也计入累计。自发突变不计入主动进化。两项达标后点击「升级母体」，免费解锁下一等级的传播、症状和能力卡片。母体生命会随开局倒计时、设备警报和解药进度变化。生命归零时，本局结束。</dd>
         <dt>开局维持</dt><dd>普通和困难有开局倒计时。消耗点数完成一项新进化可刷新时限，超时会判负。撑到第 60 天后，倒计时结束。</dd>
         <dt>观察进度</dt><dd>地图上方的全球感染进度接近 100% 即获胜。解药进度先达到 100% 时，本局失败。「数据」页可查看详情。</dd>
         <dt>暂停与调速</dt><dd>顶部的暂停键可以让游戏停下来，点 1×、2× 或 3× 恢复并调整速度。</dd>

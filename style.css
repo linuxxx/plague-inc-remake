@@ -68,7 +68,7 @@ button{touch-action:manipulation}
 .b3 u i{background:linear-gradient(90deg,#a94759,#ef8187)}
 .bars:has(.system-progress:not([hidden])){align-items:center;padding-block:1px}
 .system-progress{flex:none}
-.system-upgrade{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:7px;width:9rem;min-height:34px;
+.system-upgrade{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:7px;width:9.75rem;min-height:34px;
    padding:2px 6px;border:1px solid #615474;border-radius:var(--radius-sm);background:#242031;color:#e5dbed;font:inherit;
    font-size:var(--text-small);line-height:1.1;white-space:nowrap}
 .system-chamber{position:relative;isolation:isolate;display:block;width:100%;height:28px;overflow:hidden;
@@ -87,6 +87,8 @@ button{touch-action:manipulation}
 .system-details{display:flex;align-items:baseline;min-width:0;gap:4px;font-size:var(--text-detail);
    color:#ddd0e7;font-variant-numeric:tabular-nums}
 #systemProgressText{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.system-evolution-progress{flex:none;padding-inline-start:4px;border-inline-start:1px solid #6b5880;color:#ead9fa}
+.system-upgrade:enabled .system-evolution-progress{display:none}
 .system-action{display:none;flex:none;margin-inline-start:auto;padding:1px 4px;border-radius:4px;
    background:#f0d4ff;color:#2b183b;font-weight:800}
 .system-upgrade:enabled{background:#432c57;border-color:#dfb5fa;box-shadow:0 0 12px #c485ff3b,inset 0 1px #efe0ff35;cursor:pointer}
@@ -94,9 +96,15 @@ button{touch-action:manipulation}
 .system-upgrade:enabled .system-action{display:inline-block}
 .system-upgrade:focus-visible{outline:2px solid #efe0ff;outline-offset:-2px}
 @media (prefers-reduced-motion:reduce){.system-liquid{transition:none}}
+@media (min-width:860px){
+  .system-upgrade{width:10.5rem}
+  .system-evolution-progress::before{content:"进化 ";color:var(--muted)}
+}
 @media (max-width:460px){
   .bars:has(.system-progress:not([hidden])){gap:5px;padding-inline:8px}
   .system-upgrade{width:7rem;grid-template-columns:20px minmax(0,1fr);gap:5px;padding-inline:5px}
+  .system-details{gap:2px;font-size:.6875rem}
+  .system-evolution-progress{padding-inline-start:2px}
   .system-full-name,.system-action-suffix{display:none}
 }
 @media (max-width:360px){
