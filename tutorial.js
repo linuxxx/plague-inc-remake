@@ -71,5 +71,5 @@
   });
   toggle.hidden = false;
 
-  window.GameGuide = { setStage: setStage };
+  window.GameGuide = { setStage: setStage, isHelpOpen: () => !help.hidden };
 })();

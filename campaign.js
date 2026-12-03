@@ -4,6 +4,8 @@
 
   const STORAGE_PREFIX = 'plague-inc-campaign-ending:';
   const MIN_CHAPTER_GAP = 3;
+  const SECOND_CHAPTER_DAY = 55;
+  const THIRD_CHAPTER_DAY = 220;
   const RESERVE_GOAL = 8;
   const TITLES = ['预警', '分岔', '终局'];
 
@@ -89,8 +91,8 @@
       return run.gold >= 3 || day >= 18 ? DIALOGS.start : null;
     }
     if (day < run.lastChoiceDay + MIN_CHAPTER_GAP) return null;
-    if (decisions === 1 && (snapshot.cureOn || day >= 55)) return DIALOGS[run.route];
-    if (decisions !== 2 || run.objective || !(snapshot.cure >= 60 || snapshot.progress >= 65 || day >= 220)) return null;
+    if (decisions === 1 && (snapshot.cureOn || day >= SECOND_CHAPTER_DAY)) return DIALOGS[run.route];
+    if (decisions !== 2 || run.objective || !(snapshot.cure >= 60 || snapshot.progress >= 65 || day >= THIRD_CHAPTER_DAY)) return null;
     if (run.route === 'sprint') return DIALOGS.finalSprint;
     return run.voucher === 'held' ? DIALOGS.finalVoucher : DIALOGS.finalReserve;
   }
@@ -119,12 +121,13 @@
       return '在第 ' + objective.deadline + ' 天结束前完成付费进化（' + objective.count + '/' + objective.target + '）。';
     }
     if (run.history.length === 0) return '收集 3 枚金色气泡（' + run.gold + '/3），或推进到第 18 天。';
-    if (run.history.length === 1) return '继续本局，等待第二章开启。';
+    if (run.history.length === 1) return '解药启动或到第 ' + SECOND_CHAPTER_DAY + ' 天时开启第二章。';
     if (run.history.length === 2) {
-      if (run.objectiveStatus === 'complete') return '进化目标已完成，获得 2 点。继续前往第三章。';
-      if (run.objectiveStatus === 'expired') return '进化目标已到期。继续前往第三章。';
-      if (run.voucher === 'held') return '储备券已留到第三章。继续本局。';
-      return '继续本局，等待第三章开启。';
+      const nextChapter = '随局势推进开启第三章，最迟第 ' + THIRD_CHAPTER_DAY + ' 天。';
+      if (run.objectiveStatus === 'complete') return '进化目标已完成，获得 2 点。' + nextChapter;
+      if (run.objectiveStatus === 'expired') return '进化目标已到期。' + nextChapter;
+      if (run.voucher === 'held') return '储备券已保留。' + nextChapter;
+      return nextChapter;
     }
     if (run.finale === 'balance') {
       const points = Math.min(RESERVE_GOAL, Math.max(0, Math.floor(snapshot.points)));

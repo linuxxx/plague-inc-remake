@@ -19,6 +19,11 @@ var DIFFICULTIES = {
 };
 var OPENING_PRESSURE_END = 60;
 var OPENING_PRESSURE_WARNING = 8;
+var MAP_REWARDS = [
+  {coverage:2, points:1}, {coverage:5, points:2}, {coverage:10, points:2},
+  {coverage:20, points:3}, {coverage:35, points:3}, {coverage:50, points:4},
+  {coverage:70, points:4}, {coverage:90, points:5}, {coverage:100, points:6}
+];
 var SYSTEM_UPGRADES = [null,
   {points:12, evolutions:1},
   {points:30, evolutions:3},
@@ -107,7 +112,7 @@ function newGame(pid, startIdx, diff) {
     pid:pid, p:p, day:0, dna:rules.points, dnaEarned:0, purchasedEvolutions:0, systemLevel:1, speed:1, phase:'play',
     started:false, over:false, win:false, cure:0, cureOn:false,
     inf:0, dead:0, cs:cs, mods:{inf:0,sev:0,let:0,cold:0,hot:0,arid:0,drug:0,harden:0,mut:0,air:0,sea:0,dna:0},
-    owned:{}, news:[], newCountryBonus:0, ctryCount:0, totalPop:0,
+    owned:{}, news:[], mapRewardIndex:0, ctryCount:0, totalPop:0,
     flash:[], mil:{}, peakShare:0, closedCount:0, bubbles:[], lastBubble:0,
     name:'未知病原体', pendingName:'', named:false, nextUpgradeDiscount:0, diff:diff, rules:rules
   };
@@ -150,6 +155,16 @@ function creditDna(s, amount) {
   if (amount <= 0) return;
   s.dna += amount;
   s.dnaEarned += amount;
+}
+
+function awardMapRewards(s) {
+  var reward = MAP_REWARDS[s.mapRewardIndex];
+  while (reward && s.ctryCount * 100 >= s.cs.length * reward.coverage) {
+    creditDna(s, reward.points);
+    addNews(s, '达到地图里程碑 ' + reward.coverage + '%，获得 ' + reward.points + ' 点基因点数。');
+    s.mapRewardIndex++;
+    reward = MAP_REWARDS[s.mapRewardIndex];
+  }
 }
 
 function canUpgradeSystem(s) {
@@ -206,12 +221,6 @@ function advanceOpeningPressure(s) {
   }
 }
 
-function fmtB(n) {
-  if (n >= 1e8) return (n / 1e8).toFixed(2) + ' 亿';
-  if (n >= 1e4) return (n / 1e4).toFixed(0) + ' 万';
-  return Math.round(n).toString();
-}
-
 function stats(s) {
   var m = s.mods, p = s.p;
   return {
@@ -243,6 +252,7 @@ function curePace(s) {
 
 function nodeLockReason(s, node, cost) {
   if (!nodeUnlocked(s, node)) return 'tier';
+  if (!s.started) return 'start';
   for (var i = 0; i < node.req.length; i++) {
     if (!ownedNode(s, node.req[i])) return 'prerequisite';
   }
@@ -250,7 +260,7 @@ function nodeLockReason(s, node, cost) {
 }
 
 function canBuy(s, node) {
-  return !ownedNode(s, node.id) && !nodeLockReason(s, node, nodeCost(s, node));
+  return !s.over && !ownedNode(s, node.id) && !nodeLockReason(s, node, nodeCost(s, node));
 }
 
 function buyNode(s, id) {
@@ -287,9 +297,9 @@ function seedCountry(s, c, amount) {
   if (!c.everInf) {
     c.everInf = true;
     s.ctryCount++;
-    creditDna(s, 1);   // 新国家感染奖励
+    awardMapRewards(s);
     if (s.ctryCount > 4 && s.ctryCount % 12 === 0)
-      addNews(s, '全球已有 ' + s.ctryCount + ' 个国家沦陷。');
+      addNews(s, '已有 ' + s.ctryCount + ' 个国家出现病例。');
   }
   c.inf += add;
   return add;
@@ -431,15 +441,14 @@ function tickSim(s, dt) {   // dt: 天
   // ---------- 重大新闻 ----------
   var deadShare = s.dead / s.totalPop;
   var infShare = s.inf / s.totalPop;
-  once(s, 'inf1', function(){ pushFlash(s, '世界卫生组织', '全球感染人数突破 ' + fmtB(s.inf) + ' 人', '世界卫生组织确认，疫情已扩散至 ' + s.ctryCount + ' 个国家，多国医疗系统开始出现挤兑。'); });
   if (shareInf >= 0.01) once(s, 'share1', function(){ pushFlash(s, '英国广播公司', '全球百分之一人口已被感染', '专家警告：若防控失败，「' + s.name + '」将在数周内席卷所有大陆。'); });
   if (shareInf >= 0.10) once(s, 'share10', function(){ pushFlash(s, '路透社', '全球十分之一人口倒下', '各国边境相继封锁，国际航空运输几近停摆，粮食与药品供应链断裂。'); });
   if (shareInf >= 0.35) once(s, 'share35', function(){ pushFlash(s, '新华社', '三分之一人类已被感染', '多个城市进入紧急状态，军队上街维持秩序，全球进入「非常时期」。'); });
   if (shareInf >= 0.60) once(s, 'share60', function(){ pushFlash(s, '美国有线电视新闻网', '全球六成人口沦陷', '各国政府承认防疫体系全面崩溃，幸存者开始向少数未沦陷地区迁徙。'); });
   if (shareInf >= 0.90) once(s, 'share90', function(){ pushFlash(s, '英国广播公司', '最后的人类', '全球九成人口已被感染，仅剩零星孤岛与极地据点仍在抵抗。'); });
 
-  if (deadShare >= 0.001) once(s, 'd1', function(){ pushFlash(s, '世界卫生组织', '死亡人数突破百万', '各国开始大规模掩埋尸体，世卫组织将本事件定性为「史无前例的灾难」。'); });
-  if (deadShare >= 0.02) once(s, 'd2', function(){ pushFlash(s, '半岛电视台', '死亡人数突破一亿', '医院停尸间已无处安放，多国宣布暂停一切公共活动与选举。'); });
+  if (s.dead >= 1e6) once(s, 'd1', function(){ pushFlash(s, '世界卫生组织', '死亡人数突破百万', '各国开始大规模掩埋尸体，世卫组织将本事件定性为「史无前例的灾难」。'); });
+  if (s.dead >= 1e8) once(s, 'd2', function(){ pushFlash(s, '半岛电视台', '死亡人数突破一亿', '医院停尸间已无处安放，多国宣布暂停一切公共活动与选举。'); });
   if (deadShare >= 0.20) once(s, 'd3', function(){ pushFlash(s, '美联社', '五分之一人类死亡', '社会秩序彻底瓦解，货币与法律失去意义，幸存者以部落形式群居。'); });
 
   if (s.cureOn) {
@@ -450,8 +459,7 @@ function tickSim(s, dt) {   // dt: 天
 
   // 胜利
   if (shareInf >= 0.9995) {
-    var dShare = s.dead / s.totalPop;
-    endGame(s, true, dShare > 0.9 ? '全人类已无人生还。' : (dShare > 0.5 ? '半个世界已经死去，剩下的人也病入膏肓。' : '地球上每一个活人都已被感染。'));
+    endGame(s, true, '全球累计感染已达成本局目标。');
     return;
   }
 
@@ -505,16 +513,17 @@ if (typeof document !== 'undefined') (function(){
   var challenge = window.GameChallenge;
   var campaign = window.GameCampaign;
   var campaignUI = window.GameCampaignUI;
-  var campaignMode = false, campaignPauseAt = null;
+  var campaignMode = false;
   // 开局规则是本局轮换分配的点数与关卡目标。
   var START_RULES = [
-    { name:'即用补给', hint:'开局额外获得 2 点', points:2 },
-    { name:'收集委托', hint:'开局少 1 点，收满 3 个金泡奖 5 点', points:-1, goldTarget:3, goldReward:5 },
-    { name:'首项折扣', hint:'首次进化最多省 2 点', points:0, discount:2 },
-    { name:'过热演练', hint:'开局 +3 点，第 24 天警报，限期花 4 点，逾期判负', points:3, alertDay:24, alertDuration:18, alertCost:4 }
+    { name:'即用补给', points:2 },
+    { name:'收集委托', points:-1, goldTarget:3, goldReward:5 },
+    { name:'首项折扣', points:0, discount:2 },
+    { name:'过热演练', points:3, alertDay:24, alertDuration:18, alertCost:4 }
   ];
   var startRuleOffset = 0;
   var openingPressure = document.getElementById('openingPressure');
+  var openingPressureTitle = document.getElementById('openingPressureTitle');
   var openingPressureDays = document.getElementById('openingPressureDays');
   var openingPressureHint = document.getElementById('openingPressureHint');
   var systemProgress = document.getElementById('systemProgress');
@@ -558,6 +567,13 @@ if (typeof document !== 'undefined') (function(){
     return S.diff === 'normal' ? START_RULES[(idx + startRuleOffset) % START_RULES.length] : null;
   }
 
+  function startRuleHint(rule){
+    if (rule.goldTarget) return '开局少 ' + Math.abs(rule.points) + ' 点，收满 ' + rule.goldTarget + ' 个金泡奖 ' + rule.goldReward + ' 点';
+    if (rule.discount) return '首次进化最多省 ' + rule.discount + ' 点';
+    if (rule.alertDay) return '开局 +' + rule.points + ' 点，第 ' + rule.alertDay + ' 天警报，限期花 ' + rule.alertCost + ' 点，逾期判负';
+    return '开局额外获得 ' + rule.points + ' 点';
+  }
+
   function collectForStartRule(){
     var rule = S.startRule;
     if (!rule || !rule.goldTarget || S.startGold >= rule.goldTarget) return;
@@ -588,6 +604,7 @@ if (typeof document !== 'undefined') (function(){
     var rule = S.startRule;
     var daysLeft = Math.ceil(rule.alertDay + rule.alertDuration - S.day);
     startAlertText.textContent = '剩 ' + daysLeft + ' 天 · 逾期判负';
+    startAlertResolve.textContent = '投入 ' + rule.alertCost + ' 点';
     startAlertResolve.disabled = campaignChoosing() || S.dna < rule.alertCost;
   }
 
@@ -598,8 +615,10 @@ if (typeof document !== 'undefined') (function(){
     if (openingPressure.hidden) return;
     var needsUpgrade = deadline < OPENING_PRESSURE_END;
     var daysLeft = Math.ceil(Math.min(deadline, OPENING_PRESSURE_END) - S.day);
+    if (openingPressureTitle) openingPressureTitle.textContent = needsUpgrade ? '进化时限' : '开局达标';
     openingPressureDays.textContent = daysLeft;
     openingPressureHint.textContent = needsUpgrade ? '消耗点数进化可续时' : '已达标，等阶段结束';
+    openingPressure.classList.toggle('is-secured', !needsUpgrade);
     openingPressure.classList.toggle('is-urgent', needsUpgrade && daysLeft <= OPENING_PRESSURE_WARNING);
   }
 
@@ -663,6 +682,14 @@ if (typeof document !== 'undefined') (function(){
     return campaignMode && campaign.isChoosing();
   }
 
+  function helpOpen(){
+    return !!(guide && guide.isHelpOpen && guide.isHelpOpen());
+  }
+
+  function gameClockPaused(){
+    return S.speed <= 0 || campaignChoosing() || helpOpen() || document.hidden;
+  }
+
   function showCampaign(){
     if (campaignMode) campaignUI.render(campaign.getView());
   }
@@ -670,8 +697,7 @@ if (typeof document !== 'undefined') (function(){
   function advanceCampaign(action){
     if (!campaignMode || S.over) return;
     creditDna(S, campaign.update(campaignSnapshot(), action));
-    if (campaignChoosing() && campaignPauseAt === null) {
-      campaignPauseAt = performance.now();
+    if (campaignChoosing()) {
       bubblesEl.inert = true;
       renderSystemProgress();
       showCampaign();
@@ -682,13 +708,7 @@ if (typeof document !== 'undefined') (function(){
     campaignUI.onChoice(function(optionId){
       if (!campaignChoosing() || S.over) return;
       creditDna(S, campaign.choose(optionId, campaignSnapshot()));
-      if (!campaignChoosing() && campaignPauseAt !== null) {
-        // 选择期间的等待不消耗已生成气泡的可点击时间。
-        var elapsed = performance.now() - campaignPauseAt;
-        S.bubbles.forEach(function(bubble){ bubble.born += elapsed; });
-        campaignPauseAt = null;
-        bubblesEl.inert = false;
-      }
+      bubblesEl.inert = campaignChoosing();
       updateHud();
       renderNodes();
     });
@@ -893,7 +913,7 @@ if (typeof document !== 'undefined') (function(){
       }
       return;
     }
-    var running = S.speed > 0 && !campaignChoosing();
+    var running = !gameClockPaused();
     var moving = running && !reducedMotion.matches;
     if (running) mapEffectsTime += elapsed * 1000;
     if (moving) aircraftTime = (aircraftTime + elapsed) % 22;
@@ -920,7 +940,8 @@ if (typeof document !== 'undefined') (function(){
   /* ------- 气泡 ------- */
   var bubblesEl = document.getElementById('bubbles');
   var bubbleRadius = 28;
-  var bubbleTimer = 0, lastT = 0;
+  var bubbleTimer = 0, bubbleClock = 0, lastT = 0;
+  document.addEventListener('visibilitychange', function(){ lastT = 0; });
 
   function positionBubble(bubble){
     var country = S.cs[bubble.ci];
@@ -940,7 +961,7 @@ if (typeof document !== 'undefined') (function(){
     el.className = 'bub ' + (t === 'dna' ? 'd' : 'b');
     var b = {
       el: el, t: t, ci: c.i, dx: (Math.random() - 0.5) * 22, dy: (Math.random() - 0.5) * 16,
-      v: (t === 'dna' ? (Math.random() < 0.25 ? 2 : 1) : 0), born: performance.now()
+      v: (t === 'dna' ? (Math.random() < 0.25 ? 2 : 1) : 0), born: bubbleClock
     };
     if (t === 'dna') {
       var diamond = document.createElement('span');
@@ -963,7 +984,7 @@ if (typeof document !== 'undefined') (function(){
     positionBubble(b);
     el.addEventListener('click', function(ev){
       ev.stopPropagation();
-      if (S.over || campaignChoosing()) return;
+      if (S.over || campaignChoosing() || helpOpen()) return;
       popBubble(S, b);
       el.remove(); S.bubbles.splice(S.bubbles.indexOf(b),1);
       if (t === 'dna') {
@@ -992,7 +1013,8 @@ if (typeof document !== 'undefined') (function(){
     var real = Math.min(0.25, (ts - lastT) / 1000);
     lastT = ts;
     var sp = S.speed;
-    if (sp > 0 && !S.over && S.phase === 'play' && S.started && !campaignChoosing()){
+    if (!gameClockPaused() && !S.over && S.phase === 'play' && S.started){
+      bubbleClock += real * 1000;
       var previousCountryCount = S.ctryCount;
       var previousSymptom = S.lastSymptom;
       tickSim(S, real / BAL.daySec * sp);
@@ -1002,14 +1024,13 @@ if (typeof document !== 'undefined') (function(){
       if (!S.over && !campaignChoosing()) {
         if (S.ctryCount > previousCountryCount) addMapEffect(mapRouteKinds[S.ctryCount % mapRouteKinds.length]);
         if (S.lastSymptom !== previousSymptom) playSymptom(S.lastSymptom);
-        bubbleTimer += real * sp;
-        if (bubbleTimer > BAL.bubbleSec){
-          bubbleTimer = 0;
-          if (S.bubbles.length < 6) spawnBubble();
-        }
-        var now = performance.now();
         for (var i = S.bubbles.length - 1; i >= 0; i--){
-          if (now - S.bubbles[i].born > 6500){ S.bubbles[i].el.remove(); S.bubbles.splice(i,1); }
+          if (bubbleClock - S.bubbles[i].born > 6500){ S.bubbles[i].el.remove(); S.bubbles.splice(i,1); }
+        }
+        bubbleTimer += real * sp;
+        if (bubbleTimer >= BAL.bubbleSec){
+          bubbleTimer -= BAL.bubbleSec;
+          if (S.bubbles.length < 6) spawnBubble();
         }
       }
     }
@@ -1039,6 +1060,18 @@ if (typeof document !== 'undefined') (function(){
     return Math.round(n);
   };
 
+  function cureReadout(){
+    if (!S.cureOn) return '未启动';
+    if (S.cure >= 100) return '完成';
+    return (Math.floor(S.cure * 10) / 10).toFixed(1) + '%';
+  }
+
+  function cumulativeReadout(){
+    var share = S.totalPop ? (S.inf + S.dead) / S.totalPop : 0;
+    var scale = share >= 0.99 ? 100 : 10;
+    return (Math.floor(share * 100 * scale) / scale).toFixed(scale === 100 ? 2 : 1) + '%';
+  }
+
   function updateHud(){
     var st = stats(S);
     if (S.started && S.cureOn && !S.named) {
@@ -1062,10 +1095,10 @@ if (typeof document !== 'undefined') (function(){
     wCtry.textContent = S.ctryCount + '/' + MAPDATA.countries.length;
     wPop.textContent = '世界 ' + (S.totalPop/1e8).toFixed(1) + ' 亿';
     var mi = document.getElementById('mapInf');
-    if (mi) mi.textContent = ((S.inf + S.dead) / S.totalPop * 100).toFixed(1) + '%';
+    if (mi) mi.textContent = cumulativeReadout();
     if (cat === 'data') fillData();
     cureBar.style.width = S.cure + '%';
-    curePct.textContent = (S.cureOn ? (S.cure >= 99.5 ? '完成' : S.cure.toFixed(1) + '%') : '未启动');
+    curePct.textContent = cureReadout();
     if (S.newsDirty && S.news[0]) { newsTxt.textContent = S.news[0]; S.newsDirty = false; }
     renderSystemProgress();
     renderMotherHealth();
@@ -1088,15 +1121,32 @@ if (typeof document !== 'undefined') (function(){
         tabs[k].setAttribute('aria-pressed', String(selected));
       }
       renderNodes();
+      var firstAvailable = this.classList.contains('has-available') && grid.querySelector('.node.can');
+      if (firstAvailable) firstAvailable.scrollIntoView({block:'nearest'});
     });
   }
 
-  var nodeSig = '';
+  var nodeSig = '', availabilitySig = '';
+  function renderTabAvailability(){
+    var counts = {tra:0, sym:0, abi:0};
+    if (S.started && !S.over) NODES.forEach(function(node){ if (canBuy(S, node)) counts[node.cat]++; });
+    tabs.forEach(function(tab){
+      var count = counts[tab.dataset.cat] || 0;
+      tab.classList.toggle('has-available', count > 0);
+      tab.title = count ? count + ' 项可升级' : '';
+    });
+  }
+
   function renderNodes(){
+    var statusSig = S.started + '|' + S.over + '|' + S.diff + '|' + Math.floor(S.dna) + '|' + Object.keys(S.owned).length + '|' + S.nextUpgradeDiscount + '|' + S.systemLevel;
+    if (statusSig !== availabilitySig) {
+      availabilitySig = statusSig;
+      renderTabAvailability();
+    }
     var dv = document.getElementById('dataview');
     if (cat === 'data'){ dv.style.display = 'flex'; grid.style.display = 'none'; fillData(); return; }
     dv.style.display = 'none'; grid.style.display = 'flex';
-    var sig = cat + '|' + S.diff + '|' + Math.floor(S.dna) + '|' + Object.keys(S.owned).length + '|' + S.nextUpgradeDiscount + '|' + S.systemLevel;
+    var sig = cat + '|' + statusSig;
     if (sig === nodeSig) return;
     nodeSig = sig;
     var groups = new Map();
@@ -1127,6 +1177,9 @@ if (typeof document !== 'undefined') (function(){
           var level = nodeSystemLevel(n);
           reason = '需母体' + level + '级';
           explanation = '需要瘟疫母体 ' + level + ' 级';
+        } else if (lock === 'start') {
+          reason = '先确认开局';
+          explanation = '确认起始国家后可进化';
         } else if (lock === 'prerequisite') {
           reason = '需前置';
           var pending = n.req.filter(function(id){ return !ownedNode(S, id); });
@@ -1189,7 +1242,7 @@ if (typeof document !== 'undefined') (function(){
       var rule = S.startRule;
       startRuleRow.hidden = !rule;
       if (rule) {
-        var status = rule.hint;
+        var status = startRuleHint(rule);
         if (rule.goldTarget) status = S.startGold === rule.goldTarget ? '已领取 ' + rule.goldReward + ' 点'
           : '金泡 ' + S.startGold + ' / ' + rule.goldTarget + '，集齐奖励 ' + rule.goldReward + ' 点';
         if (rule.discount) status = S.nextUpgradeDiscount ? '折扣待使用' : '折扣已使用';
@@ -1201,9 +1254,19 @@ if (typeof document !== 'undefined') (function(){
     document.getElementById('dInf').textContent = fmt2(S.inf);
     document.getElementById('dDead').textContent = fmt2(S.dead);
     document.getElementById('dCtry').textContent = S.ctryCount + ' / ' + MAPDATA.countries.length;
-    document.getElementById('dCure').textContent = S.cureOn ? S.cure.toFixed(1) + '%' : '未启动';
+    var nextMapReward = MAP_REWARDS[S.mapRewardIndex];
+    var mapRewardRow = document.getElementById('dMapReward');
+    if (mapRewardRow) mapRewardRow.textContent = nextMapReward
+      ? Math.ceil(S.cs.length * nextMapReward.coverage / 100) + ' 个国家 · +' + nextMapReward.points + ' 点'
+      : '已领齐';
+    document.getElementById('dCure').textContent = cureReadout();
     document.getElementById('dCureRate').textContent = S.cureOn ? (S.cureRate||0).toFixed(2) + '% / 天' : '—';
-    document.getElementById('dShare').textContent = ((S.inf + S.dead) / S.totalPop * 100).toFixed(1) + '%';
+    var cureEta = document.getElementById('dCureEta');
+    if (cureEta) {
+      var daysLeft = S.cureOn && S.cureRate > 0 ? Math.ceil((100 - S.cure) / S.cureRate) : null;
+      cureEta.textContent = daysLeft === null ? '—' : (daysLeft <= 0 ? '已完成' : '约 ' + daysLeft + ' 天完成');
+    }
+    document.getElementById('dShare').textContent = cumulativeReadout();
     document.getElementById('dNote').textContent =
       '传染性 ' + Math.round(st.inf) + ' · 严重性 ' + Math.round(st.sev) + ' · 致死性 ' + Math.round(st.let)
       + ' · 已进化 ' + Object.keys(S.owned).length + ' / ' + NODES.length;
@@ -1343,7 +1406,7 @@ if (typeof document !== 'undefined') (function(){
       if (startRulePreview) {
         var rule = startRuleFor(idx);
         startRulePreview.hidden = !rule;
-        startRulePreview.textContent = rule ? rule.name + ' · ' + rule.hint : '';
+        startRulePreview.textContent = rule ? rule.name + ' · ' + startRuleHint(rule) : '';
       }
       render();
       if (!startConfirm.open) startConfirm.show();
@@ -1445,6 +1508,8 @@ if (typeof document !== 'undefined') (function(){
   pickBtn.addEventListener('click', function(){
     if (!chosen) return;
     S = newGame(chosen, undefined, diffSel);
+    bubbleClock = 0;
+    bubbleTimer = 0;
     if (mapEffects) mapEffects.clear();
     effectsVisible = false;
     mapEffectsTime = 0;
@@ -1474,20 +1539,23 @@ if (typeof document !== 'undefined') (function(){
         audio.play(S.win ? 'win' : 'lose');
       }
       var tEl = document.getElementById('endTitle');
-      tEl.textContent = S.win ? '人类灭绝' : (S.lossTitle || '解药完成');
+      tEl.textContent = S.win ? '全球蔓延' : (S.lossTitle || '解药完成');
       tEl.className = S.win ? 'win' : '';
       document.getElementById('endSub').textContent = S.win ? '本局胜利' : '本局失败';
       document.getElementById('endStats').innerHTML =
         '<span class="rl">' + (S.reason||'') + '</span>存活天数 <b>' + Math.floor(S.day) + '</b><br>'
-        + '感染人口 <b>' + fmt2(S.inf) + '</b> · 死亡 <b>' + fmt2(S.dead) + '</b><br>'
+        + '累计感染 <b>' + cumulativeReadout() + '</b> · 当前感染 <b>' + fmt2(S.inf) + '</b><br>'
+        + '死亡 <b>' + fmt2(S.dead) + '</b><br>'
         + '感染国家 <b>' + S.ctryCount + '/' + MAPDATA.countries.length + '</b><br>'
         + '母体生命 <b>' + Math.ceil(motherHealth(S)) + '%</b>';
       if (challenge) challenge.end(S.day, Math.floor(S.dna));
       if (campaignMode) {
         campaign.end(S.win, campaignSnapshot());
-        showCampaign();
       }
-      document.getElementById('endScreen').style.display = 'flex';
+      updateHud();
+      var endScreen = document.getElementById('endScreen');
+      endScreen.style.display = 'flex';
+      endScreen.querySelector('.result-detail').focus({preventScroll:true});
     }
   }
 
@@ -1495,7 +1563,7 @@ if (typeof document !== 'undefined') (function(){
 
   var hudTimer = setInterval(function(){
     updateHud();
-    if (!campaignChoosing()) tickFlash();
+    if (!S.over && !campaignChoosing() && !helpOpen() && !document.hidden) tickFlash();
     if (!S.over) renderNodes();
     if (S.over) checkEnd();
   }, 400);

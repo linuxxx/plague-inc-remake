@@ -134,10 +134,11 @@ button{touch-action:manipulation}
    border-radius:var(--radius-sm);background:#32281d;color:#efddc4;
    font-size:var(--text-small);white-space:nowrap}
 .opening-pressure strong{color:#ffe0a4;font-variant-numeric:tabular-nums}
+.opening-pressure.is-secured .opening-pressure-count{display:none}
 .opening-pressure.is-urgent{background:#512c32;color:#f5d7ca}
 .opening-pressure.is-urgent strong{color:#ffb5a7}
 @media (max-width:520px), (min-width:670px) and (max-height:400px) and (orientation:landscape){
-  .opening-pressure span,.mother-health-full{display:none}
+  .opening-pressure > span,.opening-pressure-full,.mother-health-full{display:none}
 }
 @media (max-width:340px){
   .cure{gap:4px}
@@ -218,13 +219,15 @@ button{touch-action:manipulation}
 .start-alert button:disabled{border-color:#6e5144;color:#cfb09b;background:#33221b;cursor:default}
 .start-alert button:focus-visible{outline:2px solid #ffe1ac;outline-offset:-3px}
 .tabs{display:flex;gap:5px;padding:6px 8px}
-.tabs button{flex:1;min-height:42px;padding:3px 0;display:flex;align-items:center;justify-content:center;gap:3px;
+.tabs button{position:relative;flex:1;min-height:42px;padding:3px 0;display:flex;align-items:center;justify-content:center;gap:3px;
       font-size:var(--text-body);font-family:inherit;font-weight:650;background:var(--surface-raised);border:1px solid var(--line);
       color:#c4c2ce;border-radius:var(--radius-sm);cursor:pointer}
 .tabs button i{font-style:normal;font-size:.85em;color:#a2a8b9}
 .tabs button.on{background:linear-gradient(145deg,#603a40,#422a34);border-color:#ac6e72;color:#fff1ee;
    box-shadow:inset 0 1px #ffbfac29,0 2px 8px #0a0a1360}
 .tabs button.on i{color:#ffae9d}
+.tabs button.has-available::after{content:"";position:absolute;inset-block-start:4px;inset-inline-end:5px;
+   width:6px;height:6px;border-radius:50%;background:#ffd781;box-shadow:0 0 0 1px #2c2520;pointer-events:none}
 .grid{display:flex;flex:1;flex-direction:column;gap:8px;padding:0 8px 6px;min-height:0;
       overflow-y:auto;scroll-padding-block:5px}
 .upgrade-group{flex:none;min-width:0;padding:5px 6px 6px;border:1px solid var(--line);
@@ -393,8 +396,8 @@ button{touch-action:manipulation}
 .drow:nth-child(odd){background:#262a362e;border-radius:var(--radius-sm)}
 .drow b{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:650}
 .drow-start-rule[hidden]{display:none}
-.drow-start-rule span{flex:none}
-.drow-start-rule b{min-width:0;text-align:right;overflow-wrap:anywhere}
+.drow-start-rule span,.drow-map-reward span{flex:none}
+.drow-start-rule b,.drow-map-reward b{min-width:0;text-align:right;overflow-wrap:anywhere}
 .dnote{margin-top:auto;padding:8px 8px 3px;font-size:var(--text-small);color:var(--muted);line-height:1.5}
 
 /* ============ 玩法引导 ============ */
@@ -507,6 +510,7 @@ button{touch-action:manipulation}
 
 @media (max-width:420px) and (max-height:660px), (min-width:540px) and (max-height:400px) and (orientation:landscape){
   .guide-step{padding-block:4px}
+  .start-alert:not([hidden]) ~ .guide-step{display:none}
   .guide-copy strong{display:inline;margin:0 .4em 0 0}
   .campaign-status{padding-block:3px}
   .campaign-heading,.campaign-heading h2,.campaign-status p{display:inline}
@@ -538,8 +542,8 @@ button{touch-action:manipulation}
   .hdr{min-height:48px;padding-block:5px}
   .sound-toggle{top:calc(5px + var(--safe-top));height:36px}
   .world{padding-block:3px 4px}
-  .cure{margin-top:4px}
-  .opening-pressure span,.mother-health-full{display:none}
+  .cure{gap:4px;margin-top:4px}
+  .opening-pressure > span,.opening-pressure-full,.mother-health-full{display:none}
   .mapwrap{margin-top:3px}
   .news-row{min-height:36px}
   .cinfo{bottom:6px;padding:5px 8px}

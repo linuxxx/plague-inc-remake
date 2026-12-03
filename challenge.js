@@ -5,7 +5,7 @@
   const STORAGE_KEY = 'plague-inc-challenge-v1';
   const CATEGORIES = { tra: '传播', sym: '症状', abi: '能力' };
   const GOALS = [
-    { id: 'quick', title: '快手', deadline: 30, target: 6, description: '收集 6 个金色气泡。' },
+    { id: 'quick', title: '快手', deadline: 40, target: 6, description: '收集 6 个金色气泡。' },
     { id: 'reserve', title: '点数储备', deadline: 55, target: 14, description: '把当前基因点数攒到 14 点。' },
     { id: 'versatile', title: '多面手', deadline: 85, target: 3, description: '在「传播」「症状」「能力」各购买一次。' }
   ];
