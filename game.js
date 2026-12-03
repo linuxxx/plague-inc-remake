@@ -827,7 +827,7 @@ if (typeof document !== 'undefined') (function(){
         if (trackChallenge) challenge.update(S.day, Math.floor(S.dna));
         var id = this.dataset.id;
         if (buyNode(S, id)) {
-          if (audio) audio.play('evolve');
+          if (audio) audio.play(id === 'cou' ? 'cough' : 'evolve');
           if (guide && S.started) guide.setStage('done');
           if (trackChallenge) challenge.purchase(cat, S.day, Math.floor(S.dna));
           if (S.started) advanceCampaign('purchase');

@@ -39,6 +39,12 @@
       { shape: 'triangle', pitch: 494, level: 0.10, duration: 0.16, delay: 0.073 },
       { pitch: 660, level: 0.10, duration: 0.28, delay: 0.142 }
     ],
+    cough: [
+      { shape: 'noise', filter: ['bandpass', 960, 0.78], level: 0.26, attack: 0.012, hold: 0.022, duration: 0.19 },
+      { shape: 'sawtooth', pitch: 152, endPitch: 92, filter: ['bandpass', 650, 1.05], level: 0.12,
+        attack: 0.013, hold: 0.012, duration: 0.13, delay: 0.004 },
+      { shape: 'noise', filter: ['bandpass', 1840, 0.72], level: 0.12, attack: 0.021, duration: 0.22, delay: 0.07 }
+    ],
     news: [
       { shape: 'triangle', pitch: 282, endPitch: 252, level: 0.11, duration: 0.18 },
       { shape: 'triangle', pitch: 360, endPitch: 302, level: 0.10, duration: 0.25, delay: 0.13 }
