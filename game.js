@@ -673,7 +673,11 @@ if (typeof document !== 'undefined') (function(){
       el.appendChild(pointsLabel);
       el.setAttribute('aria-label', '收集 ' + b.v + ' 点基因点数');
     } else {
-      el.textContent = '☣';
+      var eventLabel = document.createElement('span');
+      eventLabel.className = 'bubble-event';
+      eventLabel.setAttribute('aria-hidden', 'true');
+      eventLabel.textContent = '☣';
+      el.appendChild(eventLabel);
       el.setAttribute('aria-label', '触发当地感染事件');
     }
     positionBubble(b);
@@ -806,10 +810,18 @@ if (typeof document !== 'undefined') (function(){
            + '<h3 class="upgrade-group-title" id="'+titleId+'">'+title+'</h3>'
            + '<div class="upgrade-group-cards">';
       nodes.forEach(function(n){
-        var cls = S.owned[n.id] ? 'own' : (canBuy(S, n) ? 'can' : 'lock');
-        html += '<button type="button" class="node '+cls+'" data-id="'+n.id+'">'
-             + '<span class="ic">'+n.ic+'</span><span class="nm">'+n.n+'</span>'
-             + '<span class="cost">'+nodeCost(S, n)+'</span></button>';
+        var owned = !!S.owned[n.id];
+        var available = !owned && canBuy(S, n);
+        var cls = owned ? 'own' : (available ? 'can' : 'lock');
+        var state = owned ? '已升级' : (available ? '可升级' : '未升级');
+        var cost = owned ? '' : nodeCost(S, n);
+        var label = n.n + '，' + state + (owned ? '' : '，需要 ' + cost + ' 点');
+        html += '<button type="button" class="node '+cls+'" data-id="'+n.id+'"'
+             + ' aria-label="'+label+'" aria-disabled="'+!available+'">'
+             + '<span class="node-meta"><span class="node-state">'
+             + (owned ? '<span class="node-check" aria-hidden="true">✓</span>' : '') + state + '</span>'
+             + (owned ? '' : '<span class="cost">'+cost+'</span>') + '</span>'
+             + '<span class="ic" aria-hidden="true">'+n.ic+'</span><span class="nm">'+n.n+'</span></button>';
       });
       html += '</div></section>';
     });
