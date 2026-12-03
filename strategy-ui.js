@@ -1,0 +1,175 @@
+/* 随机决策、预算提示与结局记录。 */
+(function () {
+  'use strict';
+
+  function create(options) {
+    var onChoose = options && options.onChoose;
+    var dialog = document.getElementById('strategyDialog');
+    var title = document.getElementById('strategyTitle');
+    var description = document.getElementById('strategyDescription');
+    var choices = document.getElementById('strategyOptions');
+    var brief = document.getElementById('strategyBrief');
+    var briefText = document.getElementById('strategyBriefText');
+    var data = document.getElementById('strategyData');
+    var next = document.getElementById('strategyNext');
+    var status = document.getElementById('strategyStatus');
+    var history = document.getElementById('strategyHistory');
+    var ending = document.getElementById('strategyEnding');
+    var currentDecision = null;
+    var decisionKey = '';
+    var budgetKey = '';
+    var endingKey = '';
+    var previousFocus = null;
+
+    function setText(element, value) {
+      value = value == null ? '' : String(value);
+      if (element.textContent !== value) element.textContent = value;
+    }
+
+    function renderHistory(list, entries) {
+      list.replaceChildren.apply(list, entries.map(function (entry) {
+        var item = document.createElement('li');
+        var when = document.createElement('small');
+        when.textContent = '第 ' + Math.floor(entry.day || 0) + ' 天 · ' + entry.title;
+        var choice = document.createElement('strong');
+        choice.textContent = entry.choice;
+        var effect = document.createElement('p');
+        effect.textContent = entry.effect;
+        item.append(when, choice, effect);
+        return item;
+      }));
+      list.hidden = entries.length === 0;
+    }
+
+    function restoreFocus() {
+      var target = previousFocus;
+      previousFocus = null;
+      if (!target || !target.isConnected || target.disabled || !target.getClientRects().length
+          || target.closest('[inert]')) {
+        target = brief.hidden ? document.getElementById('sp0') : brief;
+      }
+      if (target) target.focus({preventScroll:true});
+    }
+
+    function renderDecision(pending) {
+      currentDecision = pending;
+      if (!pending) {
+        decisionKey = '';
+        if (dialog.open) {
+          dialog.close();
+          restoreFocus();
+        }
+        return;
+      }
+      setText(title, pending.title);
+      setText(description, pending.description);
+      var key = pending.id + '|' + pending.options.map(function (option) { return option.id; }).join('|');
+      if (key !== decisionKey) {
+        decisionKey = key;
+        choices.replaceChildren.apply(choices, pending.options.map(function (option) {
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'strategy-option';
+          button.dataset.choiceId = option.id;
+          var heading = document.createElement('span');
+          heading.className = 'strategy-option-heading';
+          var label = document.createElement('strong');
+          label.className = 'strategy-option-label';
+          var cost = document.createElement('span');
+          cost.className = 'strategy-option-cost';
+          heading.append(label, cost);
+          var detail = document.createElement('span');
+          detail.className = 'strategy-option-detail';
+          var reason = document.createElement('span');
+          reason.className = 'strategy-option-reason';
+          button.append(heading, detail, reason);
+          button.addEventListener('click', function () {
+            if (button.disabled || !currentDecision) return;
+            if (typeof onChoose === 'function') onChoose(button.dataset.choiceId);
+          });
+          return button;
+        }));
+        choices.scrollTop = 0;
+      }
+      pending.options.forEach(function (option, index) {
+        var button = choices.children[index];
+        button.disabled = !!option.disabled;
+        setText(button.querySelector('.strategy-option-label'), option.label);
+        setText(button.querySelector('.strategy-option-cost'), option.cost > 0 ? '支出 ' + option.cost + ' 点' : '无需支付');
+        setText(button.querySelector('.strategy-option-detail'), option.description);
+        var reason = button.querySelector('.strategy-option-reason');
+        setText(reason, option.disabledReason);
+        reason.hidden = !option.disabledReason;
+      });
+      if (!dialog.open) {
+        previousFocus = document.activeElement;
+        dialog.showModal();
+        var first = choices.querySelector('button:enabled');
+        if (first) first.focus({preventScroll:true});
+      }
+    }
+
+    function render(view) {
+      brief.hidden = !view;
+      data.hidden = !view;
+      if (!view) {
+        budgetKey = '';
+        renderDecision(null);
+        return;
+      }
+      var lines = view.statusLines || [];
+      var entries = view.history || [];
+      var nextText = view.pending ? '等待本次决策'
+        : Number.isFinite(view.nextDay) ? '下次决策：第 ' + Math.ceil(view.nextDay) + ' 天'
+        : '本局决策已完成';
+      var key = JSON.stringify([lines, entries, nextText]);
+      if (key !== budgetKey) {
+        budgetKey = key;
+        var compactNext = view.pending ? '等待选择'
+          : Number.isFinite(view.nextDay) ? '第 ' + Math.ceil(view.nextDay) + ' 天决策' : '决策已完成';
+        setText(briefText, compactNext + (lines.length ? ' · ' + lines[0] : ''));
+        brief.title = [nextText].concat(lines).join('；') + '。点击查看预算与选择记录。';
+        setText(next, nextText);
+        status.replaceChildren.apply(status, lines.map(function (line) {
+          var item = document.createElement('li');
+          item.textContent = line;
+          return item;
+        }));
+        status.hidden = lines.length === 0;
+        renderHistory(history, entries);
+      }
+      renderDecision(view.pending);
+    }
+
+    function showEnding(result) {
+      ending.hidden = !result;
+      if (!result) { endingKey = ''; return; }
+      var key = JSON.stringify(result);
+      if (key === endingKey) return;
+      endingKey = key;
+      setText(document.getElementById('strategyEndingTitle'), result.title);
+      setText(document.getElementById('strategyEndingSummary'), result.summary);
+      renderHistory(document.getElementById('strategyEndingHistory'), result.history || []);
+    }
+
+    dialog.addEventListener('cancel', function (event) { event.preventDefault(); });
+    dialog.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    });
+    brief.addEventListener('click', function () {
+      var help = document.getElementById('guideHelp');
+      if (help && !help.hidden) document.getElementById('guideClose').click();
+      var dataTab = document.querySelector('.tabs button[data-cat="data"]');
+      if (dataTab) dataTab.click();
+      data.scrollIntoView({block:'start'});
+      data.focus({preventScroll:true});
+    });
+
+    return {render:render, showEnding:showEnding, isOpen:function () { return dialog.open; }};
+  }
+
+  window.GameStrategyUI = {create:create};
+})();
