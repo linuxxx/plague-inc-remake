@@ -388,6 +388,12 @@ button{touch-action:manipulation}
    border-bottom:1px solid #ffffff0b;font-size:var(--text-body);line-height:1.35;color:var(--muted)}
 .drow:nth-child(odd){background:#262a362e;border-radius:var(--radius-sm)}
 .drow b{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:650}
+.response-log{flex:none;margin:4px 0;padding:4px 8px;border:1px solid var(--line);border-radius:var(--radius-sm);
+   background:var(--surface);color:var(--muted);font-size:var(--text-small);line-height:1.4;overflow-wrap:anywhere}
+.response-log summary{min-height:34px;padding-block:6px;color:var(--ink);font-weight:700;cursor:pointer}
+.response-log ul{margin:0 0 7px;padding-inline-start:1.3em}
+.response-log li+li{margin-top:7px}
+.response-log p{margin:2px 0 0}
 .drow-start-rule[hidden]{display:none}
 .drow-start-rule span,.drow-map-reward span,.drow-mother-health span{flex:none}
 .drow-start-rule b,.drow-map-reward b,.drow-mother-health b{min-width:0;text-align:right;overflow-wrap:anywhere}

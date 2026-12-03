@@ -3,6 +3,7 @@
   'use strict';
 
   const STEP_SECONDS = 30 / 76;
+  const RECOVERY_DELAY_MS = 300;
   const HARMONY = [
     { root: 40, pad: [52, 59, 65] },
     { root: 36, pad: [48, 55, 62] },
@@ -16,8 +17,10 @@
     [1, 0, 0.55, 0, 0.8, 0, 0, 0]
   ];
   const SIGNALS = { 11: 69, 19: 67, 30: 65, 38: 64, 46: 60, 52: 65, 59: 62 };
-  // Short Coughs，stilgar，公有领域。https://commons.wikimedia.org/wiki/File:Short_coughs.ogg
-  const coughUrl = document.currentScript && new URL('sfx/cough.mp3', document.currentScript.src);
+  // Cough 2，ezwa，公有领域。https://commons.wikimedia.org/wiki/File:Cough_2.ogg
+  const coughData = document.currentScript && fetch(new URL('sfx/cough-natural.mp3', document.currentScript.src))
+    .then(function (response) { return response.ok ? response.arrayBuffer() : null; })
+    .catch(function () { return null; });
 
   const CUES = {
     dna: [
@@ -117,11 +120,12 @@
 
   const musicVoices = new Set();
   let context, master, musicBus, effectBus, noise, coughSample;
-  let muted = false, musicEnabled = false, masterOpen = false;
+  let muted = false, musicEnabled = false, masterOpen = false, pageActive = true;
   let resumePending = null, pendingCue = null;
-  let musicTimer = null, step = 0, nextStepAt = 0;
+  let resumeStartedAt = 0, contextWasRunning = false;
+  let musicTimer = null, clockCheck = null, step = 0, nextStepAt = 0;
   let lastSymptomAt = -Infinity;
-  let lastCoughAt = -Infinity;
+  let coughEndsAt = -Infinity;
 
   function fade(param, target, duration) {
     const now = context.currentTime;
@@ -225,10 +229,11 @@
   }
 
   function audible() {
-    return !muted && !document.hidden;
+    return !muted && pageActive && !document.hidden;
   }
 
   function scheduleMusic() {
+    if (!context || context.state !== 'running' || !audible()) return;
     const now = context.currentTime;
     if (nextStepAt < now - 0.05) {
       const missed = Math.ceil((now - nextStepAt) / STEP_SECONDS);
@@ -242,8 +247,25 @@
     }
   }
 
+  function stopMusicTimer() {
+    if (musicTimer !== null) window.clearInterval(musicTimer);
+    musicTimer = null;
+  }
+
+  function disconnectMusic() {
+    stopMusicTimer();
+    musicVoices.forEach(function (source) { source.disconnect(); });
+    musicVoices.clear();
+  }
+
   function syncMusic() {
-    const shouldPlay = context.state === 'running' && musicEnabled && audible();
+    if (context.state !== 'running') {
+      disconnectMusic();
+      musicBus.gain.cancelScheduledValues(context.currentTime);
+      musicBus.gain.setValueAtTime(0, context.currentTime);
+      return;
+    }
+    const shouldPlay = musicEnabled && audible();
     if (shouldPlay && musicTimer === null) {
       step = 0;
       nextStepAt = context.currentTime + 0.02;
@@ -251,8 +273,7 @@
       scheduleMusic();
       musicTimer = window.setInterval(scheduleMusic, 75);
     } else if (!shouldPlay && musicTimer !== null) {
-      window.clearInterval(musicTimer);
-      musicTimer = null;
+      stopMusicTimer();
       fade(musicBus.gain, 0, 0.15);
       musicVoices.forEach(function (source) {
         source.stop(context.currentTime + 0.16);
@@ -262,6 +283,11 @@
 
   function syncAudio() {
     if (!context) return;
+    if (context.state === 'closed') {
+      disconnectMusic();
+      return;
+    }
+    if (context.state === 'running') contextWasRunning = true;
     if (audible() !== masterOpen) {
       masterOpen = audible();
       fade(master.gain, masterOpen ? 1 : 0, 0.04);
@@ -296,15 +322,16 @@
       noise = nextContext.createBuffer(1, Math.ceil(nextContext.sampleRate * 0.25), nextContext.sampleRate);
       const samples = noise.getChannelData(0);
       for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-      nextContext.addEventListener('statechange', syncAudio);
+      nextContext.addEventListener('statechange', function () {
+        if (context === nextContext) syncAudio();
+      });
       context = nextContext;
-      if (coughUrl) {
-        fetch(coughUrl).then(function (response) {
-          if (response.ok) return response.arrayBuffer();
-        }).then(function (data) {
-          if (data) return nextContext.decodeAudioData(data);
+      if (coughData) {
+        coughData.then(function (data) {
+          // decodeAudioData may detach its input. Keep the downloaded bytes for a replacement context.
+          if (data && context === nextContext) return nextContext.decodeAudioData(data.slice(0));
         }).then(function (sample) {
-          coughSample = sample;
+          if (context === nextContext) coughSample = sample;
         }).catch(function () {
           // 录音无法加载时，保留合成音作为反馈。
         });
@@ -315,21 +342,44 @@
     }
   }
 
-  function unlock() {
+  function discardContext() {
+    const previous = context;
+    if (clockCheck !== null) window.clearTimeout(clockCheck);
+    clockCheck = null;
+    disconnectMusic();
+    master.disconnect();
+    context = master = musicBus = effectBus = noise = coughSample = null;
+    resumePending = pendingCue = null;
+    contextWasRunning = false;
+    lastSymptomAt = coughEndsAt = -Infinity;
+    if (previous.state !== 'closed') previous.close().catch(function () {});
+  }
+
+  function unlock(fromGesture = true) {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return Promise.resolve(false);
+    if (!AudioContext || !audible()) return Promise.resolve(false);
     try {
+      if (context) {
+        const stalled = fromGesture && contextWasRunning && resumePending && context.state !== 'running'
+          && performance.now() - resumeStartedAt >= RECOVERY_DELAY_MS;
+        if (context.state === 'closed' || stalled) discardContext();
+      }
       if (!context) createContext(AudioContext);
       if (context.state === 'running') {
         syncAudio();
         return Promise.resolve(true);
       }
-      if (context.state === 'closed') return Promise.resolve(false);
+      if (!fromGesture && resumePending) return resumePending;
       // A fresh user gesture can unlock a context whose earlier resume is still pending.
-      const attempt = context.resume().then(function () {
-        if (resumePending === attempt) resumePending = null;
-        syncAudio();
-        return context.state === 'running';
+      if (!resumePending) resumeStartedAt = performance.now();
+      const target = context;
+      const attempt = target.resume().then(function () {
+        if (target !== context) return false;
+        if (resumePending === attempt) {
+          resumePending = null;
+          syncAudio();
+        }
+        return target.state === 'running';
       }, function () {
         if (resumePending === attempt) {
           resumePending = null;
@@ -355,10 +405,10 @@
     const now = context.currentTime;
     if (symptom && !manual && now - lastSymptomAt < 0.45) return;
     const isCough = notes === CUES.cough;
-    if (isCough && now - lastCoughAt < 0.30) return;
+    if (isCough && now < coughEndsAt) return;
     if (symptom) lastSymptomAt = now;
     if (isCough) {
-      lastCoughAt = now;
+      coughEndsAt = now + 0.006 + (coughSample ? coughSample.duration : 0.29);
       if (coughSample) {
         voice(effectBus, now + 0.006, {
           buffer: coughSample, level: 0.5, attack: 0.005,
@@ -370,11 +420,43 @@
     notes.forEach(function (spec) { voice(effectBus, now + 0.006, spec); });
   }
 
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) pendingCue = null;
+  function leavePage() {
+    if (clockCheck !== null) window.clearTimeout(clockCheck);
+    clockCheck = null;
+    resumePending = pendingCue = null;
     syncAudio();
-    if (context && audible() && context.state !== 'running') unlock();
+  }
+
+  function returnToPage() {
+    if (!context || !audible()) return;
+    unlock(false).then(function (running) {
+      if (!running || !context || !audible() || clockCheck !== null) return;
+      const target = context;
+      const time = target.currentTime;
+      clockCheck = window.setTimeout(function () {
+        clockCheck = null;
+        // Some mobile interruptions leave the audio clock frozen while state still says running.
+        if (context === target && audible() && target.state === 'running' && target.currentTime === time) {
+          discardContext();
+          unlock(false);
+        }
+      }, RECOVERY_DELAY_MS);
+    });
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) leavePage();
+    else returnToPage();
   });
+  window.addEventListener('pagehide', function () {
+    pageActive = false;
+    leavePage();
+  });
+  window.addEventListener('pageshow', function () {
+    pageActive = true;
+    returnToPage();
+  });
+  window.addEventListener('focus', returnToPage);
 
   window.GameAudio = {
     unlock: unlock,

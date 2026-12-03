@@ -22,6 +22,9 @@ var OPENING_PRESSURE_END = 60;
 var OPENING_PRESSURE_WARNING = 8;
 var EVOLUTION_OBSERVATION_DAYS = 8;
 var EVOLUTION_OBSERVATION_LIMIT = 3;
+var WHO_RESPONSE_COUNTRIES = 20;
+var GLOBAL_EMERGENCY_COUNTRIES = 100;
+var GLOBAL_EMERGENCY_CURE_BONUS = 0.10;
 var MAP_REWARDS = [
   {coverage:2, points:1}, {coverage:5, points:2}, {coverage:10, points:2},
   {coverage:20, points:3}, {coverage:35, points:3}, {coverage:50, points:4},
@@ -115,7 +118,7 @@ function newGame(pid, startIdx, diff) {
     pid:pid, p:p, day:0, dna:rules.points, dnaEarned:0, purchasedEvolutions:0, systemLevel:1, speed:1, phase:'play',
     started:false, over:false, win:false, cure:0, cureOn:false,
     inf:0, dead:0, cs:cs, mods:{inf:0,sev:0,let:0,cold:0,hot:0,arid:0,drug:0,harden:0,mut:0,air:0,sea:0,dna:0},
-    owned:{}, news:[], mapRewardIndex:0, ctryCount:0, totalPop:0,
+    owned:{}, news:[], responseReports:[], mapRewardIndex:0, ctryCount:0, totalPop:0,
     flash:[], mil:{}, peakShare:0, closedCount:0, bubbles:[], lastBubble:0, evolutionObservations:[],
     name:'未知病原体', pendingName:'', named:false, nextUpgradeDiscount:0, diff:diff, rules:rules
   };
@@ -134,12 +137,17 @@ function startOne(s, idx) {
   s.motherCountry = idx;
   s.phase = 'play';
   if (s.rules.openingDays) refreshOpeningPressure(s);
-  addNews(s, '在' + c.n + '发现首例不明病原体感染。');
+  reportResponse(s, c.n + '卫生部门', '通报首例不明病原体感染');
 }
 
-function pushFlash(s, tag, title, body) {
-  if (s.flash.length > 6) return;
-  s.flash.push({ tag: tag, title: title, body: body });
+function pushFlash(s, tag, title, body, priority) {
+  var bulletin = { tag: tag, title: title, body: body };
+  if (priority) {
+    s.flash.unshift(bulletin);
+    if (s.flash.length > 7) s.flash.pop();
+  } else if (s.flash.length < 7) {
+    s.flash.push(bulletin);
+  }
 }
 
 function once(s, key, fn) {
@@ -152,6 +160,12 @@ function addNews(s, t) {
   s.news.unshift('第 ' + Math.floor(s.day) + ' 天 · ' + t);
   if (s.news.length > 12) s.news.pop();
   s.newsDirty = true;
+}
+
+function reportResponse(s, agency, title, detail) {
+  s.responseReports.push({day:Math.floor(s.day), agency:agency, title:title, detail:detail});
+  addNews(s, agency + ' · ' + title);
+  if (detail) pushFlash(s, agency, title, detail, true);
 }
 
 function creditDna(s, amount) {
@@ -220,7 +234,7 @@ function advanceOpeningPressure(s) {
   if (s.over || !deadline) return;
   var needsUpgrade = deadline < OPENING_PRESSURE_END;
   if (needsUpgrade && s.day >= deadline) {
-    endGame(s, false, '病原体未能及时进化，传播逐渐放缓。传播链被切断后，残存病原体在自然环境中消亡。', '开局失守');
+    endGame(s, false, '病原体未能及时进化，传播逐渐放缓。母体未能撑过自然环境压力，本局结束。', '开局失守');
     return;
   }
   if (s.day >= OPENING_PRESSURE_END) {
@@ -228,9 +242,6 @@ function advanceOpeningPressure(s) {
     addNews(s, '已完成开局维持，进入下一阶段。');
     return;
   }
-  if (s.day >= 10) once(s, 'openingResponseNews', function(){
-    addNews(s, '多地加强公共场所消毒，部分场所提醒佩戴口罩。');
-  });
   if (needsUpgrade && !s.openingPressureWarned && deadline - s.day <= OPENING_PRESSURE_WARNING) {
     s.openingPressureWarned = true;
     addNews(s, '开局维持即将到期。请消耗点数完成一项新进化，刷新倒计时。');
@@ -263,7 +274,8 @@ function nodeUnlocked(s, node) {
 
 function curePace(s) {
   var latePressure = s.cure >= 45 ? (s.rules.latePressure || 1) : 1;
-  return s.rules.cureMul * latePressure;
+  var emergencyPressure = s.ctryCount >= GLOBAL_EMERGENCY_COUNTRIES ? 1 + GLOBAL_EMERGENCY_CURE_BONUS : 1;
+  return s.rules.cureMul * latePressure * emergencyPressure;
 }
 
 function nodeLockReason(s, node, cost) {
@@ -346,10 +358,28 @@ function seedCountry(s, c, amount) {
     c.everInf = true;
     s.ctryCount++;
     awardMapRewards(s);
+    if (s.ctryCount === 2) {
+      reportResponse(s, c.n + '卫生部门', '第二个国家发布病例通报', c.n + '通报新增病例，当地已启动应对。');
+    }
     if (s.ctryCount > 4 && s.ctryCount % 12 === 0)
       addNews(s, '已有 ' + s.ctryCount + ' 个国家出现病例。');
   }
   return add;
+}
+
+function advanceInternationalResponse(s, caseShare) {
+  if (!s.cureOn && (s.ctryCount >= WHO_RESPONSE_COUNTRIES || (s.ctryCount >= 4 && caseShare > 0.0004))) {
+    s.cureOn = true;
+    s.named = true;
+    s.name = s.pendingName || '余晖';
+    reportResponse(s, '世界卫生组织', '启动联合解药研发',
+      '已有 ' + s.ctryCount + ' 个国家报告病例。病原体正式定名为「' + s.name + '」，联合研发计时开始。');
+  }
+  if (s.ctryCount >= GLOBAL_EMERGENCY_COUNTRIES) once(s, 'global-emergency', function(){
+    var bonus = Math.round(GLOBAL_EMERGENCY_CURE_BONUS * 100) + '%';
+    reportResponse(s, '世界卫生组织', '全球联合应急启动',
+      '已有 ' + s.ctryCount + ' 个国家报告病例。联合应急阶段的解药研发速度增加 ' + bonus + '。');
+  });
 }
 
 function tickSim(s, dt) {   // dt: 天
@@ -414,19 +444,21 @@ function tickSim(s, dt) {   // dt: 天
 
   // ---------- 解药 ----------
   var sev = st.sev;
-  var worldInfFrac = 0, worldDeadFrac = 0, wSum = 0, wealth, wc = 0;
+  s.inf = 0;
+  s.dead = 0;
+  var wealth = 0;
   for (var k2 = 0; k2 < s.cs.length; k2++) {
     var x = s.cs[k2];
-    worldInfFrac += x.inf; worldDeadFrac += x.dead;
-    if (x.w) { wealth = (wealth || 0) + x.pop; }
-    wSum += x.pop; wc++;
+    s.inf += x.inf;
+    s.dead += x.dead;
+    if (x.w) wealth += x.pop;
   }
-  worldInfFrac /= s.totalPop; worldDeadFrac /= s.totalPop;
+  var worldInfFrac = s.inf / s.totalPop;
+  var worldDeadFrac = s.dead / s.totalPop;
+  var shareInf = (s.inf + s.dead) / s.totalPop;
+  if (shareInf > s.peakShare) s.peakShare = shareInf;
   var avgWealth = wealth ? (wealth / s.totalPop) : 0.4;
-  if (!s.cureOn && s.ctryCount >= 4 && worldInfFrac > 0.0004) {
-    s.cureOn = true;
-    addNews(s, '世界卫生组织宣布启动全球解药研发计划。');
-  }
+  advanceInternationalResponse(s, worldInfFrac);
   if (s.cureOn) {
     var cr = BAL.cureBase * curePace(s) * (0.55 + avgWealth * 1.6)
            * (0.35 + Math.min(1.4, sev / 26))
@@ -436,7 +468,11 @@ function tickSim(s, dt) {   // dt: 天
            * (1 - s.cure / 160);
     s.cureRate = cr;
     s.cure += cr * dt;
-    if (s.cure >= 100) { s.cure = 100; endGame(s, false, '解药研制完成，疫情被彻底扑灭。'); return; }
+    if (s.cure >= 100) {
+      s.cure = 100;
+      endGame(s, false, '联合解药研发达到 100%，防治方赢得本局。');
+      return;
+    }
   }
 
   // ---------- 政府反制 ----------
@@ -478,29 +514,22 @@ function tickSim(s, dt) {   // dt: 天
     }
   }
 
-  // ---------- 汇总 ----------
-  s.inf = 0; s.dead = 0;
-  for (var z = 0; z < s.cs.length; z++) { s.inf += s.cs[z].inf; s.dead += s.cs[z].dead; }
-  var shareInf = (s.inf + s.dead) / s.totalPop;
-  if (shareInf > s.peakShare) s.peakShare = shareInf;
-
   // ---------- 重大新闻 ----------
-  var deadShare = s.dead / s.totalPop;
-  var infShare = s.inf / s.totalPop;
-  if (shareInf >= 0.01) once(s, 'share1', function(){ pushFlash(s, '英国广播公司', '全球百分之一人口已被感染', '专家警告：若防控失败，「' + s.name + '」将在数周内席卷所有大陆。'); });
-  if (shareInf >= 0.10) once(s, 'share10', function(){ pushFlash(s, '路透社', '全球十分之一人口倒下', '各国边境相继封锁，国际航空运输几近停摆，粮食与药品供应链断裂。'); });
-  if (shareInf >= 0.35) once(s, 'share35', function(){ pushFlash(s, '新华社', '三分之一人类已被感染', '多个城市进入紧急状态，军队上街维持秩序，全球进入「非常时期」。'); });
-  if (shareInf >= 0.60) once(s, 'share60', function(){ pushFlash(s, '美国有线电视新闻网', '全球六成人口沦陷', '各国政府承认防疫体系全面崩溃，幸存者开始向少数未沦陷地区迁徙。'); });
-  if (shareInf >= 0.90) once(s, 'share90', function(){ pushFlash(s, '英国广播公司', '最后的人类', '全球九成人口已被感染，仅剩零星孤岛与极地据点仍在抵抗。'); });
+  var deadShare = worldDeadFrac;
+  if (shareInf >= 0.01) once(s, 'share1', function(){ pushFlash(s, '英国广播公司', '全球累计感染达到 1%', '病例汇总已更新。受影响的国家陆续发布通报，国际应对进展可在「数据」页查看。'); });
+  if (shareInf >= 0.10) once(s, 'share10', function(){ pushFlash(s, '路透社', '全球累计感染达到 10%', '本局已有 ' + s.ctryCount + ' 个国家报告病例。感染与死亡数据可分别在「数据」页查看。'); });
+  if (shareInf >= 0.35) once(s, 'share35', function(){ pushFlash(s, '新华社', '全球累计感染达到 35%', '多地医疗团队持续报告本地病例，各国将汇总数据交给联合应对团队。'); });
+  if (shareInf >= 0.60) once(s, 'share60', function(){ pushFlash(s, '美国有线电视新闻网', '全球累计感染达到 60%', '累计病例已过半。各国的最新状态可在地图上逐个查看。'); });
+  if (shareInf >= 0.90) once(s, 'share90', function(){ pushFlash(s, '英国广播公司', '全球累计感染达到 90%', '本局已接近覆盖目标，解药研发的剩余进度仍可能决定胜负。'); });
 
   if (s.dead >= 1e6) once(s, 'd1', function(){ pushFlash(s, '世界卫生组织', '死亡人数突破百万', '各国开始大规模掩埋尸体，世卫组织将本事件定性为「史无前例的灾难」。'); });
   if (s.dead >= 1e8) once(s, 'd2', function(){ pushFlash(s, '半岛电视台', '死亡人数突破一亿', '医院停尸间已无处安放，多国宣布暂停一切公共活动与选举。'); });
   if (deadShare >= 0.20) once(s, 'd3', function(){ pushFlash(s, '美联社', '五分之一人类死亡', '社会秩序彻底瓦解，货币与法律失去意义，幸存者以部落形式群居。'); });
 
   if (s.cureOn) {
-    if (s.cure >= 25) once(s, 'c25', function(){ pushFlash(s, '世界卫生组织', '解药研发完成 25%', '全球顶尖实验室联合攻关，动物实验显示初步抗体有效。'); });
-    if (s.cure >= 50) once(s, 'c50', function(){ pushFlash(s, '路透社', '解药研发过半', '三期临床启动，若顺利，人类或将在数月内获得反击手段。'); });
-    if (s.cure >= 75) once(s, 'c75', function(){ pushFlash(s, '英国广播公司', '解药研发进入最后阶段', '各国已开始筹备大规模生产，「' + s.name + '」的时间所剩不多。'); });
+    if (s.cure >= 25) once(s, 'c25', function(){ pushFlash(s, '世界卫生组织', '解药研发完成 25%', '联合研究团队发布第一份进度报告，后续结果将随研发进度更新。'); });
+    if (s.cure >= 50) once(s, 'c50', function(){ pushFlash(s, '路透社', '解药研发过半', '各地研究团队完成中期会商，并发布下一阶段安排。'); });
+    if (s.cure >= 75) once(s, 'c75', function(){ pushFlash(s, '英国广播公司', '解药研发进入最后阶段', '联合研发进入收尾阶段。研发达到 100% 时，本局将结算。'); });
   }
 
   // 胜利
@@ -667,7 +696,7 @@ if (typeof document !== 'undefined') (function(){
     var daysLeft = Math.ceil((observing ? OPENING_OBSERVATION_DAYS : Math.min(deadline, OPENING_PRESSURE_END)) - S.day);
     if (openingPressureTitle) openingPressureTitle.textContent = observing ? '观察期' : (needsUpgrade ? '进化时限' : '开局达标');
     openingPressureDays.textContent = daysLeft;
-    openingPressureHint.textContent = observing ? '病例暂时保持在首例，可收集金色气泡' : (needsUpgrade ? '消耗点数进化可续时' : '已达标，等阶段结束');
+    openingPressureHint.textContent = observing ? '病例暂时保持在首例，可收集金色气泡' : (needsUpgrade ? '消耗点数进化可续时' : '时限已达标，可继续游玩');
     openingPressure.classList.toggle('is-secured', !observing && !needsUpgrade);
     openingPressure.classList.toggle('is-urgent', needsUpgrade && daysLeft <= OPENING_PRESSURE_WARNING);
   }
@@ -1157,12 +1186,6 @@ if (typeof document !== 'undefined') (function(){
 
   function updateHud(){
     var st = stats(S);
-    if (S.started && S.cureOn && !S.named) {
-      S.named = true;
-      S.name = S.pendingName || '余晖';
-      addNews(S, '世界卫生组织发布命名通报，将未知病原体定名为「' + S.name + '」。');
-      pushFlash(S, '世界卫生组织', '未知病原体获得名称', '本局病原体正式定名为「' + S.name + '」。');
-    }
     dnEl.textContent = S.name;
     ptypeEl.textContent = S.named ? S.p.name : '待定性';
     dnumEl.textContent = Math.floor(S.day);
@@ -1179,6 +1202,7 @@ if (typeof document !== 'undefined') (function(){
     wPop.textContent = '世界 ' + (S.totalPop/1e8).toFixed(1) + ' 亿';
     var mi = document.getElementById('mapInf');
     if (mi) mi.textContent = cumulativeReadout();
+    if (showInfo >= 0) renderCountry(showInfo);
     if (cat === 'data') fillData();
     cureBar.style.width = S.cure + '%';
     curePct.textContent = cureReadout();
@@ -1325,9 +1349,28 @@ if (typeof document !== 'undefined') (function(){
     }
   }
 
+  var responseLog = document.getElementById('responseLog');
+  var responseList = document.getElementById('responseList');
+  function renderResponseReports(){
+    responseLog.hidden = S.responseReports.length === 0;
+    if (responseList.childElementCount === S.responseReports.length) return;
+    responseList.replaceChildren(...S.responseReports.slice().reverse().map(function(report){
+      var item = document.createElement('li');
+      var title = document.createElement('strong');
+      title.textContent = '第 ' + report.day + ' 天 · ' + report.agency + ' · ' + report.title;
+      item.append(title);
+      if (report.detail) {
+        var detail = document.createElement('p');
+        detail.textContent = report.detail;
+        item.append(detail);
+      }
+      return item;
+    }));
+  }
+
   function fillData(){
     var st = stats(S);
-    document.getElementById('dPatho').textContent = (S.named ? S.p.name : '待定性') + ' · ' + S.rules.name;
+    document.getElementById('dPatho').textContent = (S.named ? S.name + ' · ' + S.p.name : '待定性') + ' · ' + S.rules.name;
     document.getElementById('dDay').textContent = Math.floor(S.day);
     var startRuleRow = document.getElementById('dStartRuleRow');
     if (startRuleRow) {
@@ -1348,6 +1391,12 @@ if (typeof document !== 'undefined') (function(){
     if (hospitalData) hospitalData.textContent = fmt2(storyHospitalized(S));
     document.getElementById('dDead').textContent = fmt2(S.dead);
     document.getElementById('dCtry').textContent = S.ctryCount + ' / ' + MAPDATA.countries.length;
+    document.getElementById('dResponse').textContent = S.ctryCount >= GLOBAL_EMERGENCY_COUNTRIES
+      ? '联合应急 · 解药研发提速 ' + Math.round(GLOBAL_EMERGENCY_CURE_BONUS * 100) + '%'
+      : S.cureOn ? '世卫协调 · 联合研发'
+      : S.ctryCount >= 2 ? '多国已发布病例通报'
+      : S.started ? '起始国已发布病例通报' : '尚未开始';
+    renderResponseReports();
     var motherData = document.getElementById('dMotherHealth');
     if (motherData) {
       var status = motherStatus(S);
@@ -1363,7 +1412,7 @@ if (typeof document !== 'undefined') (function(){
     var cureEta = document.getElementById('dCureEta');
     if (cureEta) {
       var daysLeft = S.cureOn && S.cureRate > 0 ? Math.ceil((100 - S.cure) / S.cureRate) : null;
-      cureEta.textContent = daysLeft === null ? '—' : (daysLeft <= 0 ? '已完成' : '约 ' + daysLeft + ' 天完成');
+      cureEta.textContent = S.over ? '本局已结束' : (daysLeft === null ? '—' : '约 ' + daysLeft + ' 天完成');
     }
     document.getElementById('dShare').textContent = cumulativeReadout();
     document.getElementById('dNote').textContent =
@@ -1515,13 +1564,13 @@ if (typeof document !== 'undefined') (function(){
   });
 
   var cinfo = document.getElementById('cinfo');
-  function showCountry(idx){
-    var c = S.cs[idx], m = MAPDATA.countries[idx];
+  function renderCountry(idx){
+    var c = S.cs[idx];
     var clName = {cold:'寒冷', hot:'炎热', arid:'干旱', temp:'温带'}[c.cl] || '温带';
-    var wName = ['贫困','发展中','富裕'][c.w];
     cinfo.innerHTML = '<h4>'+c.n+'</h4><div class="g">'
       + '<span><em>人口</em> <b>'+fmt2(c.pop)+'</b></span>'
       + '<span><em>感染</em> <b>'+fmt2(c.inf)+'</b></span>'
+      + (c.everInf ? '<span><em>病例通报</em> <b>已发布</b></span>' : '')
       + '<span><em>死亡</em> <b>'+fmt2(c.dead)+'</b></span>'
       + '<span><em>气候</em> <b>'+clName+'</b></span>'
       + '<span><em>医疗</em> <b>'+(c.hc*100).toFixed(0)+'</b></span>'
@@ -1529,6 +1578,10 @@ if (typeof document !== 'undefined') (function(){
       + (c.airC?'<span style="color:#ff9a7a"><em>机场</em> <b>已关闭</b></span>':'')
       + (c.seaC?'<span style="color:#ff9a7a"><em>港口</em> <b>已封锁</b></span>':'')
       + '</div>';
+  }
+
+  function showCountry(idx){
+    renderCountry(idx);
     cinfo.style.display = 'block';
     clearTimeout(showCountry.t);
     showCountry.t = setTimeout(function(){ cinfo.style.display='none'; showInfo=-1; }, 4000);
@@ -1646,7 +1699,8 @@ if (typeof document !== 'undefined') (function(){
         '<span class="rl">' + (S.reason||'') + '</span>存活天数 <b>' + Math.floor(S.day) + '</b><br>'
         + '累计感染 <b>' + cumulativeReadout() + '</b> · 当前感染 <b>' + fmt2(S.inf) + '</b><br>'
         + '死亡 <b>' + fmt2(S.dead) + '</b><br>'
-        + '感染国家 <b>' + S.ctryCount + '/' + MAPDATA.countries.length + '</b><br>'
+        + '报告国 <b>' + S.ctryCount + '/' + MAPDATA.countries.length + '</b>'
+        + ' · 解药 <b>' + (S.cure >= 100 ? '100%' : cureReadout()) + '</b><br>'
         + '母体生命 <b>' + Math.ceil(motherHealth(S)) + '%</b>';
       if (challenge) challenge.end(S.day, Math.floor(S.dna));
       updateHud();
