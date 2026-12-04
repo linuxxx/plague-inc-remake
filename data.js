@@ -393,7 +393,7 @@ S. Sudan|hot|0|0.38|1|0|11400000|南苏丹`;
       window.MAPDATA.ms = Date.now() - t0;
       var el = document.getElementById('boot');
       var s = document.createElement('script');
-      s.src = 'game.js?v=map-notices-20261204';
+      s.src = 'game.js?v=selection-first-20261204';
       s.onload = function(){ if (el) el.remove(); };
       s.onerror = function(){
         if (!el) return;
@@ -406,7 +406,7 @@ S. Sudan|hot|0|0.38|1|0|11400000|南苏丹`;
     if (window.MAPDATA && window.MAPDATA.countries.length) { ready(window.MAPDATA); return; }
     load(ATLAS, function(topo){ ready(build(topo)); }, function () {
       var el = document.getElementById('boot');
-      if (el) el.textContent = '世界地图加载失败，请检查网络后刷新页面';
+      if (el) { el.textContent = '地图加载失败，点击重试（已选内容保留）'; el.style.cursor = 'pointer'; el.onclick = function(){ el.onclick = null; el.textContent = '地图准备中…'; boot(); }; }
     });
   }
 

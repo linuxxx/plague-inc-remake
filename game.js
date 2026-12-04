@@ -2302,6 +2302,7 @@ if (typeof document !== 'undefined') (function(){
   var cardsEl = document.getElementById('pathoCards');
   var pickBtn = document.getElementById('btnPick');
   var pathogenName = document.getElementById('pathogenName');
+  var initialSetup = window.GameSetup ? window.GameSetup.release() : null;
   var chosen = null;
   var pathogenProgress = window.GamePathogenProgress;
   var order = ['bacteria','virus','fungus','parasite'];
@@ -2331,7 +2332,11 @@ if (typeof document !== 'undefined') (function(){
       pickBtn.disabled = false;
     });
   }
-  var diffSel = 'normal';
+  if (initialSetup && initialSetup.chosen) {
+    var initialCard = cardsEl.querySelector('[data-k="' + initialSetup.chosen + '"]');
+    if (initialCard && !initialCard.disabled) initialCard.click();
+  }
+  var diffSel = initialSetup ? initialSetup.difficulty : 'normal';
   var diffNote = document.getElementById('diffNote');
   var diffBtns = document.querySelectorAll('#diffRow button');
 

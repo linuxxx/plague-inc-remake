@@ -21,6 +21,8 @@
 
 修改 `data.js` 地区配置后运行 `node scripts/build-map.cjs`，更新预生成地图。地图来源为 `world-atlas@2`，许可见 `WORLD-ATLAS-LICENSE`。
 
+病原体选择界面独立于地图加载；修改 `game.js` 中病原体或难度配置后运行 `node scripts/build-setup.cjs` 更新首屏选项。
+
 ## 检查
 
 ```sh
