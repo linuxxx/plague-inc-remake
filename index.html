@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>瘟疫公司2（末日）</title>
-<link rel="stylesheet" href="style.css?v=level-unlocks-20261204">
+<link rel="stylesheet" href="style.css?v=icon-controls-20261204">
 <style>
 #boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
   background:#070707;color:#c1b6ad;font-size:1rem;letter-spacing:.04em;z-index:20}
@@ -12,7 +12,9 @@
 </head>
 <body>
 <div id="app">
-  <button class="sound-toggle" id="soundToggle" type="button" aria-pressed="true" hidden>声音 <span aria-hidden="true">开</span></button>
+  <button class="sound-toggle icon-button" id="soundToggle" type="button" aria-label="声音已开启，点击静音" title="声音已开启，点击静音" aria-pressed="true" hidden>
+    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5 6 9H3v6h3l5 4Z"/><g class="sound-on"><path d="M15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14"/></g><path class="sound-off" d="m16 9 6 6m0-6-6 6"/></svg>
+  </button>
   <div class="hdr">
     <div class="hbadge">☣</div>
     <div class="hl">
@@ -21,7 +23,7 @@
     </div>
     <div class="dnabox"><em>基因点数</em><b id="dna">3</b></div>
     <div class="spd">
-      <button id="sp0" data-s="0" aria-label="暂停游戏">❚❚</button>
+      <button id="sp0" class="icon-button" data-s="0" aria-label="暂停游戏" title="暂停游戏"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
       <button id="sp1" data-s="1" aria-label="一倍速" class="on">1×</button>
       <button id="sp2" data-s="2" aria-label="二倍速">2×</button>
       <button id="sp3" data-s="3" aria-label="三倍速">3×</button>
@@ -99,13 +101,13 @@
           <small class="start-profile" id="startCountryProfile"></small>
         </div>
         <div class="start-actions">
-          <button type="submit" value="cancel" autofocus>重选</button>
+          <button class="icon-button" type="submit" value="cancel" aria-label="重新选择国家" title="重新选择国家" autofocus><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5-5 5 5 5M4 10h10a5 5 0 0 1 0 10"/></svg></button>
           <button type="submit" value="start">确认开局</button>
         </div>
       </form>
     </dialog>
     <div class="news" id="newsTxt">尚无公开疫情通报</div>
-    <button class="guide-toggle" id="guideToggle" type="button" aria-controls="guideHelp" aria-expanded="false" hidden>玩法与挑战</button>
+    <button class="guide-toggle icon-button" id="guideToggle" type="button" aria-label="玩法帮助" title="玩法帮助" aria-controls="guideHelp" aria-expanded="false" hidden><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.3 1.7c-1 .8-1.8 1-1.8 2.3M12 16h.01"/></svg></button>
   </div>
 
   <div class="panel">
@@ -114,7 +116,7 @@
         <strong id="guideStepTitle"></strong>
         <span id="guideStepText"></span>
       </div>
-      <button id="guideSkip" type="button" aria-label="跳过新手提示">跳过</button>
+      <button class="icon-button" id="guideSkip" type="button" aria-label="关闭新手提示" title="关闭新手提示"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="tabs">
       <button data-cat="tra" class="on"><i>☣</i>传播</button>
@@ -184,7 +186,7 @@
     <section class="guide-help" id="guideHelp" aria-labelledby="guideHelpTitle" hidden>
       <div class="guide-help-header">
         <h2 id="guideHelpTitle">玩法与挑战</h2>
-        <button id="guideClose" type="button" aria-label="关闭玩法与挑战">关闭</button>
+        <button class="icon-button" id="guideClose" type="button" aria-label="关闭玩法帮助" title="关闭玩法帮助"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </div>
       <section class="run-challenge" aria-label="本局挑战">
         <h3 id="challengeTitle">本局挑战</h3>
@@ -270,9 +272,9 @@
 <script src="audio.js?v=cough-natural"></script>
 <script src="tutorial.js"></script>
 <script src="challenge.js"></script>
-<script src="map-effects.js?v=level-unlocks-20261204"></script>
-<script src="strategy.js?v=level-unlocks-20261204"></script>
-<script src="strategy-ui.js?v=level-unlocks-20261204"></script>
-<script src="data.js?v=level-unlocks-20261204"></script>
+<script src="map-effects.js?v=icon-controls-20261204"></script>
+<script src="strategy.js?v=icon-controls-20261204"></script>
+<script src="strategy-ui.js?v=icon-controls-20261204"></script>
+<script src="data.js?v=icon-controls-20261204"></script>
 </body>
 </html>

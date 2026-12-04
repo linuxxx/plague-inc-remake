@@ -931,7 +931,9 @@ if (typeof document !== 'undefined') (function(){
   function updateSoundToggle(){
     var enabled = !audio.isMuted();
     soundToggle.setAttribute('aria-pressed', String(enabled));
-    soundToggle.querySelector('span').textContent = enabled ? '开' : '关';
+    var label = enabled ? '声音已开启，点击静音' : '声音已关闭，点击开启';
+    soundToggle.setAttribute('aria-label', label);
+    soundToggle.title = label;
   }
 
   function startRuleFor(idx){
@@ -1703,7 +1705,7 @@ if (typeof document !== 'undefined') (function(){
         var available = canBuy(S, n);
         var cls = owned ? 'own' : (!unlocked ? 'lock tier-lock' : (available ? 'can' : 'unlocked'));
         var state = owned ? '已升级' : (!unlocked ? '待解锁' : (available ? '可升级' : '已解锁'));
-        var icon = owned ? '✓' : (!unlocked ? '🔒' : (available ? '↑' : '·'));
+        var icon = owned ? '✓' : (!unlocked ? '🔒' : (available ? '↑' : ''));
         var reason = '';
         var explanation = '';
         if (lock === 'tier') {
@@ -1736,8 +1738,8 @@ if (typeof document !== 'undefined') (function(){
         html += '<button type="button" class="node '+cls+'" data-id="'+n.id+'" data-unlocked="'+unlocked+'"'
              + ' aria-label="'+label+'" aria-disabled="'+!(available || replaySound)+'"'
              + ((explanation || effect) ? ' title="'+[explanation,effect].filter(Boolean).join('；')+'"' : '') + '>'
-             + '<span class="node-meta"><span class="node-state"><span class="node-status-icon" aria-hidden="true">'
-             + icon + '</span>' + (owned ? '' : state) + '</span>'
+             + '<span class="node-meta">'
+             + (icon ? '<span class="node-state" aria-hidden="true"><span class="node-status-icon">'+icon+'</span></span>' : '')
              + (replaySound ? '<span class="node-replay" aria-hidden="true">🔊</span>'
                 : owned ? '' : '<span class="cost">'+cost+'</span>') + '</span>'
              + '<span class="ic" aria-hidden="true">'+n.ic+'</span><span class="nm">'+n.n+'</span>'
