@@ -35,6 +35,7 @@
   }
   function health(ctx) { return number(ctx && ctx.motherHealth, 0); }
   function cure(ctx) { return Math.max(0, number(ctx && ctx.cure, 0)); }
+  function cureText(ctx) { return (Math.floor(Math.min(100, cure(ctx)) * 10) / 10).toFixed(1); }
   function legacyOutcomeDue(run, ctx) {
     return !!(ctx && ctx.over) || cure(ctx) >= 100 || health(ctx) <= 0
       || (!isSealing(run) && number(ctx && ctx.coverage, 0) >= WORLD_TARGET);
@@ -150,7 +151,7 @@
       var reason = checkpointReason(run, ctx);
       event.title = check === 1 ? '封存第一轮核验' : '封存第二轮核验';
       event.description = '连续观察已进行 ' + Math.floor(stableDays(run, ctx)) + ' 天。当前 ' + count + ' 个报告国，'
-        + (count - missingIsolation(ctx).length) + ' 个已完全隔离；研发进度 ' + cure(ctx).toFixed(1) + '%。核验确认后仍需完成连续 45 天观察。';
+        + (count - missingIsolation(ctx).length) + ' 个已完全隔离；研发进度 ' + cureText(ctx) + '%。核验确认后仍需完成连续 45 天观察。';
       event.options = [
         option(check === 1 ? 'continue_seal' : 'ratify_seal', check === 1 ? '确认并继续观察' : '确认第二轮核验',
           '记录第 ' + check + ' 轮核验，继续封存。出现新报告或隔离缺口时，两轮核验与观察计时都会重新开始。', reason),
@@ -194,7 +195,7 @@
     } else {
       event.title = '母体的去向';
       event.description = '当前有 ' + count + ' 个报告国，' + (count - missingIsolation(ctx).length) + ' 个已完全隔离，'
-        + '封存容量 ' + run.capacity + ' 国；研发进度 ' + cure(ctx).toFixed(1) + '%。本次决定会开启真正的终局目标。';
+        + '封存容量 ' + run.capacity + ' 国；研发进度 ' + cureText(ctx) + '%。本次决定会开启真正的终局目标。';
       event.options = [
         option('seal_mother', '封存母体', '停止主动进化与气泡拾取，开始连续 45 天观察，在第 15、30 天进行核验。'
           + '研发继续推进。新报告未超容量时会补封并重计 45 天、重新核验；超过容量则隔离失守。满足全部条件后，母体进入中性封存结局。', sealingReason(run, ctx)),
@@ -315,7 +316,7 @@
       '已连续观察 ' + Math.floor(stableDays(run, ctx)) + ' / 45 天',
       '报告国 ' + list.length + ' / 容量 ' + run.capacity + '；实际完全隔离 ' + covered + ' 国',
       '完成核验 ' + run.verified + ' / 2；观察重启 ' + run.sealResets + ' 次',
-      '母体生命 ' + Math.max(0, health(ctx)).toFixed(1) + '%；联合研发 ' + cure(ctx).toFixed(1) + '%'];
+      '母体生命 ' + Math.max(0, health(ctx)).toFixed(1) + '%；联合研发 ' + cureText(ctx) + '%'];
   }
   function outcome(run, ctx) {
     if (!run || !ctx || legacyOutcomeDue(run, ctx)) return null;
@@ -340,7 +341,7 @@
         evidence: ['对抗路线始于第 ' + Math.floor(run.confrontationStart) + ' 天',
           '行动截止第 ' + run.deadline + ' 天；当前第 ' + Math.floor(day) + ' 天',
           '当前全球覆盖 ' + (Math.max(0, number(ctx.coverage, 0)) * 100).toFixed(2) + '% / 99.95%',
-          '联合研发 ' + cure(ctx).toFixed(1) + '%；清除前母体生命 ' + Math.max(0, health(ctx)).toFixed(1) + '%'] };
+          '联合研发 ' + cureText(ctx) + '%；清除前母体生命 ' + Math.max(0, health(ctx)).toFixed(1) + '%'] };
     }
     return null;
   }
@@ -366,7 +367,7 @@
     if (!run) return { pending: null, statusLines: [], history: [], nextDay: null, objective: null };
     ctx = ctx || {};
     var lines = ['封存容量 ' + run.capacity + ' 国 · 首轮封控队 ' + run.teamCount + ' 支'];
-    if (run.researchPace !== null) lines.push('联合研发效率 ×' + run.researchPace.toFixed(2) + ' · 研发进度 ' + cure(ctx).toFixed(1) + '%');
+    if (run.researchPace !== null) lines.push('联合研发效率 ×' + run.researchPace.toFixed(2) + ' · 研发进度 ' + cureText(ctx) + '%');
     if (isSealing(run)) {
       lines.push('封存期间停止主动进化与气泡拾取');
       lines.push('新增报告或隔离缺口会重计 45 天，并重新进行两轮核验');
