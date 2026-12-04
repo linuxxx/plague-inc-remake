@@ -410,7 +410,7 @@ S. Sudan|hot|0|0.38|1|0|11400000|南苏丹`;
     });
   }
 
-  if (typeof module !== 'undefined' && module.exports) { module.exports = build; return; }
+  if (typeof window === 'undefined' && typeof module !== 'undefined' && module.exports) { module.exports = build; return; }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();

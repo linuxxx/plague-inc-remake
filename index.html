@@ -7,6 +7,7 @@
 <link rel="preload" href="map-data.js?v=clear-result-20261204" as="script">
 <link rel="preload" href="game.js?v=late-economy-20261204" as="script">
 <link rel="stylesheet" href="style.css?v=core-loop-20261204">
+<link rel="stylesheet" href="covid.css?v=20261204-1">
 <style>
 #boot{margin:6px 0;color:#b8bbc6;font-size:12px;text-align:center;cursor:default}
 </style>
@@ -266,6 +267,15 @@
         <div class="setup-heading">
           <h1>瘟疫公司2<wbr><span>（末日）</span></h1>
         </div>
+        <section class="cv-preset" aria-labelledby="covidPresetTitle">
+          <div class="cv-eyebrow">可直接游玩的历史背景预设 · 2019—2023</div>
+          <h2 id="covidPresetTitle">新冠纪事 <span>COVID-19</span></h2>
+          <p>症状前传播、口罩抢购、居家隔离、停课办公、疫苗与健康码，共同作用于同一局疫情。</p>
+          <label>玩家视角 <select id="covidRole"><option value="pathogen">病原体 · 社会自动防控</option><option value="response">防控 · 管理起始地区</option></select></label>
+          <div class="cv-preset-actions"><button id="covidStart" type="button">开始新冠场景</button><button id="covidResume" type="button" hidden>继续上次</button></div>
+          <small>以中国大陆防控历程为背景，扩展到世界地图。真实机制 + 明示的游戏参数，不等于真实疫情预测。</small>
+          <p id="covidBoot" role="status"></p>
+        </section>
         <label class="setup-name" for="pathogenName">
           <span>预设病原体名</span>
           <input id="pathogenName" type="text" maxlength="12" placeholder="留空由剧情命名" autocomplete="off" spellcheck="false">
@@ -307,6 +317,7 @@
 
 </div>
 
+<section id="covidRoot" hidden aria-label="新冠纪事游戏"></section>
 
 
 <script src="pathogen-progress.js?v=mobile-evolution-20261204"></script>
@@ -320,6 +331,8 @@
 <script src="strategy.js?v=core-loop-20261204"></script>
 <script src="strategy-ui.js?v=mobile-evolution-20261204"></script>
 <script src="map-data.js?v=clear-result-20261204"></script>
-<script src="data.js?v=late-economy-20261204"></script>
+<script src="covid-sim.js?v=20261204-1"></script>
+<script src="covid-ui.js?v=20261204-1"></script>
+<script src="data.js?v=covid-bootstrap-20261205"></script>
 </body>
 </html>
