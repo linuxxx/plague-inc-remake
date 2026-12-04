@@ -11,14 +11,14 @@ body{font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;color:#ee
      background:radial-gradient(90% 55% at 8% 0%,#231c27 0,transparent 82%),#101219;overflow:hidden}
 .hdr,.bars,.world,.news-row{flex:none;min-width:0}
 button{touch-action:manipulation}
-:is(.spd button,.sound-toggle,.system-upgrade,.start-actions button,.start-alert button,.tabs button,.guide-toggle,.guide-step button,.guide-help button){
+:is(.spd button,.sound-toggle,.system-upgrade,.start-actions button,.tabs button,.guide-toggle,.guide-step button,.guide-help button){
    transition:background-color .16s,border-color .16s,filter .16s,box-shadow .16s}
-:is(.spd button,.sound-toggle,.system-upgrade,.start-actions button,.start-alert button,.tabs button,.guide-toggle,.guide-step button,.guide-help button):enabled:active{filter:brightness(.89)}
+:is(.spd button,.sound-toggle,.system-upgrade,.start-actions button,.tabs button,.guide-toggle,.guide-step button,.guide-help button):enabled:active{filter:brightness(.89)}
 @media (hover:hover){
-  :is(.spd button,.sound-toggle,.system-upgrade,.start-actions button,.start-alert button,.tabs button,.guide-toggle,.guide-step button,.guide-help button):enabled:hover{filter:brightness(1.12)}
+  :is(.spd button,.sound-toggle,.system-upgrade,.start-actions button,.tabs button,.guide-toggle,.guide-step button,.guide-help button):enabled:hover{filter:brightness(1.12)}
 }
 @media (prefers-reduced-motion:reduce){
-  :is(.spd button,.sound-toggle,.system-upgrade,.start-actions button,.start-alert button,.tabs button,.guide-toggle,.guide-step button,.guide-help button){transition:none}
+  :is(.spd button,.sound-toggle,.system-upgrade,.start-actions button,.tabs button,.guide-toggle,.guide-step button,.guide-help button){transition:none}
 }
 
 /* ============ 顶栏 ============ */
@@ -139,9 +139,6 @@ button{touch-action:manipulation}
 .strategy-brief-detail>span{min-width:0;overflow-wrap:anywhere}
 .strategy-brief-detail>span:empty{display:none}
 #strategyBriefDeadline{color:#f3d6a4}
-.strategy-brief[data-kind="dormant"]{border-color:#597d72;background:#1d302c}
-.strategy-brief[data-kind="dormant"] .strategy-brief-label{color:#b8e5cc}
-.strategy-brief[data-kind="confrontation"]{border-color:#856761;background:#33282d}
 .strategy-brief:focus-visible{outline:2px solid #bce8fb;outline-offset:-2px}
 @media (hover:hover){.strategy-brief:hover{background:#283b48;border-color:#6e92a6}}
 .mother-health{flex:none;min-width:0;padding:1px 6px 2px;border-radius:var(--radius-sm);background:#2d243b;
@@ -250,16 +247,6 @@ button{touch-action:manipulation}
 /* ============ 进化面板 ============ */
 .panel{position:relative;flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;
    background:linear-gradient(180deg,#171a23,#11141c);border-top:1px solid #2b303c;border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding-bottom:4px}
-.start-alert:not([hidden]){display:flex}
-.start-alert{flex:none;align-items:center;gap:6px;margin:4px 7px 0;padding:4px 8px;border:1px solid #754c3d;border-radius:var(--radius);
-   background:#33231f;color:#f3dac6}
-.start-alert-copy{flex:1;min-width:0;font-size:var(--text-small);line-height:1.35;overflow-wrap:anywhere}
-.start-alert h2{display:inline;margin:0 .35em 0 0;color:#ffc291;font-size:var(--text-body)}
-.start-alert p{display:inline;margin:0}
-.start-alert button{flex:none;min-height:34px;padding:2px 7px;border:1px solid #d68a5c;border-radius:var(--radius-sm);
-   background:#4b2a1a;color:#ffe7d2;font:inherit;font-size:var(--text-small);font-weight:700;white-space:nowrap;cursor:pointer}
-.start-alert button:disabled{border-color:#6e5144;color:#cfb09b;background:#33221b;cursor:default}
-.start-alert button:focus-visible{outline:2px solid #ffe1ac;outline-offset:-3px}
 .tabs{display:flex;gap:5px;padding:6px 8px}
 .tabs button{position:relative;flex:1;min-height:42px;padding:3px 0;display:flex;align-items:center;justify-content:center;gap:3px;
       font-size:var(--text-body);font-family:inherit;font-weight:650;background:var(--surface-raised);border:1px solid var(--line);
@@ -390,8 +377,6 @@ button{touch-action:manipulation}
    font-size:var(--text-body);line-height:1.5;overflow-wrap:anywhere;text-align:center}
 .result-detail:focus-visible{outline:2px solid var(--gold,#ffd291);outline-offset:-3px}
 .overlay h1.win{color:#ffd2c5;text-shadow:0 0 22px #f27f7040}
-.overlay h1.dormant{color:#b8e4f5;text-shadow:0 0 22px #73bad42b}
-#endScreen:has(h1.dormant) .sub{background:#263e4b;color:#c1e6f3}
 
 /* ============ 病原体徽记 ============ */
 .hbadge{flex:none;width:26px;height:26px;margin-top:2px;border:1px solid #8b544d;border-radius:50%;
@@ -457,7 +442,7 @@ button{touch-action:manipulation}
 .observation-delta{color:#eadcff;font-weight:700}
 .dnote{margin-top:auto;padding:8px 8px 3px;font-size:var(--text-small);color:var(--muted);line-height:1.5}
 
-/* ============ 人类行动与母体应对 ============ */
+/* ============ 进化选择与人类应对 ============ */
 .strategy-data{flex:none;min-width:0;margin:6px 0;padding:8px;border:1px solid #496071;
    border-radius:var(--radius);background:#1b2731;color:#ccdde7;overflow-wrap:anywhere}
 .strategy-data h2{margin:0;color:#dbf2fb;font-size:var(--text-body);line-height:1.35}
@@ -481,8 +466,8 @@ button{touch-action:manipulation}
 .strategy-history p{margin:3px 0 0;font-size:var(--text-small);line-height:1.45;color:#bfcfdb}
 .strategy-history-actor{display:inline-block;margin-bottom:4px;padding:2px 6px;border-radius:6px;
    background:#354554;color:#cde4f4;font-size:var(--text-detail);font-weight:700;line-height:1.3}
-.strategy-history li[data-actor="mother"]{border-color:#6b586e;background:#302735}
-.strategy-history li[data-actor="mother"] .strategy-history-actor{background:#59445c;color:#f0d6ed}
+.strategy-history li[data-actor="player"]{border-color:#6b586e;background:#302735}
+.strategy-history li[data-actor="player"] .strategy-history-actor{background:#59445c;color:#f0d6ed}
 .strategy-dialog{width:min(560px,calc(100vw - 24px));max-width:none;max-height:calc(100vh - 24px);
    max-height:calc(100dvh - 24px);margin:auto;padding:16px;border:1px solid #7598aa;border-radius:20px;
    background:linear-gradient(145deg,#243440,#19212d 65%);color:#e9f2f7;box-shadow:0 18px 70px #0009;overflow:hidden}
@@ -494,12 +479,17 @@ button{touch-action:manipulation}
 .strategy-description{flex:none;margin:0;max-height:min(24vh,150px);overflow-y:auto;overscroll-behavior:contain;
    font-size:var(--text-body);line-height:1.5;color:#c8dae5;overflow-wrap:anywhere}
 .strategy-response-title{flex:none;margin:0;font-size:var(--text-small);line-height:1.35;color:#efd3ec}
-.strategy-options{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:8px;padding:2px;
+.strategy-options{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-auto-rows:max-content;align-content:start;gap:8px;padding:2px;
    scrollbar-color:#6f8c9b #192530;scrollbar-width:thin}
 .strategy-option{display:block;width:100%;min-width:0;min-height:58px;padding:11px 12px;border:1px solid #658597;
    border-radius:var(--radius);background:#2c424f;color:#eef8fc;font:inherit;text-align:left;cursor:pointer;
    box-shadow:inset 0 1px #c6ecff12;transition:background-color .16s,border-color .16s}
 .strategy-option-heading{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.strategy-option-cost{flex:none;padding:3px 7px;border:1px solid #746449;border-radius:8px;background:#3d3323;color:#ffe2a9;
+   font-size:var(--text-detail);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.strategy-option-cost[hidden]{display:none}
+.strategy-continue-options{flex:none;min-width:0}
+.strategy-continue-options .strategy-option{min-height:48px;background:#1e2a34;border-color:#596e7b}
 .strategy-option-label{flex:1;min-width:0;font-size:var(--text-body);line-height:1.35;overflow-wrap:anywhere}
 .strategy-option-detail{display:block;margin-top:5px;color:#d0e0e9;font-size:var(--text-small);line-height:1.45;overflow-wrap:anywhere}
 .strategy-option-reason{display:block;margin-top:5px;color:#efc1ae;font-size:var(--text-small);line-height:1.35}
@@ -524,6 +514,9 @@ button{touch-action:manipulation}
    .strategy-dialog h2{font-size:1.0625rem}
    .strategy-kicker{margin-bottom:2px}
    .strategy-option{padding:8px 10px}
+   .strategy-description{max-height:16vh}
+   .strategy-choice-note{display:none}
+   .strategy-continue-options .strategy-option{min-height:44px}
 }
 @media (prefers-reduced-motion:reduce){.strategy-option{transition:none}}
 
@@ -615,7 +608,6 @@ button{touch-action:manipulation}
 
 @media (max-width:420px) and (max-height:660px), (min-width:540px) and (max-height:400px) and (orientation:landscape){
   .guide-step{padding-block:4px}
-  .start-alert:not([hidden]) ~ .guide-step{display:none}
   .guide-copy strong{display:inline;margin:0 .4em 0 0}
   .tabs{padding-block:3px}
   .grid{gap:6px}
