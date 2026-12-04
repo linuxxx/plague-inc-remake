@@ -52,6 +52,8 @@ button{touch-action:manipulation}
 .sound-toggle:not([hidden]) + .hdr{padding-right:59px}
 .sound-toggle[aria-pressed="true"]{border-color:#695336;background:#2b231d;color:var(--gold)}
 .sound-toggle[aria-pressed="true"] .sound-off,.sound-toggle[aria-pressed="false"] .sound-on{display:none}
+.sound-toggle .sound-retry,.sound-toggle.sound-recovering .sound-normal{display:none}
+.sound-toggle.sound-recovering .sound-retry{display:block}
 .sound-toggle:focus-visible{outline:2px solid #ffd48a;outline-offset:1px}
 @media (max-width:420px){
   .hdr .hbadge{display:none}

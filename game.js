@@ -946,13 +946,26 @@ if (typeof document !== 'undefined') (function(){
     updateSoundToggle();
     soundToggle.hidden = false;
 
-    document.getElementById('app').addEventListener('click', function(event){
-      if (event.isTrusted && !audio.isMuted() && !soundToggle.contains(event.target)) audio.unlock();
-    }, true);
+    var lastAudioTouchAt = -Infinity;
+    function unlockSoundFromInteraction(event){
+      if (!event.isTrusted || event.repeat || audio.isMuted() || soundToggle.contains(event.target)) return;
+      if (event.type === 'touchend') lastAudioTouchAt = performance.now();
+      if (event.type === 'click' && performance.now() - lastAudioTouchAt < 500) return;
+      audio.unlock().then(updateSoundToggle);
+      updateSoundToggle();
+    }
+    ['touchend','keydown','click'].forEach(function(type){
+      document.getElementById('app').addEventListener(type, unlockSoundFromInteraction, {capture:true,passive:true});
+    });
     soundToggle.addEventListener('click', function(){
+      if (!audio.isMuted() && audio.needsRecovery && audio.needsRecovery()) {
+        audio.unlock().then(updateSoundToggle);
+        updateSoundToggle();
+        return;
+      }
       var muted = !audio.isMuted();
       audio.setMuted(muted);
-      if (!muted) audio.unlock();
+      if (!muted) audio.unlock().then(updateSoundToggle);
       try { localStorage.setItem(soundPreference, String(muted)); } catch (e) {}
       updateSoundToggle();
     });
@@ -960,8 +973,10 @@ if (typeof document !== 'undefined') (function(){
 
   function updateSoundToggle(){
     var enabled = !audio.isMuted();
+    var recovering = enabled && audio.needsRecovery && audio.needsRecovery();
     soundToggle.setAttribute('aria-pressed', String(enabled));
-    var label = enabled ? '声音已开启，点击静音' : '声音已关闭，点击开启';
+    soundToggle.classList.toggle('sound-recovering', Boolean(recovering));
+    var label = recovering ? '声音尚未恢复，点击重试' : enabled ? '声音已开启，点击静音' : '声音已关闭，点击开启';
     soundToggle.setAttribute('aria-label', label);
     soundToggle.title = label;
   }
@@ -1409,7 +1424,7 @@ if (typeof document !== 'undefined') (function(){
       el.appendChild(diamond);
       el.appendChild(pointsLabel);
       el.setAttribute('aria-label', '收集 ' + b.v + ' 点基因点数');
-      el.title = '收集 DNA +' + b.v + ' · 用于进化';
+      el.title = 'DNA +' + b.v;
     } else {
       var eventLabel = document.createElement('span');
       eventLabel.className = 'bubble-event';
@@ -1442,7 +1457,7 @@ if (typeof document !== 'undefined') (function(){
         clearTimeout(showCountry.t);
         cinfo.style.display = 'none'; showInfo = -1; feedback.hidden = false;
         var change = Math.max(0, Math.round(S.cs[b.ci].inf) - before);
-        feedback.textContent = t === 'dna' ? 'DNA +' + b.v + ' · 可用于进化'
+        feedback.textContent = t === 'dna' ? '+' + b.v
           : !applied ? '传播事件已被当地应对拦截'
           : S.cs[b.ci].n + (change ? ' · 当地感染 +' + fmt2(change) : ' · 事件效果较弱，病例读数暂未变化');
         clearTimeout(spawnBubble.feedbackTimer);
@@ -1784,7 +1799,11 @@ if (typeof document !== 'undefined') (function(){
   syncMobilePanel();
   for (var i = 0; i < tabs.length; i++){
     tabs[i].setAttribute('aria-pressed', String(tabs[i].dataset.cat === cat));
-    tabs[i].addEventListener('click', function(){
+    tabs[i].addEventListener('click', function(event){
+      if (event.isTrusted && mobilePanelQuery.matches && mobilePanelOpen && cat === this.dataset.cat) {
+        setMobilePanel(false);
+        return;
+      }
       if (cat !== this.dataset.cat) grid.scrollTop = 0;
       cat = this.dataset.cat;
       for (var k = 0; k < tabs.length; k++) {
@@ -2347,6 +2366,7 @@ if (typeof document !== 'undefined') (function(){
   setInterval(function(){ if (S.over) checkEnd(); }, 300);
 
   var hudTimer = setInterval(function(){
+    if (audio && soundToggle) updateSoundToggle();
     updateHud();
     if (!S.over && !gameClockPaused()) tickFlash();
     if (!S.over) renderNodes();

@@ -11,7 +11,8 @@ const flush = async () => { for (let i = 0; i < 10; i++) await Promise.resolve()
 
 function harness({ failFetch = false, failDecode = false, suspended = false } = {}) {
   const contexts = [], requests = [], windowEvents = {}, documentEvents = {};
-  let resumeResolve;
+  const resumes = [], timers = new Map(), intervals = new Map();
+  let now = 1000;
   class Param {
     value = 0;
     events = [];
@@ -31,7 +32,7 @@ function harness({ failFetch = false, failDecode = false, suspended = false } = 
     stop(time) { this.stops.push(time); }
   }
   class Context {
-    state = suspended ? 'suspended' : 'running'; currentTime = 1; sampleRate = 44100; destination = {}; sources = []; decoded = [];
+    state = suspended ? 'suspended' : 'running'; currentTime = 1; sampleRate = 44100; destination = {}; sources = []; decoded = []; suspendCalls = 0;
     constructor() { contexts.push(this); }
     createGain() { return new Node(); }
     createDynamicsCompressor() { return Object.assign(new Node(), { threshold: {}, ratio: {}, attack: {}, release: {} }); }
@@ -47,20 +48,36 @@ function harness({ failFetch = false, failDecode = false, suspended = false } = 
       return Promise.resolve({ kind: key, duration: lengths[key] });
     }
     resume() {
-      return new Promise(resolve => { resumeResolve = () => { this.state = 'running'; this.onstatechange?.(); resolve(); }; });
+      return new Promise((resolve, reject) => { resumes.push({ resolve: () => { this.state = 'running'; this.onstatechange?.(); resolve(); }, reject }); });
     }
+    suspend() { this.suspendCalls++; this.state = 'suspended'; this.onstatechange?.(); return Promise.resolve(); }
     close() { this.state = 'closed'; return Promise.resolve(); }
   }
   let nextTimer = 0;
-  const window = { AudioContext: Context, addEventListener: (name, fn) => { windowEvents[name] = fn; }, setTimeout: () => ++nextTimer, clearTimeout() {}, setInterval: () => ++nextTimer, clearInterval() {} };
+  const window = { AudioContext: Context, addEventListener: (name, fn) => { windowEvents[name] = fn; },
+    setTimeout: (fn, ms) => { timers.set(++nextTimer, { fn, at: now + ms }); return nextTimer; }, clearTimeout: id => timers.delete(id),
+    setInterval: fn => { intervals.set(++nextTimer, fn); return nextTimer; }, clearInterval: id => intervals.delete(id) };
   const document = { currentScript: { src: 'https://game.test/audio.js' }, hidden: false, addEventListener: (name, fn) => { documentEvents[name] = fn; } };
-  vm.runInNewContext(script, { window, document, URL, performance: { now: () => 1000 }, fetch: async url => {
+  vm.runInNewContext(script, { window, document, URL, performance: { now: () => now }, fetch: async url => {
     requests.push(url.href);
     if (failFetch) throw new Error('offline');
     const name = url.pathname.split('/').at(-1).split('-')[0];
     return { ok: true, arrayBuffer: async () => new TextEncoder().encode(name).buffer };
   } });
-  return { api: window.GameAudio, contexts, requests, document, documentEvents, windowEvents, resume: () => resumeResolve(), flush };
+  return { api: window.GameAudio, contexts, requests, document, documentEvents, windowEvents, timers, intervals, resumes,
+    resume: (index = resumes.length - 1) => resumes[index].resolve(), flush,
+    async advance(ms) {
+      const end = now + ms;
+      while (true) {
+        const next = [...timers].filter(([, item]) => item.at <= end).sort((a, b) => a[1].at - b[1].at)[0];
+        if (!next) break;
+        timers.delete(next[0]); now = next[1].at; next[1].fn(); await flush();
+      }
+      now = end; await flush();
+    },
+    hide() { document.hidden = true; documentEvents.visibilitychange(); },
+    show() { document.hidden = false; documentEvents.visibilitychange(); }
+  };
 }
 
 test('all 24 symptom entries schedule finite short cues; cough and sneeze use distinct local recordings', async () => {
@@ -162,4 +179,117 @@ test('a replacement AudioContext decodes all retained sample bytes and plays aga
   h.api.playSymptom('sne', true);
   assert.equal(fresh.sources[0].buffer.kind, 'sneeze');
   assert.equal(h.requests.length, 4);
+});
+
+test('returning from background watches a never-settling resume independently and rebuilds only once', async () => {
+  const h = harness(); await h.api.unlock(); await flush();
+  h.hide(); h.contexts[0].state = 'interrupted'; h.show(); await flush();
+  assert.equal(h.resumes.length, 1);
+  await h.advance(350);
+  assert.equal(h.contexts.length, 2, 'watchdog runs even if resume never resolves');
+  await h.advance(2000);
+  assert.equal(h.contexts.length, 2, 'a blocked recovery never loops through new contexts');
+  h.windowEvents.focus(); await h.advance(2000);
+  assert.equal(h.contexts.length, 2, 'focus after the deadline cannot start another automatic replacement');
+});
+
+test('a running context is refreshed after a real background visit, not on duplicate focus events', async () => {
+  const h = harness(); await h.api.unlock(); await flush();
+  const ctx = h.contexts[0];
+  h.hide(); h.show(); await flush();
+  assert.equal(ctx.suspendCalls, 1, 'reset the WebKit output path even when state says running');
+  h.windowEvents.focus(); await flush();
+  assert.equal(ctx.suspendCalls, 1);
+  h.resume(); await flush(); ctx.currentTime += 0.3;
+  await h.advance(350);
+  assert.equal(h.contexts.length, 1);
+  assert.equal(h.api.needsRecovery(), false);
+});
+
+test('the first real interaction can rebuild an interrupted return before the watchdog expires', async () => {
+  const h = harness(); await h.api.unlock(); await flush();
+  h.hide(); h.contexts[0].state = 'interrupted'; h.show(); await flush();
+  await h.api.unlock(); await flush();
+  assert.equal(h.contexts.length, 2, 'rebuild happens synchronously within the first gesture');
+  h.api.playSymptom('sne', true);
+  assert.equal(h.contexts[1].sources.at(-1).buffer.kind, 'sneeze');
+});
+
+test('a frozen running clock is replaced, while a healthy replacement clears recovery status', async () => {
+  const h = harness();
+  assert.equal(h.api.needsRecovery(), false, 'first launch is not a failed return');
+  await h.api.unlock(); await flush();
+  h.hide(); h.show(); await flush(); h.resume(); await flush();
+  assert.equal(h.api.needsRecovery(), true);
+  await h.advance(310);
+  assert.equal(h.contexts.length, 2);
+  h.contexts[1].currentTime += 0.3;
+  await h.advance(310);
+  assert.equal(h.api.needsRecovery(), false);
+});
+
+test('rapid hide/show invalidates stale resume callbacks and does not replay old effects', async () => {
+  const h = harness(); await h.api.unlock(); await flush();
+  h.hide(); h.contexts[0].state = 'interrupted'; h.show(); await flush();
+  h.api.playSymptom('cou', true);
+  h.hide(); h.show(); await flush();
+  h.resume(0); await flush();
+  assert.equal(h.contexts[0].sources.length, 0, 'old manual cue was cancelled when hidden');
+  await h.api.unlock(); await flush();
+  const fresh = h.contexts[1];
+  h.resume(1); await flush();
+  assert.equal(fresh.sources.length, 0, 'old-context resolution cannot play into a new context');
+  fresh.currentTime += 0.3;
+  await h.advance(350);
+  assert.equal(h.contexts.length, 2);
+  assert.equal(h.api.needsRecovery(), false);
+});
+
+test('muting cancels background watchdogs and leaves music preference intact for a later gesture', async () => {
+  const h = harness(); await h.api.unlock(); await flush();
+  h.api.setMusic(true);
+  assert.equal(h.intervals.size, 1);
+  h.hide(); h.contexts[0].state = 'interrupted'; h.show(); await flush();
+  h.api.playSymptom('sne', true);
+  h.api.setMuted(true);
+  await h.advance(1000);
+  assert.equal(h.contexts.length, 1);
+  assert.equal(h.api.isMuted(), true);
+  assert.equal(h.api.needsRecovery(), false);
+  assert.equal(h.intervals.size, 0);
+  h.resume(); await flush();
+  assert.equal(h.intervals.size, 0, 'late browser resume must not restart muted music');
+  h.api.setMuted(false); await h.api.unlock(); await flush();
+  assert.equal(h.intervals.size, 1, 'music preference survives recovery without duplicate schedulers');
+  assert.equal(h.api.isMuted(), false);
+});
+
+test('policy-blocked automatic replacement waits for a gesture and unlocks within that gesture', async () => {
+  const h = harness({ suspended: true });
+  const initial = h.api.unlock(); h.resume(); await initial; await flush();
+  h.hide(); h.contexts[0].state = 'interrupted'; h.show(); await flush();
+  await h.advance(350);
+  assert.equal(h.contexts.length, 2);
+  await h.advance(1000);
+  assert.equal(h.contexts.length, 2);
+  assert.equal(h.api.needsRecovery(), true);
+  const gesture = h.api.unlock();
+  assert.equal(h.contexts.length, 3, 'replacement is created before returning from the gesture');
+  h.api.playSymptom('sne', true);
+  h.resume(); await gesture; await flush();
+  assert.ok(h.contexts[2].sources.length > 0, 'the same tap receives sound feedback');
+  h.contexts[2].currentTime += 0.3;
+  await h.advance(350);
+  assert.equal(h.api.needsRecovery(), false);
+});
+
+test('unmuting after a muted background visit refreshes the output in that same gesture', async () => {
+  const h = harness(); await h.api.unlock(); await flush();
+  h.api.setMusic(true); h.api.setMuted(true);
+  h.hide(); h.show(); await h.advance(1000);
+  assert.equal(h.contexts.length, 1, 'muted foreground does not start recovery audio');
+  h.api.setMuted(false); await h.api.unlock(); await flush();
+  assert.equal(h.contexts.length, 2, 'the unmute gesture replaces the stale background output');
+  assert.equal(h.intervals.size, 1);
+  assert.equal(h.api.isMuted(), false);
 });

@@ -148,6 +148,8 @@
   let resumePending = null, pendingCue = null;
   let resumeStartedAt = 0, contextWasRunning = false;
   let musicTimer = null, clockCheck = null, step = 0, nextStepAt = 0;
+  let recoveryEpoch = 0, recovering = false, needsOutputRefresh = false, rebuildOnGesture = false;
+  let autoRebuiltThisReturn = false;
   let lastSymptomAt = -Infinity;
   let symptomEndsAt = -Infinity, lastSymptomNotes = null;
 
@@ -371,8 +373,7 @@
 
   function discardContext() {
     const previous = context;
-    if (clockCheck !== null) window.clearTimeout(clockCheck);
-    clockCheck = null;
+    cancelRecovery();
     disconnectMusic();
     stopSymptoms();
     master.disconnect();
@@ -380,6 +381,7 @@
     samples = {};
     resumePending = pendingCue = null;
     contextWasRunning = false;
+    needsOutputRefresh = rebuildOnGesture = false;
     lastSymptomAt = symptomEndsAt = -Infinity;
     lastSymptomNotes = null;
     if (previous.state !== 'closed') previous.close().catch(function () {});
@@ -389,39 +391,100 @@
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext || !audible()) return Promise.resolve(false);
     try {
+      let replaced = false;
       if (context) {
         const stalled = fromGesture && contextWasRunning && resumePending && context.state !== 'running'
           && performance.now() - resumeStartedAt >= RECOVERY_DELAY_MS;
-        if (context.state === 'closed' || stalled) discardContext();
+        // A real touch can replace a broken return immediately; do not lose its activation
+        // by waiting for the old resume/suspend promise or the watchdog first.
+        if (context.state === 'closed' || stalled || (fromGesture && (rebuildOnGesture || needsOutputRefresh))) {
+          discardContext();
+          replaced = true;
+        }
       }
-      if (!context) createContext(AudioContext);
+      if (!context) {
+        replaced = replaced || rebuildOnGesture;
+        createContext(AudioContext);
+        needsOutputRefresh = rebuildOnGesture = false;
+      }
       if (context.state === 'running') {
         syncAudio();
+        if (replaced) watchRecovery(false);
         return Promise.resolve(true);
       }
       if (!fromGesture && resumePending) return resumePending;
       // A fresh user gesture can unlock a context whose earlier resume is still pending.
-      if (!resumePending) resumeStartedAt = performance.now();
-      const target = context;
-      const attempt = target.resume().then(function () {
-        if (target !== context) return false;
-        if (resumePending === attempt) {
-          resumePending = null;
-          syncAudio();
-        }
-        return target.state === 'running';
-      }, function () {
-        if (resumePending === attempt) {
-          resumePending = null;
-          pendingCue = null;
-        }
-        return false;
-      });
-      resumePending = attempt;
+      if (!recovering) watchRecovery(false);
+      const attempt = resumeContext(false);
       return attempt;
     } catch (error) {
       return Promise.resolve(false);
     }
+  }
+
+  function cancelRecovery() {
+    recoveryEpoch++;
+    if (clockCheck !== null) window.clearTimeout(clockCheck);
+    clockCheck = null;
+    recovering = false;
+  }
+
+  function resumeContext(resetOutput) {
+    const target = context;
+    const epoch = recoveryEpoch;
+    const current = function () { return context === target && recoveryEpoch === epoch && audible(); };
+    if (!resumePending) resumeStartedAt = performance.now();
+    // WebKit can return as "running" with a disconnected output. A single suspend/resume
+    // cycle after a genuine background visit also covers its "interrupted" state.
+    const resumed = resetOutput && typeof target.suspend === 'function'
+      ? target.suspend().then(function () { return current() ? target.resume() : false; })
+      : target.resume();
+    const attempt = Promise.resolve(resumed).then(function () {
+      if (!current()) return false;
+      if (resumePending === attempt) {
+        resumePending = null;
+        syncAudio();
+      }
+      return target.state === 'running';
+    }, function () {
+      if (current() && resumePending === attempt) {
+        resumePending = null;
+        pendingCue = null;
+      }
+      return false;
+    });
+    resumePending = attempt;
+    return attempt;
+  }
+
+  function watchRecovery(allowRebuild) {
+    if (!context || !audible() || clockCheck !== null) return;
+    recovering = true;
+    const target = context;
+    const epoch = recoveryEpoch;
+    const time = target.currentTime;
+    // Start before invoking resume: on iOS its promise can remain pending forever.
+    clockCheck = window.setTimeout(function () {
+      if (context !== target || recoveryEpoch !== epoch || !audible()) return;
+      clockCheck = null;
+      recovering = false;
+      if (target.state === 'running' && target.currentTime > time) {
+        needsOutputRefresh = rebuildOnGesture = false;
+        resumePending = null;
+        syncAudio();
+        return;
+      }
+      rebuildOnGesture = true;
+      if (allowRebuild && !autoRebuiltThisReturn) {
+        autoRebuiltThisReturn = true;
+        discardContext();
+        unlock(false);
+        // Only one automatic replacement per return; policy-blocked audio waits for
+        // a real interaction instead of repeatedly creating more AudioContexts.
+        rebuildOnGesture = true;
+        watchRecovery(false);
+      }
+    }, RECOVERY_DELAY_MS);
   }
 
   function stopSymptoms() {
@@ -476,8 +539,9 @@
   }
 
   function leavePage() {
-    if (clockCheck !== null) window.clearTimeout(clockCheck);
-    clockCheck = null;
+    cancelRecovery();
+    autoRebuiltThisReturn = false;
+    needsOutputRefresh = needsOutputRefresh || contextWasRunning;
     resumePending = pendingCue = null;
     if (context) stopSymptoms();
     syncAudio();
@@ -485,19 +549,19 @@
 
   function returnToPage() {
     if (!context || !audible()) return;
-    unlock(false).then(function (running) {
-      if (!running || !context || !audible() || clockCheck !== null) return;
-      const target = context;
-      const time = target.currentTime;
-      clockCheck = window.setTimeout(function () {
-        clockCheck = null;
-        // Some mobile interruptions leave the audio clock frozen while state still says running.
-        if (context === target && audible() && target.state === 'running' && target.currentTime === time) {
-          discardContext();
-          unlock(false);
-        }
-      }, RECOVERY_DELAY_MS);
-    });
+    if (recovering) return;
+    if (!needsOutputRefresh && !rebuildOnGesture && context.state === 'running') {
+      syncAudio();
+      return;
+    }
+    rebuildOnGesture = true;
+    watchRecovery(contextWasRunning);
+    if (needsOutputRefresh && context.state !== 'closed') {
+      needsOutputRefresh = false;
+      try { resumeContext(true); } catch (error) { /* watchdog / next gesture retries */ }
+    } else {
+      unlock(false);
+    }
   }
 
   document.addEventListener('visibilitychange', function () {
@@ -521,12 +585,17 @@
     setMuted: function (value) {
       muted = Boolean(value);
       if (muted) {
+        cancelRecovery();
+        resumePending = null;
         pendingCue = null;
         if (context) stopSymptoms();
       }
       syncAudio();
     },
     isMuted: function () { return muted; },
+    needsRecovery: function () {
+      return !muted && (rebuildOnGesture || Boolean(context) && (needsOutputRefresh || context.state !== 'running'));
+    },
     setMusic: function (value) {
       musicEnabled = Boolean(value);
       syncAudio();
