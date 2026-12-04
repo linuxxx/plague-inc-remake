@@ -1797,8 +1797,8 @@ if (typeof document !== 'undefined') (function(){
     document.getElementById('dPatho').textContent = (S.named ? S.name + ' · ' + S.p.name : '待定性') + ' · ' + S.rules.name;
     document.getElementById('dDay').textContent = Math.floor(S.day);
     document.getElementById('dStoryStage').textContent = !S.started ? '等待开局'
-      : !S.firstHumanCase ? '动物异常调查 · 暂无人类病例'
-      : !S.reportedCount ? '零星病例 · 尚无公开通报' : '疫情已公开通报';
+      : !S.firstHumanCase ? '动物调查'
+      : !S.reportedCount ? '尚未通报' : '疫情公开';
     var startRuleRow = document.getElementById('dStartRuleRow');
     if (startRuleRow) {
       var rule = S.startRule;

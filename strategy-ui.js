@@ -47,7 +47,7 @@
 
     function render(view) {
       brief.hidden = !view;
-      data.hidden = !view;
+      data.hidden = !view || (!(view.statusLines || []).length && !(view.history || []).length);
       if (!view) {
         worldKey = '';
         return;
@@ -107,8 +107,10 @@
       if (help && !help.hidden) document.getElementById('guideClose').click();
       var dataTab = document.querySelector('.tabs button[data-cat="data"]');
       if (dataTab) dataTab.click();
-      data.scrollIntoView({block:'start'});
-      data.focus({preventScroll:true});
+      if (!data.hidden) {
+        data.scrollIntoView({block:'start'});
+        data.focus({preventScroll:true});
+      }
     });
 
     return {render:render, showEnding:showEnding};
