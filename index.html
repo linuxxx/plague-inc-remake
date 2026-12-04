@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>瘟疫公司2（末日）</title>
-<link rel="stylesheet" href="style.css?v=safari-return-20261204">
+<link rel="stylesheet" href="style.css?v=map-notices-20261204">
 <style>
 #boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
   background:#070707;color:#c1b6ad;font-size:1rem;letter-spacing:.04em;z-index:20}
@@ -63,6 +63,7 @@
           <span class="system-level"><span class="system-full-name">瘟疫</span>母体 <b id="systemLevel">1</b> 级</span>
           <span class="system-details"><span id="systemProgressText">0/12</span><span id="systemEvolutionProgress" class="system-evolution-progress">0/1项</span><span class="system-action">升级<span class="system-action-suffix">母体</span></span></span>
         </span>
+        <span class="system-tap-hint" id="motherUpgradeHint" role="status" hidden><span aria-hidden="true">↑</span> 点击升级母体</span>
       </button>
     </div>
   </div>
@@ -88,7 +89,7 @@
       </div>
       <p class="opening-pressure" id="openingPressure" aria-describedby="openingPressureHint" hidden>
         <strong><span id="openingPressureTitle">观察期</span><span class="opening-pressure-count"><span class="opening-pressure-full"> · 剩</span> <b id="openingPressureDays"></b> 天</span></strong>
-        <span id="openingPressureHint">可收集 DNA，观察期后开始病例变化</span>
+        <span id="openingPressureHint">观察期后开始病例变化</span>
       </p>
     </div>
     <div class="response-pressure" id="responsePressure" hidden>
@@ -109,6 +110,7 @@
       <span class="legend"><i class="l0"></i>未感染<i class="l1"></i>感染<i class="l2"></i>死亡</span>
     </div>
     <div class="frame"></div>
+    <div class="country-pick-hint" id="countryPickHint" role="status" hidden><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>点选地图上的国家，再确认开局</span></div>
     <div class="flash" id="flash" style="display:none" role="status" aria-live="polite" aria-atomic="true" title="点击收起广播，完整通报可在数据页查看">
       <div class="fbar"><span>● 广播 · 点击收起</span><em id="fTag"></em></div>
       <div class="fbody"><b id="fTitle"></b><p id="fBody"></p></div>
@@ -132,7 +134,6 @@
         </div>
       </form>
     </dialog>
-    <div class="news" id="newsTxt">尚无公开疫情通报</div>
     <button class="guide-toggle icon-button" id="guideToggle" type="button" aria-label="玩法帮助" title="玩法帮助" aria-controls="guideHelp" aria-expanded="false" hidden><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.3 1.7c-1 .8-1.8 1-1.8 2.3M12 16h.01"/></svg></button>
   </div>
 
@@ -185,7 +186,6 @@
         <summary>传播途径</summary>
         <div class="drow"><span>本地新增</span><b id="dLocalGrowth">0 / 天</b></div>
         <div class="drow"><span>康复速率</span><b id="dRecoveryRate">0 / 天</b></div>
-        <div class="drow"><span>感染净增</span><b id="dNetGrowth">0 / 天</b></div>
         <div class="drow"><span>其中再次感染</span><b id="dReinfectionRate">0 / 天</b></div>
         <p>本地速率，不含输入和红泡。</p>
         <ul id="pathwayBreakdown"></ul>
@@ -205,6 +205,10 @@
       <details class="response-log" id="responseLog" hidden>
         <summary>本局通报</summary>
         <ul id="responseList"></ul>
+      </details>
+      <details class="response-log" id="newsLog" hidden>
+        <summary>新闻记录</summary>
+        <ul id="newsList"></ul>
       </details>
       <div class="drow drow-map-reward"><span>地图里程碑</span><b id="dMapReward">—</b></div>
       <div class="drow"><span>解药进度</span><b id="dCure">未启动</b></div>
@@ -231,11 +235,11 @@
           <p><span class="bubble-help-icon is-gold" aria-hidden="true">◆</span><span><strong>金色气泡 · 收集 DNA</strong>点一下获得圈内标出的 1 或 2 点，用来购买进化。</span></p>
           <p><span class="bubble-help-icon is-red" aria-hidden="true">☣</span><span><strong>红色气泡 · 传播事件</strong>点一下增加当地少量感染，不增加 DNA。国家应对会削弱或拦截这个事件。</span></p>
         </dd>
-        <dt>地图动画</dt><dd>飞机沿开放通道飞行，实际跨境事件会留下轨迹。蓝色虚线边界标出隔离圈，点国家可查看隔离状态及空中、海上和陆地通道的关闭情况。</dd>
+        <dt>地图动画</dt><dd>国家详情需双击打开，手机快速点两下。飞机沿开放通道飞行，实际跨境事件会留下轨迹。蓝色虚线边界标出隔离圈，双击国家可查看隔离状态及空中、海上和陆地通道的关闭情况。</dd>
         <dt>地图里程碑</dt><dd>地图覆盖达到新刻度时，自动获得一笔基因点数。下一档的目标和奖励见「数据」页。</dd>
-        <dt>进化</dt><dd>等级决定解锁，DNA 用于升级；缺点数不会重新上锁。金色数字表示当前可购买数量。传播节点分别强化空气、水源、牲畜、鼠类、虫媒或血液接触途径，不再统一增加基础传染。地区参数、季节和防护会影响各自贡献。选国时可查看本局地区特征，点击国家可查看本地新增。</dd>
+        <dt>进化</dt><dd>等级决定解锁，DNA 用于升级；缺点数不会重新上锁。金色数字表示当前可购买数量。传播节点分别强化空气、水源、牲畜、鼠类、虫媒或血液接触途径，不再统一增加基础传染。地区参数、季节和防护会影响各自贡献。选国时可查看本局地区特征，双击国家可查看本地新增。</dd>
         <dt>进化观察</dt><dd>升级提升后续速率。病例开始变化后，观察 8 个游戏日的感染与死亡变化，以及该途径实际新增病例和平均速率；包含同途径已有进化及环境的共同作用。地图只为实际传播显示途径动画，飞机与船只是交通工具。所有参数用于游戏节奏，不是现实疫情预测。</dd>
-        <dt>公告与广播</dt><dd>人类采取措施时，会通过新闻和通报公布执行范围、期限及研发变化。广播不会暂停游戏，也不要求选择答案。根据局势在传播、症状、能力页签自由安排进化；需要思考时可自行暂停。错过的公告可在「数据」页查看。</dd>
+        <dt>公告与广播</dt><dd>新闻与官方通报统一在地图广播框显示，点一下收起。广播不暂停游戏，也不要求选择答案；可在「数据」页回看新闻与通报。</dd>
         <dt>疫情与防控</dt><dd>零星病例阶段没有官方通报或防护。当地出现一定规模且持续增长的病例后，才会发现并公开疫情；情况恶化才逐步扩大防护。不同进化会改变病例与后续防控局势。公告会说明疫情依据、措施范围和实际影响，不弹出选择题。</dd>
         <dt>临时封控</dt><dd>临时联合封控由人类调度，到期后自动转为各国常规措施。地图与通报会显示执行范围和期限；各国自行采取的机场、港口和陆路封锁仍然有效。购买进化不会直接取消这些措施。</dd>
         <dt>胜负目标</dt><dd>通过传播、症状与能力进化，争取在解药完成前使全球累计感染达到 99.95%。解药达到 100% 或传播链消退时失败。过早进化致死症状可能让感染者在向外传播前死亡。结算中的因果回顾会展示实际进化与人类措施。</dd>
@@ -244,7 +248,7 @@
         <dt>瘟疫母体</dt><dd>升到 2、3、4、5 级分别需要累计获得 12、30、60、100 点，并成功购买 1、3、5、8 项新进化。累计从本局获得的奖励开始计，花掉的点也算。两项达标后可免费升级母体。母体生命反映解药压力与本局生存状态。</dd>
         <dt>开局观察</dt><dd>前 6 个游戏日保持首次病例阶段。之后可以自由攒点和进化，没有到时必须消费的限制。若康复和死亡超过新增，传播会逐渐衰退；失去持续传播链就会失败。</dd>
         <dt>全球应对</dt><dd>国际研究和跨国限制同时参考已公开的疫情规模与受影响地区，零星病例不会因天数到期自动触发。机场、港口和陆路限制只作用于达到当地防控条件的地区。公告与数据页保留依据和期限。</dd>
-        <dt>国家措施</dt><dd>当地病例规模、持续增长和发现后的时间共同决定是否升级防护；等待固定天数不会单独触发。点击国家查看具体条件。措施会压低不同传播途径的实际贡献，并影响红色事件与联合研究。</dd>
+        <dt>国家措施</dt><dd>当地病例规模、持续增长和发现后的时间共同决定是否升级防护；等待固定天数不会单独触发。双击国家查看具体条件。措施会压低不同传播途径的实际贡献，并影响红色事件与联合研究。</dd>
         <dt>研发压力</dt><dd>国家措施升级会提高联合研发速度，国家加成按全地图平均计算，最高 20%，与全球应急的 10% 加成叠加。上方「应对压力」和「数据」页会显示实际效果。</dd>
         <dt>观察进度</dt><dd>地图上方显示累计感染比例。累计达到 99.95% 时获胜。解药达到 100% 或母体生命归零时，本局失败。「数据」页可查看详情。</dd>
         <dt>暂停与调速</dt><dd>打开这份玩法说明会暂停游戏，关闭后恢复之前的速度。也可点顶部的暂停键，再点 1×、2× 或 3× 继续。</dd>
@@ -307,6 +311,6 @@
 <script src="map-effects.js?v=mobile-evolution-20261204"></script>
 <script src="strategy.js?v=mobile-evolution-20261204"></script>
 <script src="strategy-ui.js?v=mobile-evolution-20261204"></script>
-<script src="data.js?v=dna-quiet-20261204"></script>
+<script src="data.js?v=map-notices-20261204"></script>
 </body>
 </html>

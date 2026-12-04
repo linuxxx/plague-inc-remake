@@ -170,14 +170,23 @@ function introduceFirstCase(s) {
   if (s.originType === 'animal') addNews(s, '动物异常调查阶段结束，' + c.n + '确认首例人类病例。人类病例阶段的进化项目已开放。');
 }
 
-function pushFlash(s, tag, title, body, priority) {
-  var bulletin = { tag: tag, title: title, body: body };
-  if (priority) {
-    s.flash.unshift(bulletin);
-    if (s.flash.length > 7) s.flash.pop();
-  } else if (s.flash.length < 7) {
-    s.flash.push(bulletin);
+function pushFlash(s, tag, title, body, priority, kind) {
+  var bulletin = {tag:tag, title:title, body:body, priority:!!priority, kind:kind || 'bulletin', day:Math.floor(s.day)};
+  if (s.flash.some(function(item){ return item.tag === tag && item.title === title && item.body === body; })) return;
+  if (bulletin.kind === 'news') {
+    var pendingNews = s.flash.filter(function(item){ return item.kind === 'news'; });
+    if (pendingNews.length >= 3) s.flash.splice(s.flash.indexOf(pendingNews[0]), 1);
+    if (s.flash.length < 7) s.flash.push(bulletin);
+    return;
   }
+  if (priority && s.flash.length >= 7) {
+    var stale = s.flash.findIndex(function(item){ return item.kind === 'news'; });
+    if (stale < 0) stale = s.flash.findIndex(function(item){ return !item.priority; });
+    s.flash.splice(stale < 0 ? 0 : stale, 1);
+  }
+  var before = s.flash.findIndex(function(item){ return priority ? !item.priority : item.kind === 'news'; });
+  s.flash.splice(before < 0 ? s.flash.length : before, 0, bulletin);
+  if (s.flash.length > 7) s.flash.pop();
 }
 
 function once(s, key, fn) {
@@ -186,16 +195,17 @@ function once(s, key, fn) {
   fn();
 }
 
-function addNews(s, t) {
+function addNews(s, t, broadcast) {
   s.news.unshift('第 ' + Math.floor(s.day) + ' 天 · ' + t);
   if (s.news.length > 12) s.news.pop();
   s.newsDirty = true;
+  if (broadcast !== false) pushFlash(s, '疫情动态', '第 ' + Math.floor(s.day) + ' 天', t, false, 'news');
 }
 
 function reportResponse(s, agency, title, detail) {
   s.responseReports.push({day:Math.floor(s.day), agency:agency, title:title, detail:detail});
-  addNews(s, agency + ' · ' + title);
-  if (detail) pushFlash(s, agency, title, detail, true);
+  addNews(s, agency + ' · ' + title, false);
+  pushFlash(s, agency, title, detail || '', true);
 }
 
 function creditDna(s, amount) {
@@ -778,13 +788,13 @@ function tickSim(s, dt) {   // dt: 天
     if (y.responseLevel < 3 || y.inf < 10000) continue;
     if (!y.airC && sev > 12 && Math.random() < 1-Math.exp(-0.012 * (1+y.hc) * (sev/20) * dt)) {
       y.airC = true; s.closedCount++;
-      if (s.closedCount < 6) addNews(s, y.n + '宣布关闭全部国际机场。');
+      if (s.closedCount < 6) addNews(s, y.n + '宣布关闭全部国际机场。', !!s.mil.aircls);
       once(s, 'aircls', function(){ pushFlash(s, '路透社', y.n + '关闭全部国际机场', '该国已将机场封锁纳入本国应对措施。即使联合隔离解除，这项禁航仍会继续。'); });
     }
     if (!y.seaC && sev > 16 && Math.random() < 1-Math.exp(-0.010 * (1+y.hc) * (sev/20) * dt)) {
       y.seaC = true; s.closedCount++;
+      if (s.closedCount < 10) addNews(s, y.n + '封锁港口，所有船只禁止靠岸。', !!s.mil.seacls);
       once(s, 'seacls', function(){ pushFlash(s, '美联社', y.n + '封锁全部港口', '该国海上出入通道已关闭。即使联合隔离解除，本国港口封锁仍会继续。'); });
-      if (s.closedCount < 10) addNews(s, y.n + '封锁港口，所有船只禁止靠岸。');
     }
     if (!y.landC && sev > 25 && Math.random() < 1-Math.exp(-0.008 * (sev/30) * dt)) {
       y.landC = true; s.closedCount++;
@@ -906,8 +916,9 @@ if (typeof document !== 'undefined') (function(){
     if (feedback.dataset.mode !== feedbackMode) {
       clearTimeout(spawnBubble.feedbackTimer);
       feedback.dataset.mode = feedbackMode;
-      feedback.textContent = currentBubbleLegend();
+      feedback.textContent = '';
     }
+    showBubbleLegendOnce();
     if (S.storyRoutesChanged) {
       if (mapEffects) mapEffects.clear();
       S.routeEvents = []; lastAircraftFrame = null;
@@ -934,6 +945,10 @@ if (typeof document !== 'undefined') (function(){
   var systemProgressText = document.getElementById('systemProgressText');
   var systemEvolutionProgress = document.getElementById('systemEvolutionProgress');
   var systemUpgrade = document.getElementById('systemUpgrade');
+  var motherUpgradeHint = document.getElementById('motherUpgradeHint');
+  var motherUpgradeLearnedKey = 'plague-inc-mother-upgrade-learned', motherUpgradeLearned = false;
+  try { motherUpgradeLearned = localStorage.getItem(motherUpgradeLearnedKey) === '1'; } catch (e) {}
+  try { motherUpgradeLearned = motherUpgradeLearned || sessionStorage.getItem(motherUpgradeLearnedKey) === '1'; } catch (e) {}
   var motherMeter = document.getElementById('motherHealth');
   var motherHealthValue = document.getElementById('motherHealthValue');
   var motherHealthSource = document.getElementById('motherHealthSource');
@@ -1065,7 +1080,7 @@ if (typeof document !== 'undefined') (function(){
     var animalIntro = S.originType === 'animal' && !S.firstHumanCase;
     openingPressureTitle.textContent = animalIntro ? '动物调查' : '观察期';
     openingPressureDays.textContent = Math.ceil(OPENING_OBSERVATION_DAYS - S.day);
-    openingPressureHint.textContent = animalIntro ? '暂无人类病例，可收集金色 DNA 气泡' : '病例暂时保持在首例，可收集金色气泡';
+    openingPressureHint.textContent = animalIntro ? '暂无人类病例' : '病例暂时保持在首例';
     openingPressure.classList.remove('is-secured','is-urgent');
   }
 
@@ -1082,6 +1097,12 @@ if (typeof document !== 'undefined') (function(){
     systemUpgrade.style.setProperty('--system-fill', fill + '%');
     var ready = canUpgradeSystem(S);
     systemUpgrade.disabled = !ready;
+    var showUpgradeHint = ready && !motherUpgradeLearned && S.started && !helpOpen()
+      && !(mobilePanelQuery && mobilePanelQuery.matches && mobilePanelOpen);
+    motherUpgradeHint.hidden = !showUpgradeHint;
+    systemUpgrade.classList.toggle('has-tap-hint', showUpgradeHint);
+    if (showUpgradeHint) systemUpgrade.setAttribute('aria-describedby', 'motherUpgradeHint');
+    else systemUpgrade.removeAttribute('aria-describedby');
     if (systemEvolutionProgress) {
       systemEvolutionProgress.hidden = !next || ready;
       if (next) systemEvolutionProgress.textContent = Math.min(S.purchasedEvolutions, next.evolutions) + '/' + next.evolutions + '项';
@@ -1116,6 +1137,9 @@ if (typeof document !== 'undefined') (function(){
 
   if (systemUpgrade) systemUpgrade.addEventListener('click', function(){
     if (!upgradeSystem(S)) return;
+    motherUpgradeLearned = true;
+    try { localStorage.setItem(motherUpgradeLearnedKey, '1'); } catch (e) {}
+    try { sessionStorage.setItem(motherUpgradeLearnedKey, '1'); } catch (e) {}
     if (audio) audio.play('evolve');
     updateHud(); renderNodes();
   });
@@ -1242,6 +1266,7 @@ if (typeof document !== 'undefined') (function(){
 
   var hover = -1, picked = -1, showInfo = -1;
   function render(){
+    document.getElementById('countryPickHint').hidden = S.phase !== 'pick' || S.started || pendingStart >= 0;
     if (!W) return;
     ctx.setTransform(canvas.width / W,0,0,canvas.height / H,0,0);
     var og = ctx.createLinearGradient(0,0,0,H);
@@ -1381,8 +1406,26 @@ if (typeof document !== 'undefined') (function(){
 
   /* ------- 气泡 ------- */
   var bubbleLegend = '金色◆ 收集 DNA　红色☣ 增加感染';
-  function currentBubbleLegend(){
-    return S.over ? '' : bubbleLegend;
+  var bubbleLegendKey = 'plague-inc-bubble-legend-seen', bubbleLegendSeen = false, bubbleLegendTimer;
+  try { bubbleLegendSeen = localStorage.getItem(bubbleLegendKey) === '1' || localStorage.getItem('plague-inc-guide-seen') === '1'; } catch (e) {}
+  try { bubbleLegendSeen = bubbleLegendSeen || sessionStorage.getItem(bubbleLegendKey) === '1'; } catch (e) {}
+  function rememberBubbleLegend(){
+    bubbleLegendSeen = true;
+    try { localStorage.setItem(bubbleLegendKey, '1'); } catch (e) {}
+    try { sessionStorage.setItem(bubbleLegendKey, '1'); } catch (e) {}
+  }
+  function dismissBubbleLegend(){
+    clearTimeout(bubbleLegendTimer);
+    var feedback = document.getElementById('bubbleFeedback');
+    if (feedback.textContent === bubbleLegend) feedback.textContent = '';
+  }
+  function showBubbleLegendOnce(){
+    if (bubbleLegendSeen || !S.started || S.over || gameClockPaused() || flashBusy || S.flash.length) return;
+    var feedback = document.getElementById('bubbleFeedback');
+    if (feedback.hidden || feedback.textContent || !S.bubbles.some(function(b){ return b.t === 'dna'; })) return;
+    rememberBubbleLegend();
+    feedback.textContent = bubbleLegend;
+    bubbleLegendTimer = setTimeout(dismissBubbleLegend, 6000);
   }
   var bubblesEl = document.getElementById('bubbles');
   var bubbleRadius = 28;
@@ -1444,7 +1487,9 @@ if (typeof document !== 'undefined') (function(){
       var before = Math.round(S.cs[b.ci].inf);
       var applied = popBubble(S, b);
       el.remove(); S.bubbles.splice(S.bubbles.indexOf(b),1);
+      dismissBubbleLegend();
       if (t === 'dna') {
+        if (!bubbleLegendSeen) rememberBubbleLegend();
         collectForStartRule();
         pulseDna();
         if (guide) guide.setStage('upgrade');
@@ -1460,7 +1505,7 @@ if (typeof document !== 'undefined') (function(){
         feedback.textContent = !applied ? '传播事件已被当地应对拦截'
           : S.cs[b.ci].n + (change ? ' · 当地感染 +' + fmt2(change) : ' · 事件效果较弱，病例读数暂未变化');
         clearTimeout(spawnBubble.feedbackTimer);
-        spawnBubble.feedbackTimer = setTimeout(function(){ feedback.textContent = currentBubbleLegend(); }, 5000);
+        spawnBubble.feedbackTimer = setTimeout(function(){ feedback.textContent = ''; }, 5000);
       }
       if (audio && applied) audio.play(t);
     });
@@ -1543,7 +1588,7 @@ if (typeof document !== 'undefined') (function(){
   var pI = document.getElementById('pI'), pS = document.getElementById('pS'), pL = document.getElementById('pL');
   var wInf = document.getElementById('wInf'), wDead = document.getElementById('wDead'), wCtry = document.getElementById('wCtry');
   var wPop = document.getElementById('wPop'), cureBar = document.getElementById('cureBar'), curePct = document.getElementById('curePct');
-  var newsTxt = document.getElementById('newsTxt'), grid = document.getElementById('grid');
+  var grid = document.getElementById('grid');
 
   function fmt(n){
     if (n >= 1e9) return (n/1e9).toFixed(2) + ' 亿';
@@ -1668,7 +1713,6 @@ if (typeof document !== 'undefined') (function(){
     box.hidden = !S.started;
     document.getElementById('dLocalGrowth').textContent = '约 ' + rateText(readout.daily) + ' / 天';
     document.getElementById('dRecoveryRate').textContent = rateText(readout.recovered) + ' / 天';
-    document.getElementById('dNetGrowth').textContent = (readout.net >= 0 ? '+' : '−') + rateText(Math.abs(readout.net)) + ' / 天';
     document.getElementById('dReinfectionRate').textContent = rateText(readout.reinfections) + ' / 天';
     var list = document.getElementById('pathwayBreakdown');
     var signature = JSON.stringify([readout, S.pathwayTotals]);
@@ -1702,7 +1746,7 @@ if (typeof document !== 'undefined') (function(){
     pL.style.width = Math.min(100, st.let/50*100) + '%';
     wInf.textContent = fmt2(S.inf);
     var growthReadout = globalTransmissionReadout();
-    document.getElementById('worldGrowth').textContent = '新增 ' + rateText(growthReadout.daily) + (growthReadout.net >= 0 ? ' · 净增 ' : ' · 净减 ') + rateText(Math.abs(growthReadout.net)) + '/天';
+    document.getElementById('worldGrowth').textContent = '新增 ' + rateText(growthReadout.daily) + '/天';
     document.getElementById('wRecovered').textContent = fmt2(S.recovered || 0);
     wDead.textContent = fmt2(S.dead);
     wCtry.textContent = S.ctryCount + '/' + MAPDATA.countries.length;
@@ -1713,7 +1757,7 @@ if (typeof document !== 'undefined') (function(){
     if (cat === 'data') fillData();
     cureBar.style.width = S.cure + '%';
     curePct.textContent = cureReadout();
-    if (S.newsDirty && S.news[0]) { newsTxt.textContent = S.news[0]; S.newsDirty = false; }
+    if (S.newsDirty) { renderNewsLog(); S.newsDirty = false; }
     renderSystemProgress();
     renderMotherHealth();
     renderOpeningPressure();
@@ -1732,7 +1776,7 @@ if (typeof document !== 'undefined') (function(){
       : '公开通报 ' + response.counts[1] + ' 国 · 病例监测';
     panel.title = '各国应对贡献的额外研发加成 ' + (response.bonus * 100).toFixed(2)
       + '%' + (S.cureOn ? '，正在生效' : '，联合研发启动后生效')
-      + '；本局已拦截 ' + S.blockedEvents + ' 次红色气泡事件。点击地图国家查看当地措施。';
+      + '；本局已拦截 ' + S.blockedEvents + ' 次红色气泡事件。双击国家查看当地措施。';
   }
 
   /* ------- 进化面板 ------- */
@@ -2020,6 +2064,16 @@ if (typeof document !== 'undefined') (function(){
     renderTransmissionData();
   }
 
+  function renderNewsLog(){
+    var log = document.getElementById('newsLog'), list = document.getElementById('newsList');
+    log.hidden = S.news.length === 0;
+    list.replaceChildren.apply(list, S.news.map(function(entry){
+      var item = document.createElement('li');
+      item.textContent = entry;
+      return item;
+    }));
+  }
+
   /* ------- 突发新闻 ------- */
   var flashEl = document.getElementById('flash'), fTag = document.getElementById('fTag');
   var fTitle = document.getElementById('fTitle'), fBody = document.getElementById('fBody'), flashBusy = false;
@@ -2036,7 +2090,7 @@ if (typeof document !== 'undefined') (function(){
     void flashEl.offsetWidth;
     flashEl.style.animation = '';
     clearInterval(tickFlash.t);
-    var remaining = 6500, lastFrame = performance.now();
+    var remaining = f.kind === 'news' ? 4500 : 6500, lastFrame = performance.now();
     tickFlash.t = setInterval(function(){
       var now = performance.now();
       if (!gameClockPaused()) remaining -= Math.min(400, now - lastFrame);
@@ -2128,7 +2182,6 @@ if (typeof document !== 'undefined') (function(){
       S.nextUpgradeDiscount = rule.discount || 0;
     }
     startOne(S, idx);
-    document.getElementById('bubbleFeedback').textContent = bubbleLegend;
     lastAircraftFrame = null;
     if (challenge) challenge.start();
     if (audio) audio.play('start');
@@ -2151,13 +2204,18 @@ if (typeof document !== 'undefined') (function(){
     finishStart(false);
   });
 
+  var lastCountryTap = null;
+  document.addEventListener('pointerdown', function(e){
+    if (e.target !== canvas) lastCountryTap = null;
+  });
   canvas.addEventListener('click', function(e){
     var rect = canvas.getBoundingClientRect();
     var px = (e.clientX - rect.left) * W / rect.width;
     var py = (e.clientY - rect.top) * H / rect.height;
     var idx = hitTest(px, py);
-    if (idx < 0) return;
+    if (idx < 0) { lastCountryTap = null; return; }
     if (!S.started && S.phase === 'pick'){
+      lastCountryTap = null;
       pendingStart = picked = idx;
       startConfirmCountry.textContent = S.cs[idx].n;
       var setupCountry = S.cs[idx], setupProfile = countryTransmissionProfile(setupCountry);
@@ -2174,6 +2232,12 @@ if (typeof document !== 'undefined') (function(){
       if (!startConfirm.open) startConfirm.show();
       return;
     }
+    if (!S.started) return;
+    var now = performance.now();
+    var doubleTap = lastCountryTap && lastCountryTap.idx === idx && now - lastCountryTap.time <= 500
+      && Math.hypot(e.clientX - lastCountryTap.x, e.clientY - lastCountryTap.y) <= 24;
+    lastCountryTap = doubleTap ? null : {idx:idx, time:now, x:e.clientX, y:e.clientY};
+    if (!doubleTap) return;
     picked = idx; showInfo = idx; render(); showCountry(idx);
   });
 
@@ -2207,6 +2271,7 @@ if (typeof document !== 'undefined') (function(){
   }
 
   function showCountry(idx){
+    dismissBubbleLegend();
     renderCountry(idx);
     cinfo.style.display = 'block';
     var feedback = document.getElementById('bubbleFeedback');
@@ -2312,8 +2377,6 @@ if (typeof document !== 'undefined') (function(){
     S.phase = 'pick';
     document.getElementById('dn').textContent = S.name;
     document.getElementById('startScreen').style.display = 'none';
-    newsTxt.textContent = '点击地图选择起始国家，再确认开局。';
-    if (guide) guide.setStage('pick');
     resize();
     renderNodes(); updateHud(); render();
   });
