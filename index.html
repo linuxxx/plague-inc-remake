@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>瘟疫公司2（末日）</title>
-<link rel="stylesheet" href="style.css?v=world-branches-20261204b">
+<link rel="stylesheet" href="style.css?v=mother-response-20261204">
 <style>
 #boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
   background:#070707;color:#c1b6ad;font-size:1rem;letter-spacing:.04em;z-index:20}
@@ -138,9 +138,9 @@
           <p class="strategy-objective-progress"><strong id="strategyObjectiveProgress"></strong><span id="strategyObjectiveDeadline"></span></p>
         </div>
         <p class="strategy-next" id="strategyNext"></p>
-        <h3 class="strategy-section-title" id="strategyStatusTitle">世界状态</h3>
+        <h3 class="strategy-section-title" id="strategyStatusTitle">母体与人类状态</h3>
         <ul class="strategy-status" id="strategyStatus"></ul>
-        <h3 class="strategy-section-title" id="strategyHistoryTitle">因果记录</h3>
+        <h3 class="strategy-section-title" id="strategyHistoryTitle">行动与应对记录</h3>
         <ol class="strategy-history" id="strategyHistory"></ol>
       </section>
       <div class="drow drow-start-rule" id="dStartRuleRow" hidden><span>开局规则</span><b id="dStartRule"></b></div>
@@ -192,10 +192,12 @@
         <dt>地图里程碑</dt><dd>地图覆盖达到新刻度时，自动获得一笔基因点数。下一档的目标和奖励见「数据」页。</dd>
         <dt>进化</dt><dd>页签上的金色数字表示当前可购买的进化数量。卡片会显示点数消耗和增加的游戏属性，部分项目需要先完成前置进化。传播项目按空气、水源、动物接触、虫媒和血液分组。</dd>
         <dt>进化观察</dt><dd>购买传播或症状进化后，「数据」页会记录购买时与随后 8 个游戏日的数值变化，期间其他事件也会计入。出现带致死效果的症状后才会累计死亡。剧情住院是虚构的游戏指标。</dd>
-        <dt>世界事件</dt><dd>前期应对、中期协作和最终路线选择会改变后续进程。分区封控会关闭地图通道，国际协作会影响联合研发速度；新闻和「本局目标」会记录实际变化。事件选择时暂停游戏，作出选择后继续。</dd>
-        <dt>母体封存</dt><dd>建立隔离路线后，所有报告国均已隔离且数量不超过容量时，复审满 25 天即可提前决定母体去向。选择封存后停止主动进化与气泡拾取，连续维持 45 个游戏日，并通过第 15 天与第 30 天的核验。出现新报告国或隔离缺口会重新计时，超过容量则封存失败。研发仍会继续。</dd>
-        <dt>世界对抗</dt><dd>选择世界对抗后放弃封存路线，必须在显示的期限内完成全球覆盖目标；逾期母体会被清除。母体封存是中性结局，全球覆盖达标为全球胜利。点上方「本局目标」查看当前条件、进度、封控情况和截止时间，结算时可回看因果记录。</dd>
-        <dt>瘟疫母体</dt><dd>升到 2、3、4、5 级分别需要累计获得 12、30、60、100 点，并成功购买 1、3、5、8 项新进化。累计从本局获得的奖励开始计，花掉的点也算。两项达标后可免费升级母体。母体生命取决于进化时限、设备警报和解药进度中当前压力最大的一项。</dd>
+        <dt>你的立场</dt><dd>你控制瘟疫母体。封控、解药研发和联合清除由人类自动采取；弹窗会先说明人类已经执行的行动，再让你决定母体如何应对。选择期间暂停游戏，选完后继续。母体的选择不会撤销人类的封锁或清除期限。</dd>
+        <dt>人类封控</dt><dd>联合封控由人类按计划调度：首轮持续 24 天，第二轮持续 36 天，到期后自动转为各国常规措施。各国自行采取的机场、港口和陆路封锁仍然有效。玩家不能提前解除联合封控，母体苏醒也不会改变人类的行动期限。</dd>
+        <dt>母体应对</dt><dd>「加固母体外壳」可抵挡一次核心打击，代价是暂停症状进化与症状突变 18 天；「保持进化节奏」可以继续进化，但不会获得外壳。「准备核心休眠」获得一层外壳并开启后续休眠选择，代价是暂停能力进化与能力突变 25 天；「维持母体活跃」则继续应战。</dd>
+        <dt>核心休眠</dt><dd>准备过休眠、母体至少 2 级且生命不少于 25% 时，才可在终局事件中选择休眠。休眠暂停所有主动进化、突变、气泡拾取和被动 DNA，持续 45 天。第 15、30 天人类仍会发动清剿；承受打击后，你可以维持休眠，或苏醒继续应战。苏醒后不能再次休眠，人类的封锁、研发和清除期限继续有效。</dd>
+        <dt>结局与目标</dt><dd>母体存活并完成休眠，获得「余种未灭」中性结局，全球目标仍未达成。保持活跃时，累计覆盖达到 99.95% 为全球胜利；人类清除行动到期、解药完成或母体生命归零则失败。点上方「本局目标」查看当前目标、外壳、进化限制和人类行动期限，结算时可回看双方的行动与实际后果。</dd>
+        <dt>瘟疫母体</dt><dd>升到 2、3、4、5 级分别需要累计获得 12、30、60、100 点，并成功购买 1、3、5、8 项新进化。累计从本局获得的奖励开始计，花掉的点也算。两项达标后可免费升级母体。母体生命取决于进化时限、设备警报、解药进度及核心损伤中当前压力最大的一项。外壳可抵挡核心打击，但不能抵挡解药完成。</dd>
         <dt>进化时限</dt><dd>普通和困难档在观察期结束后启动进化倒计时。观察期结束后，每购买一项新进化都会刷新时限。时限覆盖到第 60 天即达标。达标后可继续游玩，提前超时则失败。</dd>
         <dt>全球应对</dt><dd>受影响的国家会发布病例通报。联合解药研发最迟在 20 个国家报告病例时启动，世卫组织同时定名。达到 100 个国家后进入联合应急，解药研发提速 10%。可在「数据」页查看应对阶段和通报记录。</dd>
         <dt>国家措施</dt><dd>每国发现病例后立即进入监测，红色气泡的病例增量减少 25%。经过 18 个游戏日进入协同阶段，减少 60%。经过 45 天进入应急阶段，拦截当地红色事件。全球达到 20 个报告国时，已监测 6 天的国家可提前协同；达到 100 个报告国时，已监测 12 天的国家可提前应急。点击国家可查看当前措施及升级时间。</dd>
@@ -208,12 +210,13 @@
 
   <dialog class="strategy-dialog" id="strategyDialog" aria-labelledby="strategyTitle" aria-describedby="strategyDescription strategyChoiceNote">
     <div class="strategy-dialog-heading">
-      <p class="strategy-kicker">世界事件 · 时间已暂停</p>
+      <p class="strategy-kicker">人类行动已发生 · 时间已暂停</p>
       <h2 id="strategyTitle"></h2>
     </div>
     <p class="strategy-description" id="strategyDescription"></p>
-    <div class="strategy-options" id="strategyOptions"></div>
-    <p class="strategy-choice-note" id="strategyChoiceNote">这次选择将改变后续世界状态或本局目标。</p>
+    <h3 class="strategy-response-title" id="strategyResponseTitle">母体如何应对</h3>
+    <div class="strategy-options" id="strategyOptions" role="group" aria-labelledby="strategyResponseTitle"></div>
+    <p class="strategy-choice-note" id="strategyChoiceNote">你控制瘟疫母体。选择会改变母体的能力与后续道路，人类已采取的措施仍会继续。</p>
   </dialog>
 
   <div class="overlay" id="startScreen">
@@ -267,8 +270,8 @@
 <script src="tutorial.js"></script>
 <script src="challenge.js"></script>
 <script src="map-effects.js"></script>
-<script src="strategy.js?v=world-branches-20261204b"></script>
-<script src="strategy-ui.js?v=world-branches-20261204b"></script>
-<script src="data.js?v=world-branches-20261204b"></script>
+<script src="strategy.js?v=mother-response-20261204"></script>
+<script src="strategy-ui.js?v=mother-response-20261204"></script>
+<script src="data.js?v=mother-response-20261204"></script>
 </body>
 </html>

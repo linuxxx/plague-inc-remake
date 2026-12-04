@@ -1,4 +1,4 @@
-/* 世界事件、本局目标与因果记录。 */
+/* 人类行动、母体应对与因果记录。 */
 (function () {
   'use strict';
 
@@ -32,6 +32,13 @@
     function renderHistory(list, entries) {
       list.replaceChildren.apply(list, entries.map(function (entry) {
         var item = document.createElement('li');
+        if (entry.actor === 'human' || entry.actor === 'mother') {
+          item.dataset.actor = entry.actor;
+          var actor = document.createElement('span');
+          actor.className = 'strategy-history-actor';
+          actor.textContent = entry.actor === 'human' ? '人类行动' : '母体应对';
+          item.append(actor);
+        }
         var when = document.createElement('small');
         when.textContent = '第 ' + Math.floor(entry.day || 0) + ' 天 · ' + entry.title;
         var choice = document.createElement('strong');
@@ -120,23 +127,25 @@
       var lines = view.statusLines || [];
       var entries = view.history || [];
       var objective = view.objective || null;
-      var nextText = view.pending ? '世界事件：等待本次选择'
-        : Number.isFinite(view.nextDay) ? '下次世界事件：第 ' + Math.ceil(view.nextDay) + ' 天'
+      var nextText = view.pending ? '母体应对：等待你的选择'
+        : Number.isFinite(view.nextDay) ? '下次人类行动：第 ' + Math.ceil(view.nextDay) + ' 天'
         : '按当前目标继续推进';
       var key = JSON.stringify([lines, entries, nextText, objective]);
       if (key !== worldKey) {
         worldKey = key;
-        var compactNext = view.pending ? '等待选择'
-          : Number.isFinite(view.nextDay) ? '第 ' + Math.ceil(view.nextDay) + ' 天世界事件' : '查看世界状态';
+        var compactNext = view.pending ? '决定母体如何应对'
+          : Number.isFinite(view.nextDay) ? '第 ' + Math.ceil(view.nextDay) + ' 天人类行动' : '查看母体与人类状态';
+        var deadlineLabel = objective && objective.kind === 'dormant' ? '预计休眠完成：第 '
+          : objective && objective.kind === 'confrontation' ? '人类清除：第 ' : '下次人类行动：第 ';
         var deadlineText = objective && Number.isFinite(objective.deadline)
-          ? '截止第 ' + Math.ceil(objective.deadline) + ' 天' : objective && objective.deadline || '';
+          ? deadlineLabel + Math.ceil(objective.deadline) + ' 天' : objective && objective.deadline || '';
         var progressText = objective && objective.progress != null ? objective.progress : '';
         brief.dataset.kind = objective && objective.kind || 'pending';
         setText(briefText, objective ? objective.title : compactNext);
         setText(briefProgress, progressText);
         setText(briefDeadline, deadlineText);
         brief.title = [objective && objective.description, progressText, deadlineText, nextText].filter(Boolean).concat(lines).join('；')
-          + '。点击查看完整目标与因果记录。';
+          + '。点击查看母体目标、人类行动与应对记录。';
         objectiveBox.hidden = !objective;
         setText(document.getElementById('strategyObjectiveTitle'), objective && objective.title);
         setText(document.getElementById('strategyObjectiveDescription'), objective && objective.description);

@@ -139,8 +139,8 @@ button{touch-action:manipulation}
 .strategy-brief-detail>span{min-width:0;overflow-wrap:anywhere}
 .strategy-brief-detail>span:empty{display:none}
 #strategyBriefDeadline{color:#f3d6a4}
-.strategy-brief[data-kind="sealing"]{border-color:#597d72;background:#1d302c}
-.strategy-brief[data-kind="sealing"] .strategy-brief-label{color:#b8e5cc}
+.strategy-brief[data-kind="dormant"]{border-color:#597d72;background:#1d302c}
+.strategy-brief[data-kind="dormant"] .strategy-brief-label{color:#b8e5cc}
 .strategy-brief[data-kind="confrontation"]{border-color:#856761;background:#33282d}
 .strategy-brief:focus-visible{outline:2px solid #bce8fb;outline-offset:-2px}
 @media (hover:hover){.strategy-brief:hover{background:#283b48;border-color:#6e92a6}}
@@ -390,8 +390,8 @@ button{touch-action:manipulation}
    font-size:var(--text-body);line-height:1.5;overflow-wrap:anywhere;text-align:center}
 .result-detail:focus-visible{outline:2px solid var(--gold,#ffd291);outline-offset:-3px}
 .overlay h1.win{color:#ffd2c5;text-shadow:0 0 22px #f27f7040}
-.overlay h1.sealed{color:#b8e4f5;text-shadow:0 0 22px #73bad42b}
-#endScreen:has(h1.sealed) .sub{background:#263e4b;color:#c1e6f3}
+.overlay h1.dormant{color:#b8e4f5;text-shadow:0 0 22px #73bad42b}
+#endScreen:has(h1.dormant) .sub{background:#263e4b;color:#c1e6f3}
 
 /* ============ 病原体徽记 ============ */
 .hbadge{flex:none;width:26px;height:26px;margin-top:2px;border:1px solid #8b544d;border-radius:50%;
@@ -457,7 +457,7 @@ button{touch-action:manipulation}
 .observation-delta{color:#eadcff;font-weight:700}
 .dnote{margin-top:auto;padding:8px 8px 3px;font-size:var(--text-small);color:var(--muted);line-height:1.5}
 
-/* ============ 世界事件与本局目标 ============ */
+/* ============ 人类行动与母体应对 ============ */
 .strategy-data{flex:none;min-width:0;margin:6px 0;padding:8px;border:1px solid #496071;
    border-radius:var(--radius);background:#1b2731;color:#ccdde7;overflow-wrap:anywhere}
 .strategy-data h2{margin:0;color:#dbf2fb;font-size:var(--text-body);line-height:1.35}
@@ -479,6 +479,10 @@ button{touch-action:manipulation}
 .strategy-history small{display:block;font-size:var(--text-detail);line-height:1.35;color:#b8c7d3}
 .strategy-history strong{display:block;margin-top:3px;font-size:var(--text-small);line-height:1.35;color:#e9f3f7}
 .strategy-history p{margin:3px 0 0;font-size:var(--text-small);line-height:1.45;color:#bfcfdb}
+.strategy-history-actor{display:inline-block;margin-bottom:4px;padding:2px 6px;border-radius:6px;
+   background:#354554;color:#cde4f4;font-size:var(--text-detail);font-weight:700;line-height:1.3}
+.strategy-history li[data-actor="mother"]{border-color:#6b586e;background:#302735}
+.strategy-history li[data-actor="mother"] .strategy-history-actor{background:#59445c;color:#f0d6ed}
 .strategy-dialog{width:min(560px,calc(100vw - 24px));max-width:none;max-height:calc(100vh - 24px);
    max-height:calc(100dvh - 24px);margin:auto;padding:16px;border:1px solid #7598aa;border-radius:20px;
    background:linear-gradient(145deg,#243440,#19212d 65%);color:#e9f2f7;box-shadow:0 18px 70px #0009;overflow:hidden}
@@ -487,7 +491,9 @@ button{touch-action:manipulation}
 .strategy-dialog-heading{flex:none;min-width:0}
 .strategy-kicker{margin:0 0 5px;font-size:var(--text-detail);font-weight:700;letter-spacing:.05em;line-height:1.35;color:#a8d3e2}
 .strategy-dialog h2{margin:0;font-size:1.25rem;line-height:1.3;overflow-wrap:anywhere}
-.strategy-description{flex:none;margin:0;font-size:var(--text-body);line-height:1.5;color:#c8dae5;overflow-wrap:anywhere}
+.strategy-description{flex:none;margin:0;max-height:min(24vh,150px);overflow-y:auto;overscroll-behavior:contain;
+   font-size:var(--text-body);line-height:1.5;color:#c8dae5;overflow-wrap:anywhere}
+.strategy-response-title{flex:none;margin:0;font-size:var(--text-small);line-height:1.35;color:#efd3ec}
 .strategy-options{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:8px;padding:2px;
    scrollbar-color:#6f8c9b #192530;scrollbar-width:thin}
 .strategy-option{display:block;width:100%;min-width:0;min-height:58px;padding:11px 12px;border:1px solid #658597;
