@@ -1,7 +1,6 @@
 /* 瘟疫公司复刻版 · 数据层
  *
- * 只在运行时从 CDN 拉取 world-atlas 的 TopoJSON，解码成"国家多边形 + 锚点 + 邻国"，
- * 因此仓库里不需要存放几百 KB 的几何数据。
+ * 正常启动使用预生成的 map-data.js；下面的构建逻辑用于更新地图与加载失败时回退。
  * 气候/财富/医疗/机场/港口/人口这类人工校准过的数值放在下面的 META 表里。
  *
  * 格式： 地图数据国名|气候(cold/hot/arid/temp)|财富(0-2)|医疗(0-1)|机场(0-3)|港口(0-2)|人口|中文显示名
@@ -184,6 +183,7 @@ Trinidad and Tobago|hot|0|0.38|1|1|1389858|特立尼达和多巴哥
 S. Sudan|hot|0|0.38|1|0|11400000|南苏丹`;
 
   var ATLAS = [
+    'vendor/countries-110m.json',
     'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',
     'https://unpkg.com/world-atlas@2/countries-110m.json'
   ];
@@ -374,32 +374,43 @@ S. Sudan|hot|0|0.38|1|0|11400000|南苏丹`;
       if (i >= urls.length) return fail(new Error('no source'));
       var xhr = new XMLHttpRequest();
       xhr.open('GET', urls[i++], true);
+      xhr.timeout = 5000;
       xhr.onload = function () {
         if (xhr.status >= 200 && xhr.status < 300) {
           try { ok(JSON.parse(xhr.responseText)); } catch (e) { next(); }
         } else next();
       };
       xhr.onerror = next;
+      xhr.ontimeout = next;
       xhr.send();
     })();
   }
 
   function boot() {
     var t0 = Date.now();
-    load(ATLAS, function (topo) {
-      window.MAPDATA = build(topo);
+    function ready(data) {
+      window.MAPDATA = data;
       window.MAPDATA.ms = Date.now() - t0;
       var el = document.getElementById('boot');
-      if (el) el.parentNode.removeChild(el);
       var s = document.createElement('script');
       s.src = 'game.js?v=map-notices-20261204';
+      s.onload = function(){ if (el) el.remove(); };
+      s.onerror = function(){
+        if (!el) return;
+        el.textContent = '游戏加载失败，点击重试';
+        el.onclick = function(){ location.reload(); };
+        el.style.cursor = 'pointer';
+      };
       document.body.appendChild(s);
-    }, function () {
+    }
+    if (window.MAPDATA && window.MAPDATA.countries.length) { ready(window.MAPDATA); return; }
+    load(ATLAS, function(topo){ ready(build(topo)); }, function () {
       var el = document.getElementById('boot');
       if (el) el.textContent = '世界地图加载失败，请检查网络后刷新页面';
     });
   }
 
+  if (typeof module !== 'undefined' && module.exports) { module.exports = build; return; }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();

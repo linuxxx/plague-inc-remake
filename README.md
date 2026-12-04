@@ -4,7 +4,7 @@
 
 ## 运行
 
-在仓库目录执行 `python3 -m http.server 8080`，访问 `http://localhost:8080`。地图首次加载需要联网获取 `world-atlas`。线上入口：https://linuxxx.github.io/plague-inc-remake/
+在仓库目录执行 `python3 -m http.server 8080`，访问 `http://localhost:8080`。地图已随游戏发布，首次加载无需连接外部地图 CDN。线上入口：https://linuxxx.github.io/plague-inc-remake/
 
 ## 当前机制
 
@@ -18,6 +18,8 @@
 - 零星病例没有官方通报和防护。当地规模、持续增长、发现能力及经过时间共同决定通报与升级；仅等待天数不会自动进入应急。国际措施只覆盖符合当地条件的地区。
 - 官方措施自动执行并通过通报公布，不弹出进化选择题，也不暂停游戏。玩家自行在原进化树应对；防护会影响传播、交通和研究压力。
 - 当前感染不足以维持传播链时会失败；过早提高致死性可能在传播出去之前失去感染者。解药达到 100% 也会失败。
+
+修改 `data.js` 地区配置后运行 `node scripts/build-map.cjs`，更新预生成地图。地图来源为 `world-atlas@2`，许可见 `WORLD-ATLAS-LICENSE`。
 
 ## 检查
 
