@@ -399,3 +399,55 @@ test('public bulletins explain actions without forced choices or game scheduler 
     }
   }
 });
+
+test('gold bubbles scale with active infections and slow again after recovery',()=>{
+  const api=engine(),s=api.newGame('bacteria',0,'normal');
+  const counts=[];
+  for(const inf of [1,100,10000,1000000]){
+    s.inf=inf;s.bubbleProgress={dna:0,bio:0};
+    const due=api.advanceBubbleSchedule(s,60);
+    counts.push(due.dna);
+    assert.equal(due.bio,5,'More gold rewards must not also accelerate red transmission events');
+  }
+  assert.deepEqual(counts,[10,19,28,37]);
+  s.inf=1;s.uniqueInfected=1000000;s.recovered=999999;s.bubbleProgress={dna:0,bio:0};
+  assert.equal(api.advanceBubbleSchedule(s,60).dna,10,'Recovered historical cases must not keep rewards high');
+  s.inf=1e10;assert.equal(api.dnaBubbleRate(s),1/api.BAL.dnaBubbleMinDays);
+});
+
+test('animal and human openings retain affordable first evolution without rewarding zero active cases',()=>{
+  const api=engine();
+  for(const origin of ['human','animal']){
+    const s=api.newGame('bacteria',undefined,'normal');s.originType=origin;api.startOne(s,1);
+    const due=api.advanceBubbleSchedule(s,24);
+    assert.equal(due.dna,4);
+    for(let i=0;i<due.dna;i++)api.popBubble(s,{t:'dna',ci:1,v:1});
+    assert(api.buyNode(s,origin==='animal'?'live1':'air1'),'Opening rewards must allow a relevant first route');
+    if(origin==='animal')assert.equal(due.bio,0);
+  }
+  const s=api.newGame('bacteria',0,'normal');s.inf=0;
+  assert.equal(api.advanceBubbleSchedule(s,60).dna,0);
+  s.over=true;s.inf=1000000;
+  assert.equal(api.advanceBubbleSchedule(s,60).dna,0);
+  const picking=api.newGame('bacteria',undefined,'normal');
+  assert.equal(api.advanceBubbleSchedule(picking,60).dna,0);
+});
+
+test('bubble progress follows played days at either speed without backlog bursts',()=>{
+  const api=engine();
+  function run(step){
+    const s=api.newGame('bacteria',0,'normal');s.inf=10000;
+    let dna=0,bio=0;
+    for(let i=0;i<Math.round(60/step);i++){
+      const due=api.advanceBubbleSchedule(s,step);dna+=due.dna;bio+=due.bio;
+    }
+    return {dna,bio};
+  }
+  assert.deepEqual(run(0.1),run(0.2));assert.deepEqual(run(0.1),run(60));
+  const s=api.newGame('bacteria',0,'normal');
+  api.advanceBubbleSchedule(s,3);
+  const progress=s.bubbleProgress.dna;
+  api.advanceBubbleSchedule(s,0);assert.equal(s.bubbleProgress.dna,progress);
+  s.inf=1000000;
+  assert.equal(api.advanceBubbleSchedule(s,0.1).dna,0,'A rate increase must not cash in elapsed days at the new rate');
+});

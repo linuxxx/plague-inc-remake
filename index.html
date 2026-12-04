@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>瘟疫公司2（末日）</title>
 <link rel="preload" href="map-data.js?v=clear-result-20261204" as="script">
-<link rel="preload" href="game.js?v=dynamic-origin-20261204" as="script">
+<link rel="preload" href="game.js?v=infection-bubbles-20261204" as="script">
 <link rel="stylesheet" href="style.css?v=clear-result-20261204">
 <style>
 #boot{margin:6px 0;color:#b8bbc6;font-size:12px;text-align:center;cursor:default}
@@ -233,7 +233,7 @@
         <dt>开局</dt><dd>选择病原体和难度，再点选国家并确认。开局会随机出现「首例人类病例」或「动物宿主」开局。人类开局从 1 例开始，新增与康复立即影响病例变化；动物开局的首次传人时间受起始地区、动物接触或虫媒进化及每局随机差异影响。这是隐匿的起始阶段，不会自动触发调查或官方通报。期间均可收集金色气泡。第一次玩可以选「简单」。</dd>
         <dt>地图气泡</dt>
         <dd class="bubble-help">
-          <p><span class="bubble-help-icon is-gold" aria-hidden="true">◆</span><span><strong>金色气泡 · 收集 DNA</strong>点一下获得圈内标出的 1 或 2 点，用来购买进化。</span></p>
+          <p><span class="bubble-help-icon is-gold" aria-hidden="true">◆</span><span><strong>金色气泡 · 收集 DNA</strong>点一下获得圈内标出的 1 或 2 点。当前感染越多，金色气泡越频繁；感染回落时减少。</span></p>
           <p><span class="bubble-help-icon is-red" aria-hidden="true">☣</span><span><strong>红色气泡 · 传播事件</strong>点一下增加当地少量感染，不增加 DNA。国家应对会削弱或拦截这个事件。</span></p>
         </dd>
         <dt>地图动画</dt><dd>国家详情需双击打开，手机快速点两下。飞机沿开放通道飞行，实际跨境事件会留下轨迹。蓝色虚线边界标出隔离圈，双击国家可查看隔离状态及空中、海上和陆地通道的关闭情况。</dd>
@@ -317,6 +317,6 @@
 <script src="strategy.js?v=mobile-evolution-20261204"></script>
 <script src="strategy-ui.js?v=mobile-evolution-20261204"></script>
 <script src="map-data.js?v=clear-result-20261204"></script>
-<script src="data.js?v=dynamic-origin-20261204"></script>
+<script src="data.js?v=infection-bubbles-20261204"></script>
 </body>
 </html>

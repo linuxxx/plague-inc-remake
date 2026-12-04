@@ -8,7 +8,9 @@ var BAL = {
   deathCoef: 0.00045,     // 致死系数
   cureBase: 0.15,
   cureNoticeSev: 8,       // 严重性超过此值，各国开始重视
-  bubbleDays: 3.2,        // 气泡按游戏天数出现，各倍速一致。
+  dnaBubbleStartDays: 6, // 零星病例的基础收集间隔，随当前感染规模缩短。
+  dnaBubbleMinDays: 1.6, // 后期限制密度，避免气泡遮挡地图。
+  bioBubbleDays: 3.2 / 0.28, // 红色事件保持原有平均频率，不随 DNA 奖励加速。
   daySec: 1.4             // 1× 时一天多少秒
 };
 
@@ -128,7 +130,7 @@ function newGame(pid, startIdx, diff) {
     started:false, over:false, win:false, resultKind:null, cure:0, cureOn:false, storyResearchPace:1, originType:'human', firstHumanCase:false,
     inf:0, recovered:0, uniqueInfected:0, reinfections:0, dead:0, cs:cs, mods:{inf:0,sev:0,let:0,cold:0,hot:0,arid:0,drug:0,harden:0,mut:0,air:0,sea:0,dna:0,immune:0},
     owned:{}, purchasedEffects:{}, evolutionPurchases:[], news:[], responseReports:[], blockedEvents:0, mapRewardIndex:0, ctryCount:0, reportedCount:0, totalPop:0,
-    flash:[], mil:{}, peakShare:0, closedCount:0, bubbles:[], lastBubble:0, evolutionObservations:[], routeEvents:[],
+    flash:[], mil:{}, peakShare:0, closedCount:0, bubbles:[], bubbleProgress:{dna:0,bio:0}, evolutionObservations:[], routeEvents:[],
     pathwayTotals:{air:0,water:0,livestock:0,rodent:0,insect:0,blood:0}, localTransmissionEvents:[], globalEmergency:false,
     name:'未知病原体', pendingName:'', named:false, nextUpgradeDiscount:0, diff:diff, rules:rules,
     strategy: typeof GameStrategy !== 'undefined' ? GameStrategy.createRun() : null
@@ -883,6 +885,28 @@ function endGame(s, win, reason, resultTitle) {
   s.resultTitle = resultTitle;
 }
 
+// 按当前感染量而非累计病例计算；康复和死亡不会继续抬高奖励频率。
+function dnaBubbleRate(s) {
+  if (!s.started || s.over) return 0;
+  if (!s.firstHumanCase) return s.originType === 'animal' ? 1/BAL.dnaBubbleStartDays : 0;
+  if (!(s.inf > 0)) return 0;
+  return Math.min(1/BAL.dnaBubbleMinDays,
+    (1 + 0.45 * Math.log10(Math.max(1,s.inf))) / BAL.dnaBubbleStartDays);
+}
+
+function advanceBubbleSchedule(s, dt) {
+  var due = {dna:0,bio:0};
+  if (!s.started || s.over || !(dt > 0)) return due;
+  var rates = {dna:dnaBubbleRate(s), bio:s.firstHumanCase && s.inf >= 1 ? 1/BAL.bioBubbleDays : 0};
+  ['dna','bio'].forEach(function(type){
+    if (!rates[type]) { s.bubbleProgress[type] = 0; return; }
+    var progress = s.bubbleProgress[type] + dt * rates[type];
+    due[type] = Math.floor(progress + 1e-10);
+    s.bubbleProgress[type] = Math.max(0,progress - due[type]);
+  });
+  return due;
+}
+
 /* 点击气泡 */
 function popBubble(s, b) {
   if (s.over || b.blocked) return false;
@@ -1432,7 +1456,7 @@ if (typeof document !== 'undefined') (function(){
   }
   var bubblesEl = document.getElementById('bubbles');
   var bubbleRadius = 28;
-  var bubbleTimer = 0, bubbleClock = 0, lastT = 0;
+  var bubbleClock = 0, lastT = 0;
   document.addEventListener('visibilitychange', function(){ lastT = 0; });
 
   function positionBubble(bubble){
@@ -1442,13 +1466,12 @@ if (typeof document !== 'undefined') (function(){
     bubble.el.style.top = Math.max(bubbleRadius, Math.min(H - bubbleRadius, point[1] + bubble.dy)) + 'px';
   }
 
-  function spawnBubble(){
+  function spawnBubble(t){
     var cands = [];
-    S.cs.forEach(function(c){ if (c.inf > 0) cands.push(c); });
-    if (!cands.length && S.started && S.originType === 'animal' && !S.firstHumanCase) cands.push(S.cs[S.motherCountry]);
+    S.cs.forEach(function(c){ if (t === 'bio' ? c.inf >= 1 : c.inf > 0) cands.push(c); });
+    if (t === 'dna' && !cands.length && S.started && S.originType === 'animal' && !S.firstHumanCase) cands.push(S.cs[S.motherCountry]);
     if (!cands.length) return;
     var c = cands[Math.floor(Math.pow(Math.random(), 1.6) * cands.length)];
-    var t = !S.firstHumanCase || c.inf < 1 || Math.random() < 0.72 ? 'dna' : 'bio';
     if (t === 'bio' && c.responseLevel === 3) {
       popBubble(S, {t:'bio', ci:c.i});
       return;
@@ -1572,11 +1595,10 @@ if (typeof document !== 'undefined') (function(){
             bubble.el.remove(); S.bubbles.splice(i,1);
           }
         }
-        bubbleTimer += playedDays;
-        if (bubbleTimer >= BAL.bubbleDays){
-          bubbleTimer -= BAL.bubbleDays;
-          if (S.bubbles.length < 6) spawnBubble();
-        }
+        var dueBubbles = advanceBubbleSchedule(S, playedDays);
+        ['dna','bio'].forEach(function(type){
+          for (var count = 0; count < dueBubbles[type] && S.bubbles.length < 6; count++) spawnBubble(type);
+        });
       }
     }
     if (S.over) checkEnd();
@@ -2376,7 +2398,6 @@ if (typeof document !== 'undefined') (function(){
     S = newGame(chosen, undefined, diffSel);
     S.originType = Math.random() < 1 / 3 ? 'animal' : 'human';
     bubbleClock = 0;
-    bubbleTimer = 0;
     if (mapEffects) mapEffects.clear();
     effectsVisible = false;
     mapEffectsTime = 0;
