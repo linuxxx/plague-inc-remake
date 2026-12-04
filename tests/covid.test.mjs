@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const context={window:{}};vm.createContext(context);
-for(const file of ['map-data.js','covid-sim.js'])vm.runInContext(readFileSync(new URL('../'+file,import.meta.url),'utf8'),context);
+for(const file of ['map-data.js','covid-evidence.js','covid-vaccination-data.js','covid-calibration.js','covid-sim.js'])vm.runInContext(readFileSync(new URL('../'+file,import.meta.url),'utf8'),context);
+const cal=context.window.CovidCalibration;
 const sim=context.window.CovidSim,map=context.window.MAPDATA.countries;
 const clone=x=>JSON.parse(JSON.stringify(x));
 const run=(s,n)=>{for(let i=0;i<n;i++)sim.step(s);return s;};
@@ -14,7 +15,7 @@ test('full world playthrough conserves population and ends at the actual date bo
   const s=sim.create(map);
   for(let day=1;day<=sim.END;day++){sim.step(s);assert(sim.valid(s),'invalid day '+day);}
   assert.equal(sim.dateOf(s.day),'2023-01-08');assert.equal(s.phase,'ended');
-  assert(s.cs.every(c=>c.g.every(g=>g.v2<=g.v1+1e-5&&g.v1<=g.pop*.92+1e-5)));
+  assert(s.cs.every(c=>c.g.every(g=>g.v2<=g.v1+1e-5&&g.v1<=g.pop*.95+1e-5)));
   const before=JSON.stringify(s);sim.step(s);assert.equal(JSON.stringify(s),before);
   assert.equal(s.events.length,sim.milestones.length);
   assert(JSON.stringify(s).length<3500000,'save must fit common localStorage quota');
@@ -63,9 +64,9 @@ test('school closure and remote work change contacts and society, support eases 
   assert(b.cs[0].education<a.cs[0].education);assert(c.cs[0].education>b.cs[0].education);assert(b.cs[0].economy<a.cs[0].economy);
 });
 
-test('case reporting has a two-day delay and is distinct from all infections',()=>{
+test('case reporting uses measured onset-to-isolation delay and is distinct from all infections',()=>{
   const s=sim.create(one,'response');s.cs[0].manual.testing=true;
-  sim.step(s);assert.equal(s.cs[0].detected,0);sim.step(s);assert.equal(s.cs[0].detected,0);sim.step(s);assert(s.cs[0].detected>0);assert(s.cs[0].reported<s.cs[0].active);
+  run(s,4);assert.equal(s.cs[0].detected,0);sim.step(s);assert(s.cs[0].detected>0);assert(s.cs[0].reported<s.cs[0].active);
 });
 
 test('health codes have geographic and date gates and are removed by new-ten-measures date',()=>{
@@ -76,26 +77,30 @@ test('health codes have geographic and date gates and are removed by new-ten-mea
   s.day=sim.dayOf('2022-12-07')-1;sim.step(s);assert.equal(s.cs[0].red,0);assert.equal(s.cs[0].yellow,0);assert.equal(s.cs[0].pol.codes,false);
 });
 
-test('vaccination uses two-dose interval and delayed protection, prioritizes vulnerable group',()=>{
-  const s=sim.create(one,'response');s.cs[0].manual.vaccination=true;
-  sim.step(s);assert.equal(s.cs[0].g[1].v1,0);
-  s.day=sim.dayOf('2020-12-31')-1;sim.step(s);const c=s.cs[0];assert(c.g[1].v1>0);assert.equal(c.g[0].v1,0);assert.equal(c.coverage,0);
+test('vaccination uses observed supply, product interval and delayed protection',()=>{
+  const s=sim.create(one,'response');s.cs[0].manual.vaccination=true;sim.step(s);assert.equal(s.cs[0].g[0].v1,0);
+  s.day=sim.dayOf('2020-12-15')-1;sim.step(s);const c=s.cs[0];
+  assert(c.g[0].v1>0);assert.equal(c.g[1].v1,0);assert.equal(c.coverage,0);
+  assert(Math.abs(c.dosesToday-cal.doseSupply(s.day,c.pop))<1e-6);
   run(s,27);assert.equal(c.coverage,0);sim.step(s);assert(c.coverage>0);assert.equal(c.severeProtection,0);
-  run(s,13);assert.equal(c.severeProtection,0);sim.step(s);assert(c.severeProtection>0);assert(c.active>0,'vaccination is not instantaneous treatment');
+  run(s,13);assert.equal(c.severeProtection,0);sim.step(s);assert(c.severeProtection>0);
 });
 
-test('vaccines wane; boosters have eligibility and protection delay',()=>{
-  const s=sim.create(one,'response');s.day=sim.dayOf('2021-10-01')-1;const c=s.cs[0],g=c.g[1];
-  c.manual.vaccination=false;c.manual.booster=true;g.vi=.5;g.vs=.8;g.v1=g.v2=10000;g.lastBoost=[{day:s.day-180,n:10000}];
+test('boosters respect eligibility and retain existing protection during the delay',()=>{
+  const s=sim.create(one,'response');s.day=sim.dayOf('2022-02-01')-1;const c=s.cs[0],g=c.g[1];
+  c.manual.vaccination=false;c.manual.booster=true;g.v1=g.v2=10000;g.vax=[{dose:2,day:s.day-180,n:10000}];
   const unboosted=clone(s);unboosted.cs[0].manual.booster=false;
-  sim.step(s);assert(g.vb>0);assert(g.vi<.5&&g.vs<.8);run(s,14);run(unboosted,15);assert(g.vi>unboosted.cs[0].g[1].vi);
+  sim.step(s);assert(g.vb>0);run(unboosted,1);assert(g.vi>=unboosted.cs[0].g[1].vi);
+  run(s,14);run(unboosted,14);assert(g.vi>unboosted.cs[0].g[1].vi);assert(g.vs>unboosted.cs[0].g[1].vs);
 });
 
-test('insufficient ICU capacity raises deaths; available capacity and vaccines lower risk',()=>{
+test('insufficient ICU capacity raises deaths; vaccines are prevention rather than treatment',()=>{
   const a=sim.create(one);seed(a,'c',5000);a.cs[0].icu=1;const b=clone(a);b.cs[0].icu=100000;
   sim.step(a);sim.step(b);assert(a.dead>b.dead);
-  const unprotected=sim.create(one);seed(unprotected,'m',10000);const vaccinated=clone(unprotected);vaccinated.cs[0].g.forEach(g=>g.vs=.8);
-  sim.step(unprotected);sim.step(vaccinated);assert(vaccinated.cs[0].g[0].h<unprotected.cs[0].g[0].h);
+  const g=clone(sim.create(one).cs[0].g[0]),v=cal.phenotype('early');cal.progress(g,v);const protectedLater=clone(g);
+  protectedLater.vi=.5;protectedLater.vh=protectedLater.vs=protectedLater.vd=.9;
+  for(let d=0;d<400;d++){cal.progress(g,v);cal.progress(protectedLater,v);}
+  assert(Math.abs(g.d-protectedLater.d)<1e-9,'vaccination cannot change existing infected cohort risk');
 });
 
 test('response controls are limited to home region and no budget affects only that region',()=>{
@@ -109,7 +114,7 @@ test('response controls are limited to home region and no budget affects only th
 test('new scenario entry and local scripts are bundled into the actual game page',()=>{
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
   for(const id of ['covidStart','covidResume','covidRoot'])assert(html.includes('id="'+id+'"'));
-  for(const file of ['covid-sim.js','covid-ui.js','covid.css']){assert(html.includes(file));assert(readFileSync(new URL('../'+file,import.meta.url)).length>0);}
+  for(const file of ['covid-evidence.js','covid-vaccination-data.js','covid-calibration.js','covid-calibration-report.js','covid-sim.js','covid-ui.js','covid.css']){assert(html.includes(file));assert(readFileSync(new URL('../'+file,import.meta.url)).length>0);}
 });
 
 test('classic browser boot is not mistaken for Node when a host exposes module',()=>{

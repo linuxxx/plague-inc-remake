@@ -1,0 +1,144 @@
+/* Numerical mappings from study endpoints to the game. No DOM or network. */
+(function(root){
+  'use strict';
+  const E=root.CovidEvidence, clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+  const DAY=86400000,START=Date.UTC(2019,11,31);
+  const series=[1,2,3,4].map(column=>(root.CovidVaccinationData?.records||[]).filter(r=>r[column]!==null).map(r=>({day:(Date.parse(r[0]+'T00:00:00Z')-START)/DAY,value:r[column],date:r[0]})));
+  function observation(day,column=0){
+    const rows=series[column];if(!rows.length||day<rows[0].day)return {value:null,kind:'unavailable'};
+    let lo=0,hi=rows.length-1;while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(rows[mid].day<=day)lo=mid;else hi=mid-1;}
+    const a=rows[lo],b=rows[lo+1];if(a.day===day)return {...a,kind:'observed'};
+    if(!b)return {...a,kind:'last'};
+    return {value:a.value+(b.value-a.value)*(day-a.day)/(b.day-a.day),kind:'interpolated',date:a.date,endDate:b.date};
+  }
+  function doseSupply(day,pop){const a=observation(day),b=observation(day-1);return a.value===null?0:Math.max(0,a.value-(b.value||0))*pop/E.china.population;}
+  function curve(early,late,age,start,end){
+    if(age<start)return 0;if(age>=end)return late;
+    return early===0||late===0?early+(late-early)*(age-start)/(end-start):early*Math.pow(late/early,(age-start)/(end-start));
+  }
+  function protection(product,variant,dose,age,older=false){
+    if(dose<2)return {infection:0,hospital:0,severe:0,death:0};
+    const vaccine=E.vaccines[product]||E.vaccines.coronavac;
+    if(variant==='omicron'){
+      const d=dose>=3?3:2,[a,b]=vaccine.omicron.infection[d];
+      const infection=curve(a,b,age,7,100),severe=age>=14?vaccine.omicron.severe[d][older?1:0]:0;
+      // No matching hospital-admission endpoint: do not invent protection beyond infection.
+      // Between days 7–13 only infection-mediated protection is represented.
+      return {infection,hospital:infection,severe:Math.max(infection,severe),death:Math.max(infection,severe)};
+    }
+    if(age<14)return {infection:0,hospital:0,severe:0,death:0};
+    const p=vaccine.preOmicron;
+    const infection=product==='bnt162b2'?curve(p.infection[0],p.infection[1],age,14,134):p.infection[0];
+    return {infection,hospital:Math.max(infection,p.hospital),severe:Math.max(infection,p.severe),death:Math.max(infection,p.death)};
+  }
+  function groupProtection(g,product,variant,day,older){
+    const result={infection:0,hospital:0,severe:0,death:0};
+    for(const cohort of g.vax){
+      let p=protection(product,variant,cohort.dose,day-cohort.day,older);
+      if(cohort.previousDay!==undefined){const old=protection(product,variant,cohort.dose-1,day-cohort.previousDay,older);for(const k in p)p[k]=Math.max(p[k],old[k]);}
+      for(const k in result)result[k]+=cohort.n/g.pop*p[k];
+    }
+    for(const k in result)result[k]=clamp(result[k]);
+    return result;
+  }
+  function moveDose(g,dose,day,capacity,interval){
+    let used=0;const additions=[];
+    for(const cohort of g.vax){
+      if(cohort.dose!==dose-1||day-cohort.day<interval||used>=capacity)continue;
+      const n=Math.min(cohort.n,capacity-used);cohort.n-=n;used+=n;
+      additions.push({dose,day,n,previousDay:cohort.day});
+    }
+    g.vax=g.vax.filter(v=>v.n>1e-8).concat(additions);
+    return used;
+  }
+  function vaccinate(s,c,v){
+    const product=c.vaccineProduct,interval=E.vaccines[product].interval;
+    // Real daily administered-dose changes define China's reference supply, not an
+    // invented daily percentage. Other countries retain a clearly labelled proxy.
+    let capacity=c.china?doseSupply(s.day,c.pop):(s.day%7===0?c.pop*.003*(.4+c.health*.6)*7:0);
+    c.vaccineSupply=capacity;c.dosesToday=0;
+    const order=c.china&&s.day<425?[0,1]:[1,0];
+    for(const index of order){const g=c.g[index];
+      if(c.pol.vaccination){const n=moveDose(g,2,s.day,capacity,interval);capacity-=n;c.dosesToday+=n;g.v2+=n;}
+      if(c.pol.booster){const n=moveDose(g,3,s.day,capacity,180);capacity-=n;c.dosesToday+=n;g.vb+=n;}
+      if(c.pol.vaccination&&capacity>0){const n=Math.min(capacity,Math.max(0,g.pop*.95-g.v1));if(n>0){g.vax.push({dose:1,day:s.day,n});g.v1+=n;capacity-=n;c.dosesToday+=n;}}
+      // Curve endpoints are flat beyond the observed window. Merge old eligible
+      // cohorts exactly, keeping dates of recent/pending doses for delayed effects.
+      for(const dose of [1,2,3]){const old=g.vax.filter(q=>q.dose===dose&&s.day-q.day>200);if(old.length>1){g.vax=g.vax.filter(q=>!old.includes(q));g.vax.push({dose,day:-10000,n:old.reduce((a,q)=>a+q.n,0)});}}
+      const p=groupProtection(g,product,v.id,s.day,index===1);
+      g.vi=p.infection;g.vh=p.hospital;g.vs=p.severe;g.vd=p.death;
+    }
+    c.dosesGiven+=c.dosesToday;c.vaccinated=c.g.reduce((a,g)=>a+g.v2,0);c.coverage=c.vaccinated/c.pop;
+    c.severeProtection=c.g.reduce((a,g)=>a+g.vs*g.pop,0)/c.pop;
+  }
+  const asym=E.value('asym'),asymDays=6,mildDays=E.value('admission'),asymRelative=.7;
+  function phenotype(id){
+    const v=E.variants[id]||E.variants.early;
+    const preWeight=v.preFraction/(1-v.preFraction)*mildDays/v.pre;
+    const infectiousIntegral=(1-asym)*(v.pre*preWeight+mildDays)+asym*asymDays*asymRelative;
+    return {...v,latent:v.incubation-v.pre,asym,asymDays,mildDays,preWeight,asymRelative,infectiousIntegral,beta:v.r0/infectiousIntegral};
+  }
+  function conditionalRR(outer,inner){return clamp((1-outer)/Math.max(1e-9,1-inner));}
+  function progress(g,v,{exposed=0,lost=0,older=false,overload=0,ppe=1,owned=[],infectionProtection=g.vi}={}){
+    const has=id=>owned.includes(id),a=clamp(v.asym+(has('silent')?.08:0));
+    const admissionRisk=older?.14:.018,criticalRisk=older?.35:.25;
+    const hospital=clamp(admissionRisk*conditionalRR(g.vh,infectionProtection)*(has('lung')?1.15:1)*(has('fever')?1.08:1));
+    const critical=Math.min(hospital,admissionRisk*criticalRisk*conditionalRR(g.vs,infectionProtection)*(has('critical')?1.12:1));
+    const fatal=Math.min(critical,(1-Math.pow(1-E.value(older?'ifrOlder':'ifrYoung'),v.ifrScale))*conditionalRR(g.vd,infectionProtection));
+    // Risk-weighted tracers travel with infected cohorts. They are subsets, not
+    // additional people. Vaccinating today cannot retroactively cure yesterday's cases.
+    const risks={Hospital:hospital,Critical:critical,Fatal:fatal};
+    if(!g.riskInitialized){
+      for(const [key,risk] of Object.entries(risks)){g['e'+key]=g.e*risk;g['p'+key]=g.p*risk/(1-v.asym);g['m'+key]=g.m*risk/(1-v.asym);}
+      g.hFatal=g.hCritical*(critical?fatal/critical:0);g.cFatal=g.c*(critical?fatal/critical:0);g.riskInitialized=true;
+    }
+    const latentOut=g.e/v.latent,preOut=g.p/v.pre,asymOut=g.a/v.asymDays,mildDuration=v.mildDays+(has('persistence')?1:0),mildOut=g.m/mildDuration;
+    const admissions=g.mHospital/mildDuration,criticalAdmissions=g.mCritical/mildDuration,fatalAdmissions=g.mFatal/mildDuration;
+    const hCriticalOut=g.hCritical/3,hRecoverOut=g.hRecover/(E.value('onsetDischarge')-v.mildDays);
+    const criticalDuration=E.value('onsetDeath')-v.mildDays-3;
+    const criticalOut=g.c/criticalDuration,hFatalOut=g.hFatal/3,cFatalOut=g.cFatal/criticalDuration;
+    const stepdownOut=g.stepdown/(E.value('onsetDischarge')-E.value('onsetDeath'));
+    const pressure=(1+clamp(overload-1,0,3)*.45)*(1+(1-ppe)*.25);
+    const deaths=Math.min(criticalOut,cFatalOut*pressure);
+    for(const [key,risk] of Object.entries(risks)){
+      const eOut=g['e'+key]/v.latent,pOut=g['p'+key]/v.pre,mOut=g['m'+key]/mildDuration;
+      g['e'+key]+=exposed*risk-eOut;g['p'+key]+=eOut-pOut;g['m'+key]+=pOut-mOut;
+    }
+    g.hFatal+=fatalAdmissions-hFatalOut;g.cFatal+=hFatalOut-cFatalOut;
+    g.s+=lost-exposed;g.e+=exposed-latentOut;g.p+=latentOut*(1-a)-preOut;g.a+=latentOut*a-asymOut;g.m+=preOut-mildOut;
+    g.hCritical+=criticalAdmissions-hCriticalOut;g.hRecover+=admissions-criticalAdmissions-hRecoverOut;
+    g.c+=hCriticalOut-criticalOut;g.stepdown+=criticalOut-deaths-stepdownOut;
+    g.h=g.hCritical+g.hRecover+g.stepdown;
+    g.d+=deaths;g.r+=asymOut+mildOut-admissions+hRecoverOut+stepdownOut-lost;
+    return {symptoms:preOut,asymptomatic:latentOut*a,deaths,admissions,hospitalDischarges:hRecoverOut+stepdownOut};
+  }
+  function policyEffects(c){
+    const p=c.pol,compliance=clamp(.5+c.trust/200),supply=c.maskSupply;
+    const trialRisk=.0076,trialRR=E.value('maskRR');
+    const fullMaskHazard=Math.log1p(-trialRisk*trialRR)/Math.log1p(-trialRisk);
+    const mask=Math.pow(fullMaskHazard,p.masks?supply*compliance:0);
+    // A joint contact-survey estimate replaces school/work multipliers; it is not
+    // another independent factor to multiply on top of those same interventions.
+    const joint=!!p.distancing;
+    const contact=joint?1-compliance*(1-E.value('contactRatio')):(p.schools?E.value('schoolRR'):1)*(p.remote?.8:1);
+    const tracing=p.testing&&p.isolation&&(p.codes||!c.china);
+    const delay=E.value('isolationDelay')-(tracing?E.value('tracingGain'):0);
+    const household=E.value('contactRatio');
+    const weights=joint?{household,school:0,work:0,community:0}:{household,school:p.schools?0:.18,work:p.remote?.125:.25,community:1-household-.18-.25};
+    const total=Object.values(weights).reduce((a,b)=>a+b,0);
+    for(const key in weights)weights[key]/=total;
+    const schoolVent=p.ventilation?E.value('ventRR'):1;
+    const ventilation=1-weights.school*(1-schoolVent);
+    const iso=p.isolation?clamp(c.reported/Math.max(1,c.active))*compliance:0;
+    const isolation=1-iso*(1-weights.household)-(p.support?iso*weights.household*.2:0);
+    return {mask,contact,ventilation,isolation,delay,weights,combined:mask*contact*ventilation*isolation,compliance};
+  }
+  function report(c,count,delay){
+    const out=c.reportQueue.shift();c.reportQueue.push(0);
+    const low=Math.floor(delay),fraction=delay-low;
+    c.reportQueue[Math.max(0,low-1)]+=count*(1-fraction);
+    c.reportQueue[Math.min(c.reportQueue.length-1,low)]+=count*fraction;
+    return out;
+  }
+  root.CovidCalibration={observation,doseSupply,curve,protection,groupProtection,vaccinate,phenotype,progress,policyEffects,report,conditionalRR};
+})(typeof window==='undefined'?globalThis:window);

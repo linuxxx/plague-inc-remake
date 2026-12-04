@@ -1,9 +1,11 @@
-/* COVID scenario. All coefficients are game assumptions, not fitted estimates.
- * Pure daily compartment model; no browser, network or random dependencies. */
+/* COVID scenario v2: literature-constrained transmission, clinical outcomes and
+ * vaccine endpoints. Remaining assumptions are enumerated in covid-evidence.js. */
 (function(root){
   'use strict';
-  const VERSION=1, START=Date.UTC(2019,11,31), END=1104;
-  const fields=['s','e','p','a','m','h','c','r','d'];
+  const E=root.CovidEvidence,C=root.CovidCalibration;
+  if(!E||!C)throw new Error('新冠校准资料未加载');
+  const VERSION=2, START=Date.UTC(2019,11,31), END=1104;
+  const fields=['s','e','p','a','m','hCritical','hRecover','c','stepdown','r','d'];
   const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
   const dayOf=date=>Math.round((Date.parse(date+'T00:00:00Z')-START)/86400000);
   const dateOf=day=>new Date(START+day*86400000).toISOString().slice(0,10);
@@ -13,7 +15,8 @@
     ['2020-02-11','健康码阶段','游戏从此日开放中国地区的健康码模拟；各地实际启用日期与规则不同。风险颜色不等于感染检测。'],
     ['2020-03-03','防护用品短缺','WHO 警告需求、抢购和囤积造成防护用品短缺。游戏中的实际缺货由需求和库存决定。'],
     ['2020-03-11','大流行','WHO 将 COVID-19 描述为大流行。模拟疫情规模取决于本局传播。'],
-    ['2020-12-31','疫苗接种开放','中国首款新冠疫苗附条件上市。游戏统一从此日开放常规接种，未复刻各国的实际起始日期。'],
+    ['2020-12-15','接种数据起点','已收录的中国历史累计接种剂次从此日开始。该日之前缺少此数据源中的记录，不解释为无人接种。'],
+    ['2020-12-31','疫苗附条件上市','中国首款新冠疫苗附条件上市。中国接种供给改由历史累计剂次约束；此前已有应急接种。'],
     ['2021-06-01','Delta 阶段','游戏切换到 Delta 阶段参数；这是时间简化，不是所有国家的实际流行起始日。'],
     ['2021-12-01','Omicron 阶段','游戏采用较短潜伏期、免疫保护下降与较低个体重症风险的组合；大量感染仍可能挤兑医疗。'],
     ['2022-12-07','防控措施调整','中国新十条发布。模拟中取消中国地区一般场所验码与普遍停课，轻症以居家照护为主。'],
@@ -32,33 +35,35 @@
     {id:'escape',name:'再感染压力',cost:29,requires:'waning',branch:'适应',desc:'疫苗防感染效果乘以 0.9；防重症效果保持不变。'}
   ];
   const policies=[
-    {id:'masks',name:'口罩倡议',cost:.11,desc:'公共接触保护受实际供应和依从性限制。'},
-    {id:'ventilation',name:'通风改造',cost:.16,desc:'降低室内空气传播；不能消除所有接触风险。'},
-    {id:'testing',name:'检测与报告',cost:.22,desc:'扩大检出能力；结果延迟 2 天，无症状仍可能漏检。'},
+    {id:'masks',name:'口罩倡议',cost:.11,desc:'以孟加拉集群试验 aPR 0.91 为项目参考；受供应与执行率限制，不是单只口罩过滤率。'},
+    {id:'ventilation',name:'学校通风改造',cost:.16,desc:'采用学校观察研究 RR 0.61 的场景迁移，仅作用于仍开放的学校。'},
+    {id:'testing',name:'检测与接触追踪',cost:.22,desc:'检测、追踪和隔离联动；参考深圳队列隔离延迟由 4.6 缩短至 2.7 天，不即时清除病例。'},
     {id:'isolation',name:'居家隔离',cost:.16,desc:'检出者减少外出；家庭内传播仍然存在。'},
-    {id:'schools',name:'学校停课',cost:.12,desc:'减少校园接触；家庭接触与学习损失增加。'},
-    {id:'remote',name:'居家办公',cost:.14,desc:'减少办公接触；部分工种不能远程办公，影响产出。'},
-    {id:'codes',name:'健康码查验',cost:.12,desc:'仅中国地区、历史开放期间生效。标记风险接触，有误报与延迟。'},
+    {id:'schools',name:'学校及高校停课',cost:.12,desc:'参考首波 41 国模型的联合教育关闭：R 下降 38%（区间 16%—54%）。'},
+    {id:'remote',name:'居家办公',cost:.14,desc:'减少办公接触、影响产出；单项 20% 总接触修正仍为情景假设，不能冒充已识别的独立因果效果。'},
+    {id:'distancing',name:'综合接触限制',cost:.32,desc:'参考武汉每日接触 14.6→2.0；覆盖停课与办公的重复效果，不额外乘上这两项折扣。'},
+    {id:'codes',name:'健康码查验',cost:.12,desc:'仅中国历史阶段生效；与检测、隔离联动实现追踪，不再凭空给予独立 12% 传播折扣。'},
     {id:'ration',name:'口罩限购与保供',cost:.1,desc:'减少囤积，优先医护；仍需要真实口罩产量。'},
     {id:'support',name:'隔离配送与网课',cost:.2,desc:'帮助隔离家庭，缓解教育与生活负担。'},
-    {id:'vaccination',name:'疫苗接种',cost:.25,desc:'先高风险人群；两剂间隔 28 天，完成后 14 天产生模型保护。'},
+    {id:'vaccination',name:'疫苗接种',cost:.25,desc:'中国供给由实测累计剂次约束；CoronaVac 间隔 28 天 / BNT162b2 21 天，保护按剂次、株与接种后时间计算。'},
     {id:'booster',name:'加强接种',cost:.18,desc:'2021-10 起开放，完成基础接种 180 天后可加强，14 天生效。'}
   ];
-  function group(pop){return {pop,s:pop,e:0,p:0,a:0,m:0,h:0,c:0,r:0,d:0,first:0,v1:0,v2:0,vb:0,vi:0,vs:0,q:[],lastBase:[],lastBoost:[]};}
-  function create(map,role='pathogen',origin){
-    const cs=map.map((x,i)=>({id:i,name:x.n,pop:x.pop,health:x.hc||.5,air:x.air||0,sea:x.sea||0,nb:x.nb||[],china:x.n==='中国',
-      g:[group(x.pop*.84),group(x.pop*.16)],reported:0,reportQueue:[0,0],detected:0,active:0,total:0,dead:0,newCases:0,
+  function group(pop){return {pop,s:pop,e:0,p:0,a:0,m:0,h:0,hCritical:0,hRecover:0,stepdown:0,c:0,r:0,d:0,first:0,v1:0,v2:0,vb:0,vi:0,vh:0,vs:0,vd:0,vax:[]};}
+  function create(map,role='pathogen',origin,options={}){
+    const cs=map.map((input,i)=>{const x={...input};if(x.n==='中国'&&x.pop>1e8)x.pop=E.china.population;const older=x.n==='中国'?E.china.olderShare:.16;return {id:i,name:x.n,pop:x.pop,health:x.hc||.5,air:x.air||0,sea:x.sea||0,nb:x.nb||[],china:x.n==='中国',
+      g:[group(x.pop*(1-older)),group(x.pop*older)],reported:0,reportQueue:[0,0,0,0,0,0],detected:0,active:0,total:0,dead:0,newCases:0,
       stock:x.pop*.25,production:x.pop*.035,maskSupply:1,medicalPPE:1,shortageDays:0,panic:0,shortage:false,
       beds:x.pop*(.0005+.0015*(x.hc||.5)),icu:x.pop*(.00005+.00015*(x.hc||.5)),overload:0,
       economy:100,education:100,trust:85,pol:{},manual:{},red:0,yellow:0,falseFlags:0,
       vaccinated:0,coverage:0,severeProtection:0,iso:0,schoolDays:0,remoteDays:0,routes:{household:0,school:0,work:0,community:0},
-      transmission:{air:0,close:0,surface:0},recent:[],capacityLevel:0,productionLevel:0}));
+      transmission:{air:0,close:0,surface:0},recent:[],capacityLevel:0,productionLevel:0,
+      vaccineProduct:x.n==='中国'?(options.vaccineProduct==='bnt162b2'?'bnt162b2':'coronavac'):'bnt162b2',vaccineSupply:0,dosesToday:0,dosesGiven:0,rEffective:E.value('earlyR'),policyEvidence:{}};});
     const index=Number.isInteger(origin)&&cs[origin]?origin:Math.max(0,cs.findIndex(c=>c.china));
     const s={version:VERSION,day:0,role:role==='response'?'response':'pathogen',origin:index,selected:index,cs,phase:'playing',
       points:20,budget:100,owned:[],earned:0,news:[],events:[],history:[],total:0,first:0,dead:0,active:36,pop:cs.reduce((a,c)=>a+c.pop,0),
       vaccineReady:false,variant:'早期株',speed:0,peak:0,peakHospital:0,ever:1,policyChanges:0};
     const g=cs[index].g[0];g.s-=36;g.e=25;g.p=8;g.m=3;g.first=36;cs[index].total=36;cs[index].active=36;
-    addNews(s,'场景开始','2019-12-31 起的历史背景沙盘。人口和接触参数未经真实疫情校准；玩家决策将产生不同于历史的结果。');
+    addNews(s,'文献校准版开始','R₀、潜伏期、临床结局和疫苗端点采用列明的研究；中国接种供给接入历史剂次。跨地区迁移和未识别参数仍是情景假设，可在校准面板核对。');
     aggregate(s);return s;
   }
   function addNews(s,title,text){s.news.unshift({day:s.day,title,text});s.news=s.news.slice(0,100);}
@@ -79,16 +84,14 @@
     addNews(s,c.name+'：'+(id==='factory'?'口罩产线扩建':'医疗容量扩建'),'扩建已投入运行。成本为游戏预算点，非实际货币。');return true;
   }
   function stage(s){
-    if(s.day>=dayOf('2021-12-01'))return {name:'Omicron',beta:.62,latent:1.3,pre:1.7,asym:.42,severe:.35,escape:.45};
-    if(s.day>=dayOf('2021-06-01'))return {name:'Delta',beta:.47,latent:2.4,pre:1.6,asym:.3,severe:1.15,escape:.8};
-    return {name:'早期株',beta:.32,latent:3.2,pre:2,asym:.35,severe:1,escape:1};
+    return C.phenotype(s.day>=dayOf('2021-12-01')?'omicron':s.day>=dayOf('2021-06-01')?'delta':'early');
   }
   function applyPolicies(s,c){
     const per100k=c.reported/c.pop*100000, occupancy=c.overload, late=c.china&&s.day>=dayOf('2022-12-07');
     // Hysteresis prevents alternating restrictions every day near a threshold.
     const active=per100k>1||occupancy>.7||(c.pol.testing&&per100k>.15);
     const strong=per100k>12||occupancy>1||(c.pol.schools&&per100k>3);
-    const auto={masks:active,ventilation:active,testing:active,isolation:active,schools:strong&&!late,remote:strong,
+    const auto={masks:active,ventilation:active,testing:active,isolation:active,schools:strong&&!late,remote:strong&&!late,distancing:strong&&!late,
       codes:c.china&&active,ration:c.shortageDays>3,support:strong,vaccination:s.vaccineReady,booster:s.day>=dayOf('2021-10-01')};
     for(const p of policies){c.pol[p.id]=c.manual[p.id]==null?auto[p.id]:c.manual[p.id];}
     if(!c.china||s.day<dayOf('2020-02-11')||s.day>=dayOf('2022-12-07'))c.pol.codes=false;
@@ -118,75 +121,38 @@
     c.education=clamp(c.education+(pol.schools?(pol.support?-.025:-.08):.07),0,100);
     c.trust=clamp(c.trust+(pol.support?.025:0)-(c.shortage?.03:0)-(pol.codes?.012:0)+.008,30,95);
   }
-  function vaccine(s,c){
-    let capacity=c.pop*.003*(.4+c.health*.6);
-    // High-risk group gets first access; queues account for dose spacing and delayed effect.
-    for(const g of [c.g[1],c.g[0]]){
-      g.vi*=Math.exp(-1/180);g.vs*=Math.exp(-1/360);
-      const ready=g.q.filter(q=>q.day<=s.day);g.q=g.q.filter(q=>q.day>s.day);
-      for(const q of ready){g.vi=clamp(g.vi+q.n/g.pop*(q.boost?.4:.65));g.vs=clamp(g.vs+q.n/g.pop*(q.boost?.4:.85));}
-      if(c.pol.vaccination){
-        for(const q of g.lastBase){if(q.day+28>s.day||capacity<=0)continue;const n=Math.min(q.n,capacity);q.n-=n;capacity-=n;g.v2+=n;g.q.push({day:s.day+14,n});g.lastBoost.push({day:s.day,n});}
-        g.lastBase=g.lastBase.filter(q=>q.n>1e-8);
-      }
-      if(c.pol.booster){
-        for(const q of g.lastBoost){if(q.day+180>s.day||capacity<=0)continue;const n=Math.min(q.n,capacity);q.n-=n;capacity-=n;g.vb+=n;g.q.push({day:s.day+14,n,boost:true});}
-        g.lastBoost=g.lastBoost.filter(q=>q.n>1e-8);
-      }
-      if(c.pol.vaccination&&capacity>0){const n=Math.min(capacity,Math.max(0,g.pop*.92-g.v1));g.v1+=n;capacity-=n;if(n>0)g.lastBase.push({day:s.day,n});}
-    }
-    c.vaccinated=c.g.reduce((a,g)=>a+g.v2,0);c.coverage=c.vaccinated/c.pop;
-    c.severeProtection=c.g.reduce((a,g)=>a+g.vs*g.pop,0)/c.pop;
-  }
+  function vaccine(s,c){ C.vaccinate(s,c,stage(s)); }
   function advanceCountry(s,c,v,importForce){
-    const owned=id=>s.owned.includes(id), pol=c.pol;
-    const compliance=(.5+c.trust/200)*(s.role==='response'&&c.id===s.origin&&s.budget<=0?.65:1);
+    const owned=id=>s.owned.includes(id),pol=c.pol,effects=C.policyEffects(c);
     const detection=clamp((pol.testing?.7:.12)*(.4+c.health*.6)+(owned('fever')?.12:0),0,.92);
-    const isolated=pol.isolation?detection*compliance:.03;
-    const codeEffect=pol.codes?.12*compliance:0;
-    const maskEffect=1-(pol.masks?.42*c.maskSupply*compliance:0);
-    const ventilation=pol.ventilation?.68:1;
-    const weights={household:.3*(1+(pol.schools?.12:0)+(pol.remote?.1:0))*(pol.support?.8:1)*(owned('household')?1.15:1),
-      school:.18*(pol.schools?.16:1),work:.25*(pol.remote?.42:1),community:.27*(1-codeEffect)};
-    const indoor=owned('indoor')?1.12:1;
-    const routeAir=.88*maskEffect*ventilation*indoor, routeClose=.1*maskEffect, routeSurface=.02;
-    const routeSum=routeAir+routeClose+routeSurface;
+    const infectious=c.g.reduce((sum,g)=>sum+g.p*v.preWeight*(owned('pre')?1.12:1)+g.a*v.asymRelative+g.m,0);
+    const weights={...effects.weights};if(owned('household'))weights.household*=1.15;
     const weightSum=Object.values(weights).reduce((a,b)=>a+b,0);
-    const infectious=c.g.reduce((sum,g)=>sum+g.p*(owned('pre')?1.12:1)+g.a*.7+g.m*(1-isolated*.85),0);
-    const force=v.beta*infectious/c.pop*weightSum*routeSum;
+    const force=v.beta*infectious/c.pop*effects.combined*weightSum*(owned('indoor')?1.12:1);
     const travel=importForce*(1-(pol.testing?.5:0))*(1-(pol.remote?.3:0));
-    c.newCases=0;let newReports=0, hospital=c.g.reduce((a,g)=>a+g.h,0), critical=c.g.reduce((a,g)=>a+g.c,0);
+    c.newCases=0;let newReports=0;
+    const hospital=c.g.reduce((a,g)=>a+g.h,0),critical=c.g.reduce((a,g)=>a+g.c,0);
     c.overload=Math.max(hospital/c.beds,critical/c.icu);
-    const excess=clamp(c.overload-1,0,3);
     c.g.forEach((g,i)=>{
-      const lost=g.r*(1/240)*(owned('waning')?1.15:1)*(v.name==='Omicron'?1.5:1);
-      const susceptible=g.s+lost;
-      const protection=g.vi*v.escape*(owned('escape')?.9:1);
+      const lost=g.r/240*(owned('waning')?1.15:1)*(v.id==='omicron'?1.5:1);
+      const susceptible=g.s+lost,protection=g.vi*(owned('escape')?.9:1);
       const exposed=susceptible*(1-Math.exp(-(force+travel)*(1-protection)));
-      const latentOut=g.e/v.latent, preOut=g.p/v.pre;
-      const asym=clamp(v.asym+(owned('silent')?.08:0));
-      const asymOut=g.a/6, mildOut=g.m/(owned('persistence')?8:7), hospOut=g.h/9, critOut=g.c/11;
-      const severe=(i===1?.14:.018)*v.severe*(1-g.vs)*(owned('lung')?1.15:1)*(owned('fever')?1.08:1);
-      const criticalRate=(i===1?.25:.15)*(owned('critical')?1.12:1);
-      const mortality=clamp((i===1?.3:.16)*(1+excess*.45)*(1+(1-c.medicalPPE)*.25),0,.9);
       const first=exposed*clamp((g.pop-g.first)/Math.max(1,susceptible));g.first+=first;
-      g.s=susceptible-exposed;g.e+=exposed-latentOut;g.p+=latentOut-preOut;
-      g.a+=preOut*asym-asymOut;g.m+=preOut*(1-asym)-mildOut;
-      g.h+=mildOut*severe-hospOut;g.c+=hospOut*criticalRate-critOut;
-      const deaths=critOut*mortality;
-      g.d+=deaths;g.r+=asymOut+mildOut*(1-severe)+hospOut*(1-criticalRate)+critOut-deaths-lost;
-      c.newCases+=exposed;newReports+=preOut*(1-asym)*detection+preOut*asym*(pol.testing?.18:.01);
+      const result=C.progress(g,v,{exposed,lost,older:i===1,overload:c.overload,ppe:c.medicalPPE,owned:s.owned,infectionProtection:protection});
+      c.newCases+=exposed;newReports+=result.symptoms*detection+result.asymptomatic*(pol.testing?.18:.01);
     });
-    c.total+=c.newCases;c.detected=c.reportQueue.shift();c.reportQueue.push(newReports);
+    c.total+=c.newCases;c.detected=C.report(c,newReports,effects.delay);
     c.reported=c.reported*(6/7)+c.detected;
     c.active=c.g.reduce((a,g)=>a+g.e+g.p+g.a+g.m+g.h+g.c,0);c.dead=c.g.reduce((a,g)=>a+g.d,0);
-    c.iso=pol.isolation?Math.min(c.active,c.reported)*compliance:0;
-    // Administrative risk labels are not a disease compartment. False flags are explicit.
+    c.iso=pol.isolation?Math.min(c.active,c.reported)*effects.compliance:0;
     c.red=pol.codes?Math.min(c.pop-c.dead,c.reported*.75):0;
     c.falseFlags=pol.codes?Math.min((c.pop-c.dead)*.001,c.reported*.25+5):0;
     c.yellow=pol.codes?Math.min(c.pop-c.dead-c.red,c.reported*2+c.falseFlags):0;
     for(const key of Object.keys(weights))c.routes[key]=c.newCases*weights[key]/weightSum;
-    c.transmission={air:c.newCases*routeAir/routeSum,close:c.newCases*routeClose/routeSum,surface:c.newCases*routeSurface/routeSum};
+    // Route weights are explicitly retained as uncalibrated display allocations.
+    c.transmission={air:c.newCases*.88,close:c.newCases*.1,surface:c.newCases*.02};
+    c.rEffective=v.r0*effects.combined*c.g.reduce((a,g)=>a+g.s*(1-g.vi),0)/c.pop;
+    c.policyEvidence={mask:effects.mask,contact:effects.contact,ventilation:effects.ventilation,isolationDelay:effects.delay};
     c.recent.push(c.newCases);if(c.recent.length>60)c.recent.shift();
   }
   function aggregate(s){
@@ -196,7 +162,7 @@
   }
   function step(s){
     if(s.phase!=='playing')return s;
-    s.day++;s.vaccineReady=s.day>=dayOf('2020-12-31');const v=stage(s);s.variant=v.name;
+    s.day++;s.vaccineReady=s.day>=dayOf('2020-12-15');const v=stage(s);s.variant=v.name;
     for(const event of milestones){if(event.day===s.day){s.events.push(event.day);addNews(s,event.title,event.text);}}
     const prevalence=s.cs.map(c=>c.g.reduce((a,g)=>a+g.p+g.a+g.m,0)/c.pop);
     const airWeight=s.cs.reduce((a,c)=>a+c.air,0)||1;
@@ -225,10 +191,10 @@
     if(!Number.isInteger(s.origin)||!Number.isInteger(s.selected)||!s.cs[s.origin]||!s.cs[s.selected]||!Array.isArray(s.owned)||!Array.isArray(s.history)||!Array.isArray(s.news)||!Array.isArray(s.events))return false;
     if(!s.owned.every(id=>nodes.some(n=>n.id===id))||!s.news.every(n=>n&&Number.isFinite(n.day)&&typeof n.title==='string'&&typeof n.text==='string')||!s.history.every(h=>h&&['day','active','dead','newCases','hospital'].every(k=>Number.isFinite(h[k])&&h[k]>=0)))return false;
     if(!['budget','points','earned','pop','peak','peakHospital'].every(k=>Number.isFinite(s[k])&&s[k]>=0))return false;
-    return s.cs.every((c,index)=>c&&c.id===index&&typeof c.name==='string'&&Number.isFinite(c.pop)&&c.pop>0&&Array.isArray(c.g)&&c.g.length===2&&c.pol&&c.manual&&Array.isArray(c.nb)&&Array.isArray(c.recent)&&Array.isArray(c.reportQueue)&&c.reportQueue.length===2&&c.reportQueue.every(Number.isFinite)&&
+    return s.cs.every((c,index)=>c&&c.id===index&&typeof c.name==='string'&&Number.isFinite(c.pop)&&c.pop>0&&Array.isArray(c.g)&&c.g.length===2&&c.pol&&c.manual&&Array.isArray(c.nb)&&Array.isArray(c.recent)&&Array.isArray(c.reportQueue)&&c.reportQueue.length===6&&c.reportQueue.every(n=>Number.isFinite(n)&&n>=0)&&E.vaccines[c.vaccineProduct]&&['vaccineSupply','dosesToday','dosesGiven','rEffective'].every(k=>Number.isFinite(c[k])&&c[k]>=0)&&
       ['stock','production','beds','icu','economy','education','trust','active','total','dead','reported','shortageDays','productionLevel','capacityLevel','health','air','sea','panic','overload','coverage','severeProtection','newCases','red','yellow','falseFlags','schoolDays','remoteDays'].every(k=>Number.isFinite(c[k])&&c[k]>=0)&&
       c.routes&&['household','school','work','community'].every(k=>Number.isFinite(c.routes[k]))&&c.transmission&&['air','close','surface'].every(k=>Number.isFinite(c.transmission[k]))&&
-      c.g.every(g=>g&&Number.isFinite(g.pop)&&g.pop>0&&fields.every(k=>Number.isFinite(g[k])&&g[k]>=-1e-6)&&Math.abs(fields.reduce((a,k)=>a+g[k],0)-g.pop)<Math.max(1,g.pop*1e-8)&&['q','lastBase','lastBoost'].every(k=>Array.isArray(g[k])&&g[k].every(q=>q&&Number.isFinite(q.day)&&Number.isFinite(q.n)&&q.n>=0))&&['vi','vs','v1','v2','vb','first'].every(k=>Number.isFinite(g[k])&&g[k]>=0)));
+      c.g.every(g=>g&&Number.isFinite(g.pop)&&g.pop>0&&fields.every(k=>Number.isFinite(g[k])&&g[k]>=-1e-6)&&Math.abs(fields.reduce((a,k)=>a+g[k],0)-g.pop)<Math.max(1,g.pop*1e-8)&&Array.isArray(g.vax)&&g.vax.every(q=>q&&[1,2,3].includes(q.dose)&&Number.isFinite(q.day)&&Number.isFinite(q.n)&&q.n>=0&&(q.previousDay===undefined||Number.isFinite(q.previousDay)))&&g.vax.reduce((a,q)=>a+q.n,0)<=g.pop+1e-5&&g.vb<=g.v2+1e-5&&g.v2<=g.v1+1e-5&&Math.abs(g.h-g.hCritical-g.hRecover-g.stepdown)<Math.max(1e-6,g.pop*1e-10)&&(!g.riskInitialized||['eHospital','eCritical','eFatal','pHospital','pCritical','pFatal','mHospital','mCritical','mFatal','hFatal','cFatal'].every(k=>Number.isFinite(g[k])&&g[k]>=-1e-6))&&['vi','vh','vs','vd','v1','v2','vb','first'].every(k=>Number.isFinite(g[k])&&g[k]>=0)));
   }
   root.CovidSim={VERSION,END,fields,nodes,policies,milestones,create,step,buy,setPolicy,invest,valid,dateOf,dayOf,stage};
 })(typeof window==='undefined'?globalThis:window);
