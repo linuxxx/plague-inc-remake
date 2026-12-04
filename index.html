@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>瘟疫公司2（末日）</title>
-<link rel="preload" href="map-data.js?v=selection-first-20261204" as="script">
-<link rel="preload" href="game.js?v=selection-first-20261204" as="script">
-<link rel="stylesheet" href="style.css?v=map-notices-20261204">
+<link rel="preload" href="map-data.js?v=clear-result-20261204" as="script">
+<link rel="preload" href="game.js?v=clear-result-20261204" as="script">
+<link rel="stylesheet" href="style.css?v=clear-result-20261204">
 <style>
 #boot{margin:6px 0;color:#b8bbc6;font-size:12px;text-align:center;cursor:default}
 </style>
@@ -227,7 +227,7 @@
         <h3 id="challengeTitle">本局挑战</h3>
         <p id="challengeDetail">确认开局后会抽取一项可选挑战。</p>
         <p id="challengeProgress"></p>
-        <p id="challengeMedals">挑战徽章 0 / 3</p>
+        <p id="challengeMedals">挑战徽章 0 / 2</p>
       </section>
       <dl>
         <dt>开局</dt><dd>选择病原体和难度，再点选国家并确认。开局会随机出现「首例人类病例」或「动物异常调查」剧情。前者在前 6 个游戏日保持 1 例，后者在调查期保持人类病例为 0，第 6 天出现首例。期间均可收集金色气泡。第一次玩可以选「简单」。</dd>
@@ -286,8 +286,9 @@
   <div class="overlay" id="endScreen" style="display:none">
     <div class="overlay-content">
       <div class="result-detail" role="region" aria-label="本局结果" tabindex="0">
-        <h1 id="endTitle" class="win">全球蔓延</h1>
-        <div class="sub" id="endSub">本局胜利</div>
+        <h1 id="endTitle" class="win">游戏胜利</h1>
+        <div class="sub" id="endSub">达成目标</div>
+        <p class="end-reason" id="endReason"></p>
         <div class="endstats" id="endStats"></div>
         <div class="pathogen-unlock-notice" id="pathogenUnlockNotice" role="status" hidden></div>
         <section class="strategy-ending" id="strategyEnding" aria-labelledby="strategyEndingTitle" hidden>
@@ -296,7 +297,6 @@
           <ul class="strategy-evidence" id="strategyEndingEvidence"></ul>
           <ol class="strategy-history" id="strategyEndingHistory"></ol>
         </section>
-        <div class="challenge-result" id="challengeResult" hidden></div>
       </div>
       <button class="btn" id="btnAgain">再来一局</button>
     </div>
@@ -311,12 +311,12 @@
 <script src="setup.js?v=selection-first-20261204"></script>
 <script src="audio.js?v=safari-return-20261204"></script>
 <script src="tutorial.js?v=mobile-evolution-20261204"></script>
-<script src="challenge.js"></script>
+<script src="challenge.js?v=clear-result-20261204"></script>
 
 <script src="map-effects.js?v=mobile-evolution-20261204"></script>
 <script src="strategy.js?v=mobile-evolution-20261204"></script>
 <script src="strategy-ui.js?v=mobile-evolution-20261204"></script>
-<script src="map-data.js?v=selection-first-20261204"></script>
-<script src="data.js?v=selection-first-20261204"></script>
+<script src="map-data.js?v=clear-result-20261204"></script>
+<script src="data.js?v=clear-result-20261204"></script>
 </body>
 </html>

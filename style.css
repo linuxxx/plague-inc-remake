@@ -787,3 +787,7 @@ button{touch-action:manipulation}
   .cinfo .g>span{display:none}
   .cinfo .g>span:is(:nth-child(2),:nth-child(4),:nth-child(5),:last-child){display:inline-block;margin-right:8px}
 }
+
+#endScreen h1{font-size:clamp(2.25rem,7vw,3.5rem)}
+#endScreen h1.loss{color:#ff998a}
+.end-reason{margin:8px 0 18px;text-align:center;color:var(--ink);font-size:var(--text-body);line-height:1.6}

@@ -2402,9 +2402,10 @@ if (typeof document !== 'undefined') (function(){
         audio.play(S.win ? 'win' : 'lose');
       }
       var tEl = document.getElementById('endTitle');
-      tEl.textContent = S.resultTitle || (S.win ? '全球蔓延' : '解药完成');
-      tEl.className = S.win ? 'win' : '';
-      document.getElementById('endSub').textContent = S.win ? '本局胜利' : '本局失败';
+      tEl.textContent = S.win ? '游戏胜利' : '游戏失败';
+      tEl.className = S.win ? 'win' : 'loss';
+      document.getElementById('endSub').textContent = S.win ? '达成目标' : '失败原因';
+      document.getElementById('endReason').textContent = S.reason || (S.win ? '全球累计感染已达成本局目标。' : '未能维持传播，本局结束。');
       var unlockNotice = document.getElementById('pathogenUnlockNotice');
       var progressResult = pathogenProgress && pathogenProgress.recordResult(S);
       unlockNotice.hidden = !(S.win && (!progressResult || progressResult.newlyCleared || !progressResult.saved));
@@ -2415,7 +2416,7 @@ if (typeof document !== 'undefined') (function(){
         if (progressResult && progressResult.storage === 'sessionStorage') unlockNotice.textContent += '（仅本标签页保存）';
       }
       document.getElementById('endStats').innerHTML =
-        '<span class="rl">' + (S.reason||'') + '</span>存活天数 <b>' + Math.floor(S.day) + '</b><br>'
+        '存活天数 <b>' + Math.floor(S.day) + '</b><br>'
         + '累计感染 <b>' + cumulativeReadout() + '</b> · 当前感染 <b>' + fmt2(S.inf) + '</b><br>'
         + '康复 <b>' + fmt2(S.recovered || 0) + '</b> · 死亡 <b>' + fmt2(S.dead) + '</b><br>'
         + '感染国家 <b>' + S.ctryCount + '/' + MAPDATA.countries.length + '</b>'
