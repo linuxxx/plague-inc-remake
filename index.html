@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>瘟疫公司2（末日）</title>
-<link rel="stylesheet" href="style.css?v=classic-evolution-20261204">
+<link rel="stylesheet" href="style.css?v=bulletin-evolution-20261204">
 <style>
 #boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
   background:#070707;color:#c1b6ad;font-size:1rem;letter-spacing:.04em;z-index:20}
@@ -65,7 +65,7 @@
       <span>应对压力</span><b id="responsePressureValue">监测已启动</b>
     </div>
     <button class="strategy-brief" id="strategyBrief" type="button" aria-controls="strategyData" hidden>
-      <span class="strategy-brief-label">本局目标</span>
+      <span class="strategy-brief-label">局势</span>
       <span class="strategy-brief-copy"><strong id="strategyBriefText"></strong><span class="strategy-brief-detail"><span id="strategyBriefProgress"></span><span id="strategyBriefDeadline"></span></span></span>
       <span aria-hidden="true">›</span>
     </button>
@@ -79,8 +79,8 @@
       <span class="legend"><i class="l0"></i>未感染<i class="l1"></i>感染<i class="l2"></i>死亡</span>
     </div>
     <div class="frame"></div>
-    <div class="flash" id="flash" style="display:none">
-      <div class="fbar"><span>● 突发新闻</span><em id="fTag"></em></div>
+    <div class="flash" id="flash" style="display:none" role="status" aria-live="polite" aria-atomic="true" title="点击收起广播，完整通报可在数据页查看">
+      <div class="fbar"><span>● 广播 · 点击收起</span><em id="fTag"></em></div>
       <div class="fbody"><b id="fTitle"></b><p id="fBody"></p></div>
     </div>
     <div id="bubbles"></div>
@@ -124,7 +124,7 @@
       <div class="drow"><span>病原体</span><b id="dPatho">待定性</b></div>
       <div class="drow"><span>剧情阶段</span><b id="dStoryStage">待开局</b></div>
       <section class="strategy-data" id="strategyData" aria-labelledby="strategyDataTitle" tabindex="-1" hidden>
-        <h2 id="strategyDataTitle">本局目标</h2>
+        <h2 id="strategyDataTitle">局势与通报</h2>
         <div class="strategy-objective" id="strategyObjective" hidden>
           <h3 id="strategyObjectiveTitle"></h3>
           <p id="strategyObjectiveDescription"></p>
@@ -185,8 +185,8 @@
         <dt>地图里程碑</dt><dd>地图覆盖达到新刻度时，自动获得一笔基因点数。下一档的目标和奖励见「数据」页。</dd>
         <dt>进化</dt><dd>页签上的金色数字表示当前可购买的进化数量。卡片会显示点数消耗和增加的游戏属性，部分项目需要先完成前置进化。传播项目按空气、水源、动物接触、虫媒和血液分组。</dd>
         <dt>进化观察</dt><dd>购买传播或症状进化后，「数据」页会记录购买时与随后 8 个游戏日的数值变化，期间其他事件也会计入。出现带致死效果的症状后才会累计死亡。剧情住院是虚构的游戏指标。</dd>
-        <dt>进化选择</dt><dd>人类采取措施后，游戏会暂停并提供传播、症状、能力各一项当前进化候选。购买与原进化树相同：消耗显示的 DNA，满足前置和母体等级要求，获得卡片上的游戏属性。点「继续自行进化」不购买任何项目，返回游戏收集 DNA 或自由安排进化；全部候选都缺少 DNA 时也能继续。</dd>
-        <dt>人类复评</dt><dd>人类会根据上次复评后实际新增的进化及疫情进展调整措施，手动购买与自动突变都会计入。复评可能加强出行限制、病例处置或联合研发。在选择框或进化页购买，效果相同；所有类别都可自由进化。「数据」页会记录进化变化与随后实际采取的人类措施。</dd>
+        <dt>公告与广播</dt><dd>人类采取措施时，会通过新闻和通报公布执行范围、期限及研发变化。广播不会暂停游戏，也不要求选择答案。根据局势在传播、症状、能力页签自由安排进化；需要思考时可自行暂停。错过的公告可在「数据」页查看。</dd>
+        <dt>人类复评</dt><dd>人类会根据上次复评后实际新增的进化及疫情进展调整措施，手动购买与自动突变都会计入。复评可能加强出行限制、病例处置或联合研发。措施会真实影响通道、传播事件和解药进度；进化的时机与方向会改变后续局势。「数据」页会记录进化变化与随后实际采取的人类措施。</dd>
         <dt>临时封控</dt><dd>临时联合封控由人类调度，到期后自动转为各国常规措施。地图与通报会显示执行范围和期限；各国自行采取的机场、港口和陆路封锁仍然有效。购买进化不会直接取消这些措施。</dd>
         <dt>胜负目标</dt><dd>通过传播、症状与能力进化，争取在解药完成前使全球累计感染达到 99.95%。解药达到 100% 或未撑过原有开局压力时失败。结算中的因果回顾会展示实际进化与人类措施。</dd>
         <dt>瘟疫母体</dt><dd>升到 2、3、4、5 级分别需要累计获得 12、30、60、100 点，并成功购买 1、3、5、8 项新进化。累计从本局获得的奖励开始计，花掉的点也算。两项达标后可免费升级母体。母体生命反映当前开局压力与解药进度。</dd>
@@ -199,18 +199,6 @@
       </dl>
     </section>
   </div>
-
-  <dialog class="strategy-dialog" id="strategyDialog" aria-labelledby="strategyTitle" aria-describedby="strategyDescription strategyChoiceNote">
-    <div class="strategy-dialog-heading">
-      <p class="strategy-kicker">人类应对已发生 · 时间已暂停</p>
-      <h2 id="strategyTitle"></h2>
-    </div>
-    <p class="strategy-description" id="strategyDescription"></p>
-    <h3 class="strategy-response-title" id="strategyResponseTitle">进化选择</h3>
-    <div class="strategy-options" id="strategyOptions" role="group" aria-labelledby="strategyResponseTitle"></div>
-    <div class="strategy-continue-options" id="strategyContinueOptions"></div>
-    <p class="strategy-choice-note" id="strategyChoiceNote">购买使用原有 DNA、前置条件和等级规则；也可以继续自行进化。</p>
-  </dialog>
 
   <div class="overlay" id="startScreen">
     <div class="overlay-content">
@@ -263,8 +251,8 @@
 <script src="tutorial.js"></script>
 <script src="challenge.js"></script>
 <script src="map-effects.js"></script>
-<script src="strategy.js?v=classic-evolution-20261204"></script>
-<script src="strategy-ui.js?v=classic-evolution-20261204"></script>
-<script src="data.js?v=classic-evolution-20261204"></script>
+<script src="strategy.js?v=bulletin-evolution-20261204"></script>
+<script src="strategy-ui.js?v=bulletin-evolution-20261204"></script>
+<script src="data.js?v=bulletin-evolution-20261204"></script>
 </body>
 </html>

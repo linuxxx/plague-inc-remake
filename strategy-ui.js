@@ -1,14 +1,8 @@
-/* 人类应对、原树进化选择与因果记录。 */
+/* 人类通报、自由进化与因果记录。 */
 (function () {
   'use strict';
 
-  function create(options) {
-    var onChoose = options && options.onChoose;
-    var dialog = document.getElementById('strategyDialog');
-    var title = document.getElementById('strategyTitle');
-    var description = document.getElementById('strategyDescription');
-    var choices = document.getElementById('strategyOptions');
-    var continueOptions = document.getElementById('strategyContinueOptions');
+  function create() {
     var brief = document.getElementById('strategyBrief');
     var briefText = document.getElementById('strategyBriefText');
     var briefProgress = document.getElementById('strategyBriefProgress');
@@ -19,12 +13,8 @@
     var status = document.getElementById('strategyStatus');
     var history = document.getElementById('strategyHistory');
     var ending = document.getElementById('strategyEnding');
-    var currentDecision = null;
-    var decisionKey = '';
     var worldKey = '';
     var endingKey = '';
-    var previousFocus = null;
-    var choiceButtons = [];
 
     function setText(element, value) {
       value = value == null ? '' : String(value);
@@ -53,102 +43,26 @@
       list.hidden = entries.length === 0;
     }
 
-    function restoreFocus() {
-      var target = previousFocus;
-      previousFocus = null;
-      if (!target || !target.isConnected || target.disabled || !target.getClientRects().length
-          || target.closest('[inert]')) {
-        target = brief.hidden ? document.getElementById('sp0') : brief;
-      }
-      if (target) target.focus({preventScroll:true});
-    }
-
-    function renderDecision(pending) {
-      currentDecision = pending;
-      if (!pending) {
-        decisionKey = '';
-        if (dialog.open) {
-          dialog.close();
-          restoreFocus();
-        }
-        return;
-      }
-      setText(title, pending.title);
-      setText(description, pending.description);
-      var key = pending.id + '|' + pending.options.map(function (option) { return option.id; }).join('|');
-      if (key !== decisionKey) {
-        decisionKey = key;
-        choiceButtons = pending.options.map(function (option) {
-          var button = document.createElement('button');
-          button.type = 'button';
-          button.className = 'strategy-option';
-          button.dataset.choiceId = option.id;
-          var heading = document.createElement('span');
-          heading.className = 'strategy-option-heading';
-          var label = document.createElement('strong');
-          label.className = 'strategy-option-label';
-          var cost = document.createElement('span');
-          cost.className = 'strategy-option-cost';
-          heading.append(label, cost);
-          var detail = document.createElement('span');
-          detail.className = 'strategy-option-detail';
-          var reason = document.createElement('span');
-          reason.className = 'strategy-option-reason';
-          button.append(heading, detail, reason);
-          button.addEventListener('click', function () {
-            if (button.disabled || !currentDecision) return;
-            if (typeof onChoose === 'function') onChoose(button.dataset.choiceId);
-          });
-          return button;
-        });
-        choices.replaceChildren.apply(choices, choiceButtons.filter(function (button) { return button.dataset.choiceId !== 'continue'; }));
-        continueOptions.replaceChildren.apply(continueOptions, choiceButtons.filter(function (button) { return button.dataset.choiceId === 'continue'; }));
-        choices.scrollTop = 0;
-      }
-      pending.options.forEach(function (option, index) {
-        var button = choiceButtons[index];
-        button.disabled = !!option.disabled;
-        button.dataset.cat = option.cat || '';
-        setText(button.querySelector('.strategy-option-label'), option.label);
-        var cost = button.querySelector('.strategy-option-cost');
-        cost.hidden = !option.nodeId || !Number.isFinite(option.cost);
-        setText(cost, option.cost + ' DNA');
-        setText(button.querySelector('.strategy-option-detail'), option.description);
-        var reason = button.querySelector('.strategy-option-reason');
-        setText(reason, option.disabledReason);
-        reason.hidden = !option.disabledReason;
-      });
-      if (!dialog.open) {
-        previousFocus = document.activeElement;
-        dialog.showModal();
-        var first = dialog.querySelector('button:enabled');
-        if (first) first.focus({preventScroll:true});
-      }
-    }
-
     function render(view) {
       brief.hidden = !view;
       data.hidden = !view;
       if (!view) {
         worldKey = '';
-        renderDecision(null);
         return;
       }
       var lines = view.statusLines || [];
       var entries = view.history || [];
       var objective = view.objective || null;
-      var nextText = view.pending ? '进化选择：购买项目或继续自行进化'
-        : Number.isFinite(view.nextDay) ? '下次人类复评：第 ' + Math.ceil(view.nextDay) + ' 天'
+      var nextText = Number.isFinite(view.nextDay) ? '下次人类复评：第 ' + Math.ceil(view.nextDay) + ' 天'
         : '继续进化，争取在解药完成前达成全球目标';
       var key = JSON.stringify([lines, entries, nextText, objective]);
       if (key !== worldKey) {
         worldKey = key;
-        var compactNext = view.pending ? '选择下一项进化'
-          : Number.isFinite(view.nextDay) ? '第 ' + Math.ceil(view.nextDay) + ' 天人类复评' : '查看进化与人类应对';
+        var compactNext = Number.isFinite(view.nextDay) ? '第 ' + Math.ceil(view.nextDay) + ' 天人类复评' : '查看进化与人类应对';
         var deadlineText = objective && Number.isFinite(objective.deadline)
           ? '下次人类复评：第 ' + Math.ceil(objective.deadline) + ' 天' : objective && objective.deadline || '';
         var progressText = objective && objective.progress != null ? objective.progress : '';
-        brief.dataset.kind = objective && objective.kind || 'pending';
+        brief.dataset.kind = objective && objective.kind || 'bulletin';
         setText(briefText, objective ? objective.title : compactNext);
         setText(briefProgress, progressText);
         setText(briefDeadline, deadlineText);
@@ -170,7 +84,6 @@
         document.getElementById('strategyHistoryTitle').hidden = entries.length === 0;
         renderHistory(history, entries);
       }
-      renderDecision(view.pending);
     }
 
     function showEnding(result) {
@@ -192,13 +105,6 @@
       renderHistory(document.getElementById('strategyEndingHistory'), result.history || []);
     }
 
-    dialog.addEventListener('cancel', function (event) { event.preventDefault(); });
-    dialog.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    });
     brief.addEventListener('click', function () {
       var help = document.getElementById('guideHelp');
       if (help && !help.hidden) document.getElementById('guideClose').click();
@@ -208,7 +114,7 @@
       data.focus({preventScroll:true});
     });
 
-    return {render:render, showEnding:showEnding, isOpen:function () { return dialog.open; }};
+    return {render:render, showEnding:showEnding};
   }
 
   window.GameStrategyUI = {create:create};

@@ -221,45 +221,14 @@ function strategyContext(s) {
     reportIds:reported.map(function(c){ return c.i; }),
     isolatedIds:s.cs.filter(countryIsolated).map(function(c){ return c.i; }),
     countries:s.cs, motherCountry:s.motherCountry, coverage:s.totalPop ? (s.inf + s.dead) / s.totalPop : 0,
-    evolutionOptions:strategyEvolutionOptions(s), purchases:purchases.map(function(p){ return Object.assign({}, p); }),
+    purchases:purchases.map(function(p){ return Object.assign({}, p); }),
     observedEvolutions:NODES.filter(function(n){ return s.owned[n.id]; }).map(function(n){
       return {id:n.id, cat:n.cat, name:n.n, automatic:!purchasedIds.has(n.id)};
     })};
 }
 
-function strategyPending(s) {
-  return !!(s.strategy && s.strategy.pending && !s.over);
-}
-
-function strategyEvolutionOptions(s) {
-  var names = {tra:'传播', sym:'症状', abi:'能力'};
-  var ranks = {'':0, points:1, prerequisite:2, tier:3, 'human-case':4, start:5};
-  return ['tra', 'sym', 'abi'].map(function(category){
-    var pool = NODES.filter(function(n){ return n.cat === category && !s.owned[n.id]; });
-    pool.sort(function(a, b){
-      var ac = nodeCost(s, a), bc = nodeCost(s, b);
-      var ar = nodeLockReason(s, a, ac, true), br = nodeLockReason(s, b, bc, true);
-      return ranks[ar] - ranks[br] || nodeSystemLevel(a) - nodeSystemLevel(b) || ac - bc;
-    });
-    var node = pool[0];
-    if (!node) return {id:'complete:' + category, cat:category, label:names[category] + '进化已完成',
-      description:'这一类别的现有项目均已获得。', cost:0, disabled:true, disabledReason:'可选择其他类别，或继续自行进化'};
-    var cost = nodeCost(s, node), lock = nodeLockReason(s, node, cost, true), reason = '';
-    if (lock === 'points') reason = '还缺 ' + Math.max(1, cost - Math.floor(s.dna)) + ' 点 DNA';
-    else if (lock === 'tier') reason = '需要母体 ' + nodeSystemLevel(node) + ' 级';
-    else if (lock === 'human-case') reason = '首例人类病例出现后开放';
-    else if (lock === 'start') reason = '确认起始国家后开放';
-    else if (lock === 'prerequisite') reason = '先完成：' + node.req.filter(function(id){ return !s.owned[id]; }).map(function(id){
-      return NODES.find(function(n){ return n.id === id; }).n;
-    }).join('、');
-    return {id:'evolve:' + node.id, nodeId:node.id, cat:category, label:node.n, cost:cost,
-      description:names[category] + '进化 · ' + evolutionEffectText(node, s), disabled:!!lock, disabledReason:reason};
-  });
-}
-
-function applyStrategyEffects(s, effects, actor) {
+function applyStrategyEffects(s, effects) {
   (effects || []).forEach(function(effect){
-    if (actor === 'player' && effect.type !== 'news') return;
     if (effect.type === 'closure') {
       effect.ids.forEach(function(id){ if (s.cs[id]) s.cs[id].storyClosure = !!effect.closed; });
       s.storyRoutesChanged = true;
@@ -281,20 +250,6 @@ function applyStrategyEffects(s, effects, actor) {
   });
 }
 
-function chooseStrategy(s, optionId) {
-  if (!s.started || s.over || !s.strategy) return false;
-  var previous = JSON.parse(JSON.stringify(s.strategy));
-  var result = GameStrategy.choose(s.strategy, optionId, strategyContext(s));
-  if (!result.ok) return false;
-  if (result.nodeId && !buyNode(s, result.nodeId)) {
-    s.strategy = previous;
-    return false;
-  }
-  s.lastDecisionNode = result.nodeId || null;
-  applyStrategyEffects(s, result.effects, 'player');
-  return true;
-}
-
 function awardMapRewards(s) {
   var reward = MAP_REWARDS[s.mapRewardIndex];
   while (reward && s.ctryCount * 100 >= s.cs.length * reward.coverage) {
@@ -307,7 +262,7 @@ function awardMapRewards(s) {
 
 function canUpgradeSystem(s) {
   var next = SYSTEM_UPGRADES[s.systemLevel];
-  return s.started && !s.over && !strategyPending(s) && !!next && s.dnaEarned >= next.points && s.purchasedEvolutions >= next.evolutions;
+  return s.started && !s.over && !!next && s.dnaEarned >= next.points && s.purchasedEvolutions >= next.evolutions;
 }
 
 function upgradeSystem(s) {
@@ -431,8 +386,7 @@ function advanceCountryResponses(s) {
   });
 }
 
-function nodeLockReason(s, node, cost, ignoreDecision) {
-  if (!ignoreDecision && strategyPending(s)) return 'decision';
+function nodeLockReason(s, node, cost) {
   if (!nodeUnlocked(s, node)) return 'tier';
   if (!s.started) return 'start';
   if (s.originType === 'animal' && !s.firstHumanCase
@@ -575,7 +529,7 @@ function advanceInternationalResponse(s, caseShare) {
 }
 
 function tickSim(s, dt) {   // dt: 天
-  if (!s.started || s.over || strategyPending(s) || dt <= 0) return;
+  if (!s.started || s.over || dt <= 0) return;
   if (s.day < OPENING_OBSERVATION_DAYS) {
     var observationDays = Math.min(dt, OPENING_OBSERVATION_DAYS - s.day);
     s.day += observationDays;
@@ -775,7 +729,7 @@ function endGame(s, win, reason, resultTitle) {
 
 /* 点击气泡 */
 function popBubble(s, b) {
-  if (s.over || b.blocked || strategyPending(s)) return false;
+  if (s.over || b.blocked) return false;
   if (b.t === 'dna') creditDna(s, b.v || 1);
   else {
     if (!s.firstHumanCase && s.originType === 'animal') return false;
@@ -803,19 +757,7 @@ if (typeof document !== 'undefined') (function(){
   var audio = window.GameAudio;
   var guide = window.GameGuide;
   var challenge = window.GameChallenge;
-  var strategyUI = window.GameStrategyUI ? window.GameStrategyUI.create({onChoose:function(optionId){
-    if (challenge && optionId.indexOf('evolve:') === 0) challenge.update(S.day, Math.floor(S.dna));
-    if (!chooseStrategy(S, optionId)) return;
-    lastT = 0;
-    updateHud();
-    if (S.lastDecisionNode) {
-      evolutionPurchasedFeedback(S.lastDecisionNode);
-      var node = NODES.find(function(n){ return n.id === S.lastDecisionNode; });
-      var tab = document.querySelector('.tabs button[data-cat="' + node.cat + '"]');
-      if (tab) tab.click();
-    } else if (audio) audio.play('news');
-    updateHud(); renderNodes(); render();
-  }}) : null;
+  var strategyUI = window.GameStrategyUI ? window.GameStrategyUI.create() : null;
 
   function renderStrategy(){
     var feedback = document.getElementById('bubbleFeedback');
@@ -973,7 +915,7 @@ if (typeof document !== 'undefined') (function(){
   }
 
   function gameClockPaused(){
-    return S.speed <= 0 || helpOpen() || strategyPending(S) || document.hidden;
+    return S.speed <= 0 || helpOpen() || document.hidden;
   }
 
   var W = 0, H = 0, DPR = 1, paths = [];
@@ -1294,7 +1236,7 @@ if (typeof document !== 'undefined') (function(){
     positionBubble(b);
     el.addEventListener('click', function(ev){
       ev.stopPropagation();
-      if (S.over || helpOpen() || strategyPending(S)) return;
+      if (S.over || helpOpen()) return;
       var before = Math.round(S.cs[b.ci].inf);
       var applied = popBubble(S, b);
       el.remove(); S.bubbles.splice(S.bubbles.indexOf(b),1);
@@ -1362,10 +1304,9 @@ if (typeof document !== 'undefined') (function(){
       var previousSymptom = S.lastSymptom;
       var playedDays = real / BAL.daySec * sp;
       tickSim(S, playedDays);
-      if (strategyPending(S)) updateHud();
       advanceOpeningPressure(S);
       closeEvolutionObservations(S);
-      if (!S.over && !strategyPending(S)) {
+      if (!S.over) {
         S.routeEvents.splice(0).forEach(function(route){
           addMapEffect(route.mode === 'sea' ? 'water' : route.mode, route.from, route.to);
         });
@@ -1555,7 +1496,7 @@ if (typeof document !== 'undefined') (function(){
   }
 
   function renderNodes(){
-    var statusSig = S.started + '|' + S.firstHumanCase + '|' + S.over + '|' + S.diff + '|' + Math.floor(S.dna) + '|' + Object.keys(S.owned).length + '|' + S.nextUpgradeDiscount + '|' + S.systemLevel + '|' + strategyPending(S);
+    var statusSig = S.started + '|' + S.firstHumanCase + '|' + S.over + '|' + S.diff + '|' + Math.floor(S.dna) + '|' + Object.keys(S.owned).length + '|' + S.nextUpgradeDiscount + '|' + S.systemLevel;
     if (statusSig !== availabilitySig) {
       availabilitySig = statusSig;
       renderTabAvailability();
@@ -1592,10 +1533,7 @@ if (typeof document !== 'undefined') (function(){
         var icon = owned ? '✓' : (available ? '↑' : '🔒');
         var reason = '';
         var explanation = '';
-        if (lock === 'decision') {
-          reason = '先完成决策';
-          explanation = '购买一项进化，或选择继续自行进化';
-        } else if (lock === 'tier') {
+        if (lock === 'tier') {
           var level = nodeSystemLevel(n);
           reason = '需母体' + level + '级';
           explanation = '需要瘟疫母体 ' + level + ' 级';
@@ -2050,7 +1988,7 @@ if (typeof document !== 'undefined') (function(){
 
   var hudTimer = setInterval(function(){
     updateHud();
-    if (!S.over && !helpOpen() && !strategyPending(S) && !document.hidden) tickFlash();
+    if (!S.over && !helpOpen() && !document.hidden) tickFlash();
     if (!S.over) renderNodes();
     if (S.over) checkEnd();
   }, 400);

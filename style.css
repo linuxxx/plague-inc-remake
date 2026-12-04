@@ -399,11 +399,11 @@ button{touch-action:manipulation}
    box-shadow:inset 0 0 0 1px rgba(150,120,100,.12), inset 0 0 40px rgba(0,0,0,.55)}
 
 /* ============ 突发新闻 ============ */
-.flash{position:absolute;left:9px;right:9px;top:32px;z-index:8;overflow:hidden;cursor:pointer;
+.flash{position:absolute;left:9px;right:9px;top:32px;z-index:8;max-height:min(240px,calc(100% - 46px));overflow-y:auto;overscroll-behavior:contain;cursor:pointer;
    border:1px solid #825b62;border-radius:var(--radius);box-shadow:0 10px 26px #080b14b3;
    animation:slidein .35s cubic-bezier(.2,.9,.3,1)}
 @keyframes slidein{from{transform:translateY(-12px)}to{transform:none}}
-.flash .fbar{display:flex;align-items:center;justify-content:space-between;padding:3px 8px;
+.flash .fbar{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:3px 8px;
    background:#422b37;border-bottom:1px solid #674552}
 .flash .fbar span{font-size:var(--text-detail);letter-spacing:.06em;color:#ff907c}
 .flash .fbar em{font-style:normal;font-size:var(--text-detail);color:#e1bc8a;font-weight:700}
@@ -442,7 +442,7 @@ button{touch-action:manipulation}
 .observation-delta{color:#eadcff;font-weight:700}
 .dnote{margin-top:auto;padding:8px 8px 3px;font-size:var(--text-small);color:var(--muted);line-height:1.5}
 
-/* ============ 进化选择与人类应对 ============ */
+/* ============ 局势通报与人类应对 ============ */
 .strategy-data{flex:none;min-width:0;margin:6px 0;padding:8px;border:1px solid #496071;
    border-radius:var(--radius);background:#1b2731;color:#ccdde7;overflow-wrap:anywhere}
 .strategy-data h2{margin:0;color:#dbf2fb;font-size:var(--text-body);line-height:1.35}
@@ -468,37 +468,6 @@ button{touch-action:manipulation}
    background:#354554;color:#cde4f4;font-size:var(--text-detail);font-weight:700;line-height:1.3}
 .strategy-history li[data-actor="player"]{border-color:#6b586e;background:#302735}
 .strategy-history li[data-actor="player"] .strategy-history-actor{background:#59445c;color:#f0d6ed}
-.strategy-dialog{width:min(560px,calc(100vw - 24px));max-width:none;max-height:calc(100vh - 24px);
-   max-height:calc(100dvh - 24px);margin:auto;padding:16px;border:1px solid #7598aa;border-radius:20px;
-   background:linear-gradient(145deg,#243440,#19212d 65%);color:#e9f2f7;box-shadow:0 18px 70px #0009;overflow:hidden}
-.strategy-dialog[open]{display:flex;flex-direction:column;gap:10px}
-.strategy-dialog::backdrop{background:#060c16a8;backdrop-filter:blur(3px)}
-.strategy-dialog-heading{flex:none;min-width:0}
-.strategy-kicker{margin:0 0 5px;font-size:var(--text-detail);font-weight:700;letter-spacing:.05em;line-height:1.35;color:#a8d3e2}
-.strategy-dialog h2{margin:0;font-size:1.25rem;line-height:1.3;overflow-wrap:anywhere}
-.strategy-description{flex:none;margin:0;max-height:min(24vh,150px);overflow-y:auto;overscroll-behavior:contain;
-   font-size:var(--text-body);line-height:1.5;color:#c8dae5;overflow-wrap:anywhere}
-.strategy-response-title{flex:none;margin:0;font-size:var(--text-small);line-height:1.35;color:#efd3ec}
-.strategy-options{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-auto-rows:max-content;align-content:start;gap:8px;padding:2px;
-   scrollbar-color:#6f8c9b #192530;scrollbar-width:thin}
-.strategy-option{display:block;width:100%;min-width:0;min-height:58px;padding:11px 12px;border:1px solid #658597;
-   border-radius:var(--radius);background:#2c424f;color:#eef8fc;font:inherit;text-align:left;cursor:pointer;
-   box-shadow:inset 0 1px #c6ecff12;transition:background-color .16s,border-color .16s}
-.strategy-option-heading{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.strategy-option-cost{flex:none;padding:3px 7px;border:1px solid #746449;border-radius:8px;background:#3d3323;color:#ffe2a9;
-   font-size:var(--text-detail);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
-.strategy-option-cost[hidden]{display:none}
-.strategy-continue-options{flex:none;min-width:0}
-.strategy-continue-options .strategy-option{min-height:48px;background:#1e2a34;border-color:#596e7b}
-.strategy-option-label{flex:1;min-width:0;font-size:var(--text-body);line-height:1.35;overflow-wrap:anywhere}
-.strategy-option-detail{display:block;margin-top:5px;color:#d0e0e9;font-size:var(--text-small);line-height:1.45;overflow-wrap:anywhere}
-.strategy-option-reason{display:block;margin-top:5px;color:#efc1ae;font-size:var(--text-small);line-height:1.35}
-.strategy-option-reason[hidden]{display:none}
-.strategy-option:disabled{background:#202b34;border-color:#455563;color:#a5b3be;box-shadow:none;cursor:default}
-.strategy-option:disabled .strategy-option-detail{color:#a9b9c4}
-.strategy-option:focus-visible{outline:2px solid #ffdaa3;outline-offset:-3px;border-color:#ffdba6}
-.strategy-option:enabled:active{background:#365768}
-.strategy-choice-note{flex:none;margin:0;color:#aebfcd;font-size:var(--text-detail);line-height:1.4;overflow-wrap:anywhere}
 .strategy-ending{margin:10px 0 0;padding:10px;border:1px solid #496071;border-radius:var(--radius);background:#1c2935;
    color:#d0e0e9;text-align:left;overflow-wrap:anywhere}
 .strategy-ending h2{margin:0;color:#e2f2f9;font-size:var(--text-title);line-height:1.35}
@@ -507,19 +476,6 @@ button{touch-action:manipulation}
    background:#1c302b;color:#c5e2d4;font-size:var(--text-small);line-height:1.5}
 .strategy-evidence[hidden]{display:none}
 .strategy-evidence li+li{margin-top:3px}
-@media (hover:hover){.strategy-option:enabled:hover{background:#365363;border-color:#a0c6d7}}
-@media (max-height:420px){
-   .strategy-dialog{padding:10px 12px;border-radius:14px}
-   .strategy-dialog[open]{gap:6px}
-   .strategy-dialog h2{font-size:1.0625rem}
-   .strategy-kicker{margin-bottom:2px}
-   .strategy-option{padding:8px 10px}
-   .strategy-description{max-height:16vh}
-   .strategy-choice-note{display:none}
-   .strategy-continue-options .strategy-option{min-height:44px}
-}
-@media (prefers-reduced-motion:reduce){.strategy-option{transition:none}}
-
 /* ============ 玩法引导 ============ */
 .guide-toggle,.guide-step button,.guide-help button{min-width:44px;min-height:34px;padding:0 8px;border:1px solid #4b4e61;
    border-radius:var(--radius-sm);background:var(--surface-raised);color:var(--ink);font:inherit;font-size:var(--text-small);cursor:pointer}

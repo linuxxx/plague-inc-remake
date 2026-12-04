@@ -1,4 +1,4 @@
-/* 人类复评与现有进化树：选择购买原有节点，后续措施依据实际进化变化。 */
+/* 人类复评自动执行并发布公告；玩家自由进化，后续措施依据实际进化变化。 */
 (function (root) {
   'use strict';
 
@@ -61,7 +61,6 @@
     }).join('、');
     return names + (ids.length > 3 ? '等 ' + ids.length + ' 国' : '');
   }
-  function news(text) { return { type: 'news', text: text }; }
   function bulletin(title, body) { return { type: 'bulletin', agency: '国际应对协调组', title: title, body: body }; }
   function record(run, day, actor, title, choice, effect) {
     run.history.push({ day: Math.floor(day), actor: actor, title: title, choice: choice, effect: effect });
@@ -74,8 +73,8 @@
       teamCount: 2 + randomInt(rng, 3),
       eventDays: [30 + randomInt(rng, 16), 90 + randomInt(rng, 26), 170 + randomInt(rng, 41)],
       preplans: [PLANS[randomInt(rng, 3)], PLANS[randomInt(rng, 3)], PLANS[randomInt(rng, 3)]],
-      stage: 0, pending: null, lastReviewDay: null, plan: null, researchPace: null,
-      observedIds: [], reviews: [], selections: [], history: [],
+      stage: 0, lastReviewDay: null, plan: null, researchPace: null,
+      observedIds: [], reviews: [], history: [],
       storyClosedIds: [], closureUntil: {}, lastHumanAction: ''
     };
   }
@@ -130,12 +129,14 @@
       var targets = list.slice(0, run.teamCount * (stage === 1 ? 1 : 2));
       var until = Math.ceil(day + CLOSURE_DAYS[index]);
       effects.push(closeCountries(run, targets, until));
-      detail = targets.length ? '人类对' + countryList(ctx, targets) + '实施临时出行限制，关闭其出入通道至第 ' + until + ' 天。'
+      detail = targets.length ? '人类对' + countryList(ctx, targets) + '实施临时出行限制，关闭航空、海运和陆路出入通道至第 ' + until + ' 天，相关跨国传播路线同步中断。'
         : '目前没有需要纳入临时出行限制的报告国。';
     } else if (plan === 'clinical') {
       var level = stage === 3 ? 3 : 2;
       effects.push({ type: 'response', ids: list.slice(), level: level });
-      detail = '人类对 ' + list.length + ' 个报告国落实最低「' + (level === 3 ? '应急动员' : '协同应对') + '」要求，已有更高等级措施继续保持。';
+      detail = '人类对 ' + list.length + ' 个报告国持续落实最低「' + (level === 3 ? '应急动员' : '协同应对') + '」要求，已有更高等级措施继续保持。';
+      if (list.length) detail += level === 3 ? '当地红色气泡传播事件会被拦截。' : '当地红色气泡传播事件的效果最多保留 40%。';
+      if (list.length) detail += '各国应对等级同时累加解药研发压力。';
     } else {
       detail = '人类集中联合研究资源，本轮不新增临时出行限制；已有国家措施与未到期的联合限制继续执行。';
     }
@@ -152,71 +153,26 @@
     run.plan = plan;
     run.researchPace = pace;
     run.lastHumanAction = fullDetail;
-    run.pending = { id: 'evolution-review-' + stage, stage: stage, plan: plan, description: fullDetail };
-    effects.push(bulletin(title, fullDetail), news('人类措施已生效，时间暂停。可购买一项现有进化，或继续自行安排。'));
+    effects.push(bulletin(title, detail));
     return effects;
-  }
-  function evolutionOptions(ctx) {
-    var seen = new Set();
-    return (Array.isArray(ctx && ctx.evolutionOptions) ? ctx.evolutionOptions : []).filter(function (entry) {
-      if (!entry || typeof entry.nodeId !== 'string' || entry.id !== 'evolve:' + entry.nodeId
-          || CATEGORIES.indexOf(entry.cat) < 0 || seen.has(entry.id)) return false;
-      seen.add(entry.id);
-      return true;
-    }).map(function (entry) {
-      return { id: entry.id, nodeId: entry.nodeId, cat: entry.cat, label: entry.label, description: entry.description,
-        cost: entry.cost, disabled: !!entry.disabled, disabledReason: entry.disabledReason || '' };
-    });
-  }
-  function pendingView(run, ctx) {
-    if (!run.pending) return null;
-    var options = evolutionOptions(ctx);
-    options.push({ id: 'continue', label: '继续自行进化', description: '不购买任何项目，返回地图和进化树自行安排。',
-      cost: 0, disabled: false, disabledReason: '' });
-    return { id: run.pending.id, title: '面对' + PLAN_NAMES[run.pending.plan] + '，选择进化',
-      description: run.pending.description + '下列项目来自原有进化树，按当前 DNA 消耗、前置与等级条件购买。', options: options };
   }
   function advance(run, ctx) {
     if (!run || !ctx || ended(ctx)) return [];
     var effects = expireClosures(run, ctx);
-    if (run.pending || run.stage >= 3) return effects;
+    if (run.stage >= 3) return effects;
     return dayOf(ctx) >= nextReviewDay(run, ctx) ? effects.concat(humanReview(run, ctx)) : effects;
-  }
-  function choose(run, optionId, ctx) {
-    if (!run || !ctx || !run.pending || ended(ctx)) return { ok: false, effects: [] };
-    var selected = pendingView(run, ctx).options.find(function (entry) { return entry.id === optionId; });
-    if (!selected || selected.disabled) return { ok: false, effects: [] };
-    var day = dayOf(ctx), selection = { day: day, review: run.pending.stage, id: optionId };
-    var detail, message;
-    if (optionId === 'continue') {
-      detail = '未购买任何进化，继续在原进化树自行安排。后续人类复评仍依据实际进化变化。';
-      message = '继续自行进化，本次未购买项目。';
-    } else {
-      selection.nodeId = selected.nodeId;
-      selection.cat = selected.cat;
-      selection.cost = selected.cost;
-      detail = '按原进化树购买，消耗 ' + selected.cost + ' DNA。' + selected.description
-        + '。本次购买会计入实际进化记录。';
-      message = '已选择「' + selected.label + '」，实际效果按原进化树生效。';
-    }
-    run.selections.push(selection);
-    record(run, day, 'player', '进化选择', selected.label, detail);
-    run.pending = null;
-    var result = { ok: true, effects: [news(message)] };
-    if (selected.nodeId) result.nodeId = selected.nodeId;
-    return result;
   }
   function objective(run, ctx) {
     var counts = countsOf(observed(ctx));
-    return { kind: 'evolution', title: '进化与人类应对',
-      description: '通过原有传播、症状、能力进化应对人类措施。胜负仍由感染目标、解药和原有生存条件决定。',
+    return { kind: 'evolution', title: '人类应对动态',
+      description: '公告记录已生效的人类措施。自行判断传播、症状、能力的进化时机；传播受阻或解药完成会影响胜负。',
       progress: '传播 ' + counts.tra + ' · 症状 ' + counts.sym + ' · 能力 ' + counts.abi
         + ' · 人类：' + (run.plan ? PLAN_NAMES[run.plan] : '等待复评'), deadline: nextReviewDay(run, ctx) };
   }
   function view(run, ctx) {
-    if (!run) return { pending: null, statusLines: [], history: [], nextDay: null, objective: null };
+    if (!run) return { statusLines: [], history: [], nextDay: null, objective: null };
     ctx = ctx || {};
-    var lines = ['传播、症状、能力均按原有 DNA、前置和等级规则开放。'];
+    var lines = ['公告与广播不暂停时间。传播、症状、能力均可在原进化树自行安排。'];
     if (run.plan) lines.push('当前人类措施：' + PLAN_NAMES[run.plan] + ' · 联合研发效率 ×' + run.researchPace.toFixed(2)
       + ' · 研发进度 ' + cureText(ctx) + '%');
     if (run.storyClosedIds.length) {
@@ -229,16 +185,13 @@
     if (run.stage === 1) lines.push('报告国达到 20 且距上次复评满 25 天，下一次复评可提前。');
     if (run.stage === 2) lines.push('研发达到 55% 且距上次复评满 25 天，下一次复评可提前。');
     if (run.stage >= 3) lines.push('本局复评已完成，继续原有感染目标与解药竞争。');
-    return { pending: ctx.over ? null : pendingView(run, ctx), statusLines: lines, history: copyHistory(run),
-      nextDay: ctx.over || run.pending ? null : nextReviewDay(run, ctx), objective: objective(run, ctx) };
+    return { statusLines: lines, history: copyHistory(run),
+      nextDay: ctx.over ? null : nextReviewDay(run, ctx), objective: objective(run, ctx) };
   }
   function ending(run, ctx) {
     ctx = ctx || {};
-    var purchases = purchased(ctx), actual = observed(ctx), purchaseIds = new Set(purchases.map(function (entry) { return entry.id; }));
-    var successful = run ? run.selections.filter(function (entry) { return entry.nodeId && purchaseIds.has(entry.nodeId); }).length : 0;
-    var continued = run ? run.selections.filter(function (entry) { return entry.id === 'continue'; }).length : 0;
-    var summary = '本局实际完成 ' + purchases.length + ' 项主动进化，其中通过复评提示购买 ' + successful + ' 项。';
-    if (continued) summary += '另有 ' + continued + ' 次选择返回原进化树自行安排。';
+    var purchases = purchased(ctx), actual = observed(ctx);
+    var summary = '本局自主完成 ' + purchases.length + ' 项进化。';
     if (ctx.win) summary += '全球感染目标达成。';
     else if (ctx.over && cure(ctx) >= 100) summary += '人类联合解药先完成，本局结束。';
     else if (ctx.over) summary += ctx.reason || '本局按原有生存条件结束。';
@@ -253,5 +206,5 @@
     return { title: '因果回顾', summary: summary, history: run ? copyHistory(run) : [], evidence: evidence };
   }
 
-  root.GameStrategy = { createRun: createRun, advance: advance, choose: choose, view: view, ending: ending };
+  root.GameStrategy = { createRun: createRun, advance: advance, view: view, ending: ending };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
