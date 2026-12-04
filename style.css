@@ -791,3 +791,10 @@ button{touch-action:manipulation}
 #endScreen h1{font-size:clamp(2.25rem,7vw,3.5rem)}
 #endScreen h1.loss{color:#ff998a}
 .end-reason{margin:8px 0 18px;text-align:center;color:var(--ink);font-size:var(--text-body);line-height:1.6}
+
+/* 症状音效与退化是两个独立按钮，避免点击已进化卡片时误消费。 */
+.node-wrap{display:flex;flex-direction:column;min-width:0;gap:4px}
+.node-wrap>.node{width:100%;flex:1}
+.node-devolve{min-height:32px;border:1px solid #8e7161;border-radius:10px;background:#29211d;color:#f0d8bf;cursor:pointer;font:inherit;font-size:.82rem}
+.node-devolve:disabled{opacity:.45;cursor:default}
+.node-devolve:focus-visible{outline:2px solid #ffe0a2;outline-offset:2px}

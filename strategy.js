@@ -2,7 +2,6 @@
 (function (root) {
   'use strict';
 
-  var WORLD_TARGET = 0.9995;
   var CATEGORIES = ['tra', 'sym', 'abi'];
   var PLAN_FOR_CATEGORY = { tra: 'border', sym: 'clinical', abi: 'research' };
   var PLAN_NAMES = { border: '出行限制', clinical: '病例协同', research: '联合研究' };
@@ -89,7 +88,7 @@
     });
   }
   function ended(ctx) {
-    return !!(ctx && ctx.over) || cure(ctx) >= 100 || number(ctx && ctx.coverage, 0) >= WORLD_TARGET;
+    return !!(ctx && ctx.over) || cure(ctx) >= 100;
   }
   function countryList(ctx, ids) {
     var names = ids.slice(0, 3).map(function (id) {
@@ -252,7 +251,7 @@
     ctx = ctx || {};
     var purchases = purchased(ctx), actual = observed(ctx);
     var summary = '主动进化 ' + purchases.length + ' 项。';
-    if (ctx.win) summary += '全球感染目标达成。';
+    if (ctx.win) summary += '全球崩溃目标达成。';
     else if (ctx.over && cure(ctx) >= 100) summary += '解药率先完成。';
     else if (ctx.over) summary += ctx.reason || '本局按原有生存条件结束。';
     var automatic = actual.filter(function (entry) { return entry.automatic; }).length;

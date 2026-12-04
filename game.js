@@ -5,7 +5,7 @@ var BAL = {
   kLand: 0.0045,          // 陆路跨境
   kAir: 0.055,            // 空港
   kSea: 0.035,            // 海港
-  deathCoef: 0.00045,     // 致死系数
+  deathCoef: 0.0010,     // 致死系数
   cureBase: 0.15,
   cureNoticeSev: 8,       // 严重性超过此值，各国开始重视
   dnaBubbleStartDays: 6, // 零星病例的基础收集间隔，随当前感染规模缩短。
@@ -19,6 +19,7 @@ var DIFFICULTIES = {
   normal: { name:'普通', points:3, costMul:1.25, cureMul:1.68, latePressure:1.12, note:'病例会逐步恢复，需要建立持续传播。公开疫情扩大后，人类研发投入会增加。' },
   hard: { name:'困难', points:3, costMul:1.35, cureMul:1.90, note:'进化更贵，解药研发更快。传播不足时，病例恢复会使传播链消退。' }
 };
+var WORLD_DEATH_TARGET = 0.95;
 var EVOLUTION_OBSERVATION_DAYS = 8;
 var EVOLUTION_OBSERVATION_LIMIT = 3;
 var WHO_RESPONSE_COUNTRIES = 3;
@@ -126,7 +127,7 @@ function newGame(pid, startIdx, diff) {
              airC:false, seaC:false, landC:false, storyClosure:false, mil:0 };
   });
   var s = {
-    pid:pid, p:p, day:0, dna:rules.points, dnaEarned:0, purchasedEvolutions:0, systemLevel:1, speed:1, phase:'play',
+    pid:pid, p:p, day:0, dna:rules.points, dnaEarned:0, infectionRewarded:1, dnaBubbleReserve:6, purchasedEvolutions:0, systemLevel:1, speed:1, phase:'play',
     started:false, over:false, win:false, resultKind:null, cure:0, cureOn:false, storyResearchPace:1, originType:'human', firstHumanCase:false,
     inf:0, recovered:0, uniqueInfected:0, reinfections:0, dead:0, cs:cs, mods:{inf:0,sev:0,let:0,cold:0,hot:0,arid:0,drug:0,harden:0,mut:0,air:0,sea:0,dna:0,immune:0},
     owned:{}, purchasedEffects:{}, evolutionPurchases:[], news:[], responseReports:[], blockedEvents:0, mapRewardIndex:0, ctryCount:0, reportedCount:0, totalPop:0,
@@ -211,6 +212,36 @@ function creditDna(s, amount) {
   if (amount <= 0) return;
   s.dna += amount;
   s.dnaEarned += amount;
+}
+
+// 首次感染才产生新资源；对数奖励让开局可成长，同时限制后期通胀。
+function awardInfectionDna(s) {
+  var reached = Math.max(1,s.uniqueInfected);
+  if (reached <= s.infectionRewarded) return;
+  var progress = 12 * Math.log10((1+reached)/(1+s.infectionRewarded));
+  s.infectionRewarded = reached;
+  creditDna(s, progress * (1+s.mods.dna) * s.p.dna);
+  s.dnaBubbleReserve += progress * 1.2;
+}
+function reserveDnaBubble(s, desired) {
+  var value = Math.min(desired,Math.floor(s.dnaBubbleReserve + 1e-9));
+  if (value < 1) return 0;
+  s.dnaBubbleReserve = Math.max(0,s.dnaBubbleReserve-value);
+  return value;
+}
+function researchCapacity(s) {
+  var severity = stats(s).sev;
+  var total = 0, available = 0;
+  s.cs.forEach(function(c){
+    var weight = 0.25+c.hc;
+    total += c.pop*weight;
+    available += Math.max(0,c.pop-c.dead-c.inf*bound(severity/60,0,0.85))*weight;
+  });
+  // 人员与协作供应网络同时受损，仍保留幸存团队的最低研发能力。
+  return bound(Math.pow(available/Math.max(1,total),2),0.015,1);
+}
+function victoryReached(s) {
+  return s.dead/s.totalPop >= WORLD_DEATH_TARGET && s.ctryCount === s.cs.length;
 }
 
 function transportClosed(c, mode) {
@@ -407,8 +438,8 @@ function canBuy(s, node) {
 }
 
 function storyHospitalized(s) {
-  // 游戏剧情读数，按本局当前病例分组，不参与进化或胜负计算。
-  return Math.floor(Math.max(0, Math.round(s.inf)) / 20);
+  var burden = bound((stats(s).sev-1)*0.012 + stats(s).let*0.008,0,0.65);
+  return Math.floor(s.cs.reduce(function(sum,c){ return sum+c.inf*burden; },0));
 }
 
 function observationCounts(s) {
@@ -431,7 +462,7 @@ function evolutionEffectText(node, s) {
   if (node.sea) effects.push('提高海港通道属性');
   if (node.mut) effects.push(node.mut < 0 ? '降低自发突变概率' : '提高自发突变概率');
   if (node.immune) effects.push('增加康复接触池中的后续再感染机会，保留现有免疫保护；不即时增加病例');
-  if (node.dna) effects.push('提高被动 DNA 获取');
+  if (node.dna) effects.push('提高首次感染的 DNA 收益');
   return effects.join(' · ');
 }
 
@@ -490,7 +521,7 @@ function buyNode(s, id) {
   s.nextUpgradeDiscount = 0;
   s.owned[node.id] = 1;
   s.purchasedEffects[node.id] = effect;
-  s.purchasedEvolutions++;
+  if (!s.evolutionPurchases.some(function(p){return p.id === node.id;})) s.purchasedEvolutions++;
   s.evolutionPurchases.push({id:node.id, cat:node.cat, name:node.n, day:s.day});
   var m = s.mods;
   m.inf += node.inf || 0; m.sev += node.sev || 0; m.let += node.let || 0;
@@ -524,6 +555,22 @@ var PATHWAYS = {
   blood:{name:'血液传播',ic:'🩸',color:'#f28b9b',description:'有限接触网络带来早期局部增长，病例扩大后逐渐饱和，处置措施会明显削弱它。'}
 };
 function bound(value, low, high) { return Math.max(low, Math.min(high, value)); }
+function devolveCost(s) { return (s.pid === 'virus' ? 5 : 2) + (s.devolutions || 0); }
+function canDevolve(s,id) {
+  var node = NODES.find(function(n){ return n.id === id; });
+  return s.started && !s.over && node && node.cat === 'sym' && s.owned[id]
+    && !NODES.some(function(n){ return s.owned[n.id] && n.req.indexOf(id) >= 0; });
+}
+function devolveNode(s,id) {
+  if (!canDevolve(s,id) || s.dna < devolveCost(s)) return false;
+  var node = NODES.find(function(n){ return n.id === id; });
+  s.dna -= devolveCost(s);s.devolutions = (s.devolutions || 0)+1;
+  delete s.owned[id];delete s.purchasedEffects[id];
+  ['inf','sev','let'].forEach(function(key){ s.mods[key] -= node[key] || 0; });
+  addNews(s,node.n+'已退化；既有病例、死亡和人类应对不会撤销。');
+  return true;
+}
+
 function countryTransmissionProfile(c) {
   var urban = bound(0.30 + (c.w || 0) * 0.13 + (c.air || 0) * 0.08, 0.25, 0.90);
   var water = bound(0.46 + (c.sea || 0) * 0.10 + (c.cl === 'hot' ? 0.12 : 0) - (c.cl === 'arid' ? 0.22 : 0), 0.18, 0.85);
@@ -559,7 +606,10 @@ function sourceTransportPressure(c) {
 function remainingNaive(c) { return Math.max(0,c.pop-c.inf-(c.recovered || 0)-c.dead); }
 function immunityBreakthrough(s) { return bound(s.mods.immune || 0,0,0.65); }
 function healthcareLoad(c) { return bound(c.inf/Math.max(20,c.pop*0.025),0,1); }
-function recoveryRate(c) { return 0.020 + bound(c.hc || 0,0,1)*0.006*(1-healthcareLoad(c)*0.5); }
+function recoveryRate(c,s) {
+  var severe = s ? stats(s).let : 0;
+  return (0.020 + bound(c.hc || 0,0,1)*0.006*(1-healthcareLoad(c)*0.5)) / (1+Math.max(0,severe-10)*0.08);
+}
 function localDeathRate(s,c) {
   var lethal = stats(s).let;
   if (!(lethal > 0)) return 0;
@@ -583,7 +633,7 @@ function transmissionSnapshot(s, c) {
   var profile = countryTransmissionProfile(c), powers = pathwayPowers(s), st = stats(s);
   var naive = remainingNaive(c), eligibleRecovered = (c.recovered || 0) * immunityBreakthrough(s);
   var susceptible = naive + eligibleRecovered;
-  var remaining = c.pop > 0 ? bound(susceptible / c.pop, 0, 1) : 0;
+  var remaining = c.pop > 0 ? bound(susceptible / Math.max(1,c.pop-c.dead), 0, 1) : 0;
   var care = 1 - profile.care * 0.45 * (1 - Math.min(1, s.mods.drug) * 0.65);
   var common = climateF(s, c) * care * Math.pow(remaining, 1.1);
   var response = c.responseLevel || 0;
@@ -613,7 +663,7 @@ function transmissionSnapshot(s, c) {
     var scale = cap / dailyNew; baseline *= scale;
     components.forEach(function(p){ p.daily *= scale; }); dailyNew = cap;
   }
-  var dailyRecovered = dormant ? 0 : c.inf * recoveryRate(c);
+  var dailyRecovered = dormant ? 0 : c.inf * recoveryRate(c,s);
   var dailyDeaths = dormant ? 0 : c.inf * localDeathRate(s,c);
   var dailyReinfection = susceptible > 0 ? dailyNew * eligibleRecovered/susceptible : 0;
   return {baselineDaily:baseline,dailyNew:dailyNew,growthRate:c.inf > 0 ? dailyNew/c.inf : 0,
@@ -716,7 +766,7 @@ function tickSim(s, dt) {   // dt: 天
       var scale = proposed > 0 ? newInf/proposed : 0;
       snapshot.components.forEach(function(component){ recordLocalTransmission(s,c,component,component.daily*dt*scale); });
     }
-    var recovery = recoveryRate(c), death = localDeathRate(s,c);
+    var recovery = recoveryRate(c,s), death = localDeathRate(s,c);
     var exited = existingCases * (1-Math.exp(-(recovery+death)*dt));
     var dd = death > 0 ? exited * (death/(recovery+death)) : 0, healed = exited-dd;
     c.inf = Math.max(0,c.inf-exited); c.recovered += healed; c.dead += dd;
@@ -759,6 +809,11 @@ function tickSim(s, dt) {   // dt: 天
   var shareInf = s.uniqueInfected / s.totalPop;
   if (shareInf > s.peakShare) s.peakShare = shareInf;
   var avgWealth = wealth ? (wealth / s.totalPop) : 0.4;
+  awardInfectionDna(s);
+  if (victoryReached(s)) {
+    endGame(s,true,'所有国家均已受到波及，全球死亡达到 95%，人类社会崩溃。');
+    return;
+  }
   advanceCountryResponses(s);
   advanceInternationalResponse(s, worldInfFrac);
   if (s.cureOn) {
@@ -768,6 +823,8 @@ function tickSim(s, dt) {   // dt: 天
            * (0.65 + worldInfFrac * 1.3)
            * (1 - Math.min(0.7, m.drug * 0.45 + m.harden * 0.55))
            * (1 - s.cure / 160);
+    s.researchCapacity = researchCapacity(s);
+    cr *= s.researchCapacity;
     s.cureRate = cr;
     s.cure += cr * dt;
     if (s.cure >= 100) {
@@ -782,10 +839,10 @@ function tickSim(s, dt) {   // dt: 天
   var growingRemnant = s.inf < 1 && s.cs.some(function(c){ return c.inf > 0 && transmissionSnapshot(s,c).netDaily > 0; });
   if (s.inf < 1 && environmentalLoad < 0.5 && !growingRemnant) s.fadeDays = (s.fadeDays || 0)+dt;
   else s.fadeDays = 0;
-  if (s.fadeDays >= 30 && s.day >= 60 && shareInf < 0.9995) {
+  if (s.fadeDays >= 30 && s.day >= 60) {
     s.cs.forEach(function(c){ c.recovered += c.inf; c.inf = 0; });
     s.recovered += s.inf; s.inf = 0;
-    endGame(s,false,s.dead > 0 ? '传播未能持续，病例恢复与死亡使传播链消退。' : '现有病例陆续恢复，未能建立持续传播。传播链已经消退。','传播链消退');
+    endGame(s,false,s.dead > s.recovered ? '宿主死亡过快，病原体尚未完成扩散便失去传播来源。' : '现有病例陆续恢复，未能建立持续传播。传播链已经消退。','传播链消退');
     return;
   }
 
@@ -835,7 +892,7 @@ function tickSim(s, dt) {   // dt: 天
   if (shareInf >= 0.10) once(s, 'share10', function(){ pushFlash(s, '路透社', '全球累计感染达到 10%', '本局已有 ' + s.ctryCount + ' 个国家报告病例。感染与死亡数据可分别在「数据」页查看。'); });
   if (shareInf >= 0.35) once(s, 'share35', function(){ pushFlash(s, '新华社', '全球累计感染达到 35%', '多地医疗团队持续报告本地病例，各国将汇总数据交给联合应对团队。'); });
   if (shareInf >= 0.60) once(s, 'share60', function(){ pushFlash(s, '美国有线电视新闻网', '全球累计感染达到 60%', '累计病例已过半。各国的最新状态可在地图上逐个查看。'); });
-  if (shareInf >= 0.90) once(s, 'share90', function(){ pushFlash(s, '英国广播公司', '全球累计感染达到 90%', '本局已接近覆盖目标，解药研发的剩余进度仍可能决定胜负。'); });
+  if (shareInf >= 0.90) once(s, 'share90', function(){ pushFlash(s, '英国广播公司', '全球累计感染达到 90%', '广泛传播并不代表胜利，康复人口与解药研发仍在影响局势。'); });
 
   if (s.dead >= 1e6) once(s, 'd1', function(){ pushFlash(s, '世界卫生组织', '死亡人数突破百万', '各国开始大规模掩埋尸体，世卫组织将本事件定性为「史无前例的灾难」。'); });
   if (s.dead >= 1e8) once(s, 'd2', function(){ pushFlash(s, '半岛电视台', '死亡人数突破一亿', '医院停尸间已无处安放，多国宣布暂停一切公共活动与选举。'); });
@@ -847,15 +904,12 @@ function tickSim(s, dt) {   // dt: 天
     if (s.cure >= 75) once(s, 'c75', function(){ pushFlash(s, '英国广播公司', '解药研发进入最后阶段', '联合研发进入收尾阶段。研发达到 100% 时，本局将结算。'); });
   }
 
-  // 胜利
-  if (shareInf >= 0.9995) {
-    endGame(s, true, '全球累计感染已达成本局目标。');
-    return;
-  }
-
-  // ---------- 被动 DNA ----------
-  var investedPower = Object.keys(powers).reduce(function(sum,id){ return sum+powers[id]; },0);
-  creditDna(s, (0.012 + 0.03 * shareInf) * (st.inf+investedPower) / 8 * dt * (1 + m.dna) * s.p.dna);
+  if (shareInf >= 0.9995) once(s,'world-covered',function(){
+    addNews(s,'全球感染阶段完成。仍需应对康复和解药研发，传播覆盖不再直接判胜。');
+  });
+  if (s.cureOn && researchCapacity(s) < 0.4) once(s,'research-disrupted',function(){
+    reportResponse(s,'国际研究联盟','研究团队人手短缺','大范围重症与死亡削弱了研发能力，但幸存团队仍在继续研究。');
+  });
   if (s.strategy) {
     applyStrategyEffects(s, GameStrategy.advance(s.strategy, strategyContext(s)));
   }
@@ -887,7 +941,7 @@ function endGame(s, win, reason, resultTitle) {
 
 // 按当前感染量而非累计病例计算；康复和死亡不会继续抬高奖励频率。
 function dnaBubbleRate(s) {
-  if (!s.started || s.over) return 0;
+  if (!s.started || s.over || s.dnaBubbleReserve < 1) return 0;
   if (!s.firstHumanCase) return s.originType === 'animal' ? 1/BAL.dnaBubbleStartDays : 0;
   if (!(s.inf > 0)) return 0;
   return Math.min(1/BAL.dnaBubbleMinDays,
@@ -1476,12 +1530,14 @@ if (typeof document !== 'undefined') (function(){
       popBubble(S, {t:'bio', ci:c.i});
       return;
     }
+    var bubbleValue = t === 'dna' ? reserveDnaBubble(S,Math.random() < 0.25 ? 2 : 1) : 0;
+    if (t === 'dna' && !bubbleValue) return;
     var el = document.createElement('button');
     el.type = 'button';
     el.className = 'bub ' + (t === 'dna' ? 'd' : 'b');
     var b = {
       el: el, t: t, ci: c.i, dx: (Math.random() - 0.5) * 22, dy: (Math.random() - 0.5) * 16,
-      v: (t === 'dna' ? (Math.random() < 0.25 ? 2 : 1) : 0), born: bubbleClock
+      v: bubbleValue, born: bubbleClock
     };
     if (t === 'dna') {
       var diamond = document.createElement('span');
@@ -1647,7 +1703,7 @@ if (typeof document !== 'undefined') (function(){
     var signature = JSON.stringify(entries);
     if (signature === observationSignature) return;
     observationSignature = signature;
-    var names = ['当前感染', '剧情住院', '已死亡', '当前康复'];
+    var names = ['当前感染', '重症需住院', '已死亡', '当前康复'];
     observationList.replaceChildren(...entries.map(function(entry){
       var card = document.createElement('article');
       card.className = 'upgrade-observation';
@@ -1967,7 +2023,7 @@ if (typeof document !== 'undefined') (function(){
         if (replaySound) explanation = '播放' + n.n + '音效';
         var effect = evolutionEffectText(n, S);
         var label = n.n + '，' + state + (effect ? '，' + effect : '') + (explanation ? '，' + explanation : '') + (owned ? '' : '，需要 ' + cost + ' 点');
-        html += '<button type="button" class="node '+cls+'" data-id="'+n.id+'" data-unlocked="'+unlocked+'"'
+        html += '<div class="node-wrap"><button type="button" class="node '+cls+'" data-id="'+n.id+'" data-unlocked="'+unlocked+'"'
              + ' aria-label="'+label+'" aria-disabled="'+!(available || replaySound)+'"'
              + ((explanation || effect) ? ' title="'+[explanation,effect].filter(Boolean).join('；')+'"' : '') + '>'
              + '<span class="node-meta">'
@@ -1975,7 +2031,8 @@ if (typeof document !== 'undefined') (function(){
              + (replaySound ? '<span class="node-replay" aria-hidden="true">🔊</span>'
                 : owned ? '' : '<span class="cost">'+cost+'</span>') + '</span>'
              + '<span class="ic" aria-hidden="true">'+n.ic+'</span><span class="nm">'+n.n+'</span>'
-             + (reason ? '<span class="node-lock-reason">'+reason+'</span>' : '') + '</button>';
+             + (reason ? '<span class="node-lock-reason">'+reason+'</span>' : '') + '</button>'
+             + (replaySound ? '<button type="button" class="node-devolve" data-devolve="'+n.id+'" title="退化'+n.n+'，消耗'+devolveCost(S)+'点；有后续症状时需先退化后续" aria-label="退化'+n.n+'，消耗'+devolveCost(S)+'点"'+(!canDevolve(S,n.id)||S.dna<devolveCost(S)?' disabled':'')+'>↶ '+devolveCost(S)+'</button>' : '') + '</div>';
       });
       html += '</div></section>';
     });
@@ -1984,6 +2041,11 @@ if (typeof document !== 'undefined') (function(){
     var focusedId = grid.contains(active) ? active.dataset.id : null;
     grid.innerHTML = html;
     grid.scrollTop = scrollTop;
+    grid.querySelectorAll('[data-devolve]').forEach(function(button){
+      button.addEventListener('click',function(){
+        if(devolveNode(S,this.dataset.devolve)){nodeSig='';renderNodes();updateHud();}
+      });
+    });
     var els = grid.querySelectorAll('.node');
     for (var j = 0; j < els.length; j++){
       if (els[j].dataset.id === focusedId) els[j].focus({preventScroll:true});
@@ -2045,6 +2107,7 @@ if (typeof document !== 'undefined') (function(){
       }
     }
     document.getElementById('dInf').textContent = fmt2(S.inf);
+    document.getElementById('dObjective').textContent = (100*S.dead/S.totalPop).toFixed(1) + '% / 95% · ' + S.ctryCount + '/' + S.cs.length + ' 国';
     var hospitalData = document.getElementById('dHospital');
     if (hospitalData) hospitalData.textContent = fmt2(storyHospitalized(S));
     document.getElementById('dDead').textContent = fmt2(S.dead);
@@ -2429,7 +2492,7 @@ if (typeof document !== 'undefined') (function(){
       tEl.textContent = S.win ? '游戏胜利' : '游戏失败';
       tEl.className = S.win ? 'win' : 'loss';
       document.getElementById('endSub').textContent = S.win ? '达成目标' : '失败原因';
-      document.getElementById('endReason').textContent = S.reason || (S.win ? '全球累计感染已达成本局目标。' : '未能维持传播，本局结束。');
+      document.getElementById('endReason').textContent = S.reason || (S.win ? '全球死亡达到 95%，所有国家均已受到波及。' : '未能维持传播，本局结束。');
       var unlockNotice = document.getElementById('pathogenUnlockNotice');
       var progressResult = pathogenProgress && pathogenProgress.recordResult(S);
       unlockNotice.hidden = !(S.win && (!progressResult || progressResult.newlyCleared || !progressResult.saved));

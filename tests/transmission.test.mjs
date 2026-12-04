@@ -451,3 +451,69 @@ test('bubble progress follows played days at either speed without backlog bursts
   s.inf=1000000;
   assert.equal(api.advanceBubbleSchedule(s,0.1).dna,0,'A rate increase must not cash in elapsed days at the new rate');
 });
+
+test('first infections create finite DNA; waiting and reinfection cannot mint repeat rewards',()=>{
+  const api=engine(),s=activeState(api,1000);
+  api.awardInfectionDna(s);
+  const dna=s.dna,reserve=s.dnaBubbleReserve;
+  for(let i=0;i<100;i++)api.awardInfectionDna(s);
+  assert.equal(s.dna,dna);assert.equal(s.dnaBubbleReserve,reserve);
+  s.reinfections+=10000;api.awardInfectionDna(s);assert.equal(s.dna,dna);
+  s.uniqueInfected+=1000;api.awardInfectionDna(s);
+  assert(s.dna>dna&&s.dnaBubbleReserve>reserve);
+  while(api.reserveDnaBubble(s,2)){}
+  assert.equal(api.dnaBubbleRate(s),0,'A static outbreak cannot generate an infinite bubble supply');
+  s.uniqueInfected+=10000;api.awardInfectionDna(s);assert(api.dnaBubbleRate(s)>0);
+});
+
+test('global infection is not victory; collapse requires mortality and every country reached',()=>{
+  const api=engine(),s=activeState(api);
+  s.cs.forEach((c,i)=>setCountry(s,i,{inf:c.pop}));
+  api.tickSim(s,0.1);assert(!s.over);assert(!api.victoryReached(s));
+  // Human measures must continue beyond the old coverage victory threshold.
+  const run=api.GameStrategy.createRun();
+  const before=api.GameStrategy.view(run,api.strategyContext(s));
+  assert.notEqual(before.headline,'本局结束');
+  s.cs.forEach((c,i)=>setCountry(s,i,{inf:c.pop*0.05,dead:c.pop*0.95}));
+  assert(api.victoryReached(s));
+  s.ctryCount--;assert(!api.victoryReached(s));s.ctryCount++;
+  api.tickSim(s,0.01);assert(s.over&&s.win);assert.match(s.reason,/95%/);
+});
+
+test('even a previously global outbreak can fail when all carriers recover',()=>{
+  const api=engine(),s=activeState(api);s.day=100;
+  s.cs.forEach((c,i)=>setCountry(s,i,{recovered:c.pop}));
+  for(let i=0;i<31&&!s.over;i++)api.tickSim(s,1);
+  assert(s.over&&!s.win);assert.match(s.reason,/恢复|消退/);
+});
+
+test('severity raises hospital demand and research pressure, deaths reduce real research capacity',()=>{
+  const api=engine(),mild=activeState(api,100000),severe=activeState(api,100000);
+  assert(api.buyNode(severe,'cou'));assert(api.buyNode(severe,'sne'));assert(api.buyNode(severe,'pne'));
+  assert(api.storyHospitalized(severe)>api.storyHospitalized(mild));
+  mild.cureOn=true;severe.cureOn=true;
+  api.tickSim(mild,0.1);api.tickSim(severe,0.1);
+  assert(severe.cureRate>mild.cureRate,'Moderate severity increases research pressure before workforce collapse');
+  const full=api.researchCapacity(mild);
+  mild.cs.forEach((c,i)=>setCountry(mild,i,{dead:c.pop*0.8}));
+  assert(api.researchCapacity(mild)<full*0.1);
+  assert(api.researchCapacity(mild)>0,'Surviving researchers still make progress');
+});
+
+test('symptom devolution costs DNA, respects dependencies and preserves past outcomes',()=>{
+  const api=engine(),s=activeState(api,1000);
+  for(const id of ['cou','sne','pne'])assert(api.buyNode(s,id));
+  assert.equal(api.canDevolve(s,'cou'),false);
+  assert.equal(api.devolveNode(s,'air1'),false);
+  const before={dna:s.dna,cases:s.inf,dead:s.dead,recovered:s.recovered,sev:api.stats(s).sev};
+  s.cs[0].responseLevel=2;
+  const cost=api.devolveCost(s);assert(api.devolveNode(s,'pne'));
+  assert.equal(s.dna,before.dna-cost);assert.equal(api.stats(s).let,0);
+  assert(api.stats(s).sev<before.sev);assert.equal(s.inf,before.cases);assert.equal(s.dead,before.dead);
+  assert.equal(s.recovered,before.recovered);assert.equal(s.cs[0].responseLevel,2);
+  assert(api.devolveCost(s)>cost);
+  const virus=api.newGame('virus',0,'normal');assert(api.devolveCost(virus)>cost);
+  const investments=s.purchasedEvolutions;
+  assert(api.buyNode(s,'pne'));assert.equal(s.purchasedEvolutions,investments,'Repurchasing a devolved node cannot farm mother unlock progress');
+  s.dna=0;assert.equal(api.devolveNode(s,'pne'),false);
+});

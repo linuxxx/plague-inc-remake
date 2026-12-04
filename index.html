@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>瘟疫公司2（末日）</title>
 <link rel="preload" href="map-data.js?v=clear-result-20261204" as="script">
-<link rel="preload" href="game.js?v=infection-bubbles-20261204" as="script">
-<link rel="stylesheet" href="style.css?v=clear-result-20261204">
+<link rel="preload" href="game.js?v=core-loop-20261204" as="script">
+<link rel="stylesheet" href="style.css?v=core-loop-20261204">
 <style>
 #boot{margin:6px 0;color:#b8bbc6;font-size:12px;text-align:center;cursor:default}
 </style>
@@ -176,6 +176,7 @@
         </details>
       </section>
       <div class="drow drow-start-rule" id="dStartRuleRow" hidden><span>开局规则</span><b id="dStartRule"></b></div>
+      <div class="drow"><span>全球崩溃</span><b id="dObjective">0% / 95%</b></div>
       <div class="drow"><span>存活天数</span><b id="dDay">0</b></div>
       <div class="drow drow-mother-health"><span>母体生命</span><b id="dMotherHealth">—</b></div>
       <details id="upgradeObservations" class="upgrade-observations" aria-labelledby="upgradeObservationsTitle" hidden>
@@ -196,7 +197,7 @@
       <div class="drow"><span>康复</span><b id="dRecovered">0</b></div>
       <div class="drow"><span>再次感染</span><b id="dReinfections">0</b></div>
       <div class="drow"><span>已死亡</span><b id="dDead">0</b></div>
-      <div class="drow"><span>剧情住院</span><b id="dHospital">0</b></div>
+      <div class="drow"><span>重症需住院</span><b id="dHospital">0</b></div>
       <div class="drow"><span>感染国家</span><b id="dCtry">0</b></div>
       <div class="drow"><span>公开通报</span><b id="dReportedCountries">0</b></div>
       <div class="drow"><span>国际应对</span><b id="dResponse">尚未开始</b></div>
@@ -233,25 +234,27 @@
         <dt>开局</dt><dd>选择病原体和难度，再点选国家并确认。开局会随机出现「首例人类病例」或「动物宿主」开局。人类开局从 1 例开始，新增与康复立即影响病例变化；动物开局的首次传人时间受起始地区、动物接触或虫媒进化及每局随机差异影响。这是隐匿的起始阶段，不会自动触发调查或官方通报。期间均可收集金色气泡。第一次玩可以选「简单」。</dd>
         <dt>地图气泡</dt>
         <dd class="bubble-help">
-          <p><span class="bubble-help-icon is-gold" aria-hidden="true">◆</span><span><strong>金色气泡 · 收集 DNA</strong>点一下获得圈内标出的 1 或 2 点。当前感染越多，金色气泡越频繁；感染回落时减少。</span></p>
+          <p><span class="bubble-help-icon is-gold" aria-hidden="true">◆</span><span><strong>金色气泡 · 收集 DNA</strong>点一下获得圈内标出的 1 或 2 点。当前感染越多，金色气泡越频繁；奖励来自有限的开局储备与首次感染新人口，停滞后会耗尽。</span></p>
           <p><span class="bubble-help-icon is-red" aria-hidden="true">☣</span><span><strong>红色气泡 · 传播事件</strong>点一下增加当地少量感染，不增加 DNA。国家应对会削弱或拦截这个事件。</span></p>
         </dd>
         <dt>地图动画</dt><dd>国家详情需双击打开，手机快速点两下。飞机沿开放通道飞行，实际跨境事件会留下轨迹。蓝色虚线边界标出隔离圈，双击国家可查看隔离状态及空中、海上和陆地通道的关闭情况。</dd>
+        <dt>DNA 来源</dt><dd>首次感染新人口带来点数和金色气泡储备；等待或重复感染不能无限刷点。未拾取的金色气泡会损失对应奖励。</dd>
+        <dt>症状退化</dt><dd>症状卡片下方 ↶ 可花点数退化，必须先退化后续症状；病毒的代价更高，连续退化会涨价。不会撤销已经发生的病例或防控措施。</dd>
         <dt>地图里程碑</dt><dd>地图覆盖达到新刻度时，自动获得一笔基因点数。下一档的目标和奖励见「数据」页。</dd>
         <dt>进化</dt><dd>等级决定解锁，DNA 用于升级；缺点数不会重新上锁。金色数字表示当前可购买数量。传播节点分别强化空气、水源、牲畜、鼠类、虫媒或血液接触途径，不再统一增加基础传染。地区参数、季节和防护会影响各自贡献。选国时可查看本局地区特征，双击国家可查看本地新增。</dd>
         <dt>进化观察</dt><dd>升级提升后续速率。病例开始变化后，观察 8 个游戏日的感染与死亡变化，以及该途径实际新增病例和平均速率；包含同途径已有进化及环境的共同作用。地图只为实际传播显示途径动画，飞机与船只是交通工具。所有参数用于游戏节奏，不是现实疫情预测。</dd>
         <dt>公告与广播</dt><dd>新闻与官方通报统一在地图广播框显示，点一下收起。广播不暂停游戏，也不要求选择答案；可在「数据」页回看新闻与通报。</dd>
         <dt>疫情与防控</dt><dd>零星病例阶段没有官方通报或防护。当地出现一定规模且持续增长的病例后，才会发现并公开疫情；情况恶化才逐步扩大防护。不同进化会改变病例与后续防控局势。公告会说明疫情依据、措施范围和实际影响，不弹出选择题。</dd>
         <dt>临时封控</dt><dd>临时联合封控由人类调度，到期后自动转为各国常规措施。地图与通报会显示执行范围和期限；各国自行采取的机场、港口和陆路封锁仍然有效。购买进化不会直接取消这些措施。</dd>
-        <dt>胜负目标</dt><dd>通过传播、症状与能力进化，争取在解药完成前使全球累计感染达到 99.95%。解药达到 100% 或传播链消退时失败。过早进化致死症状可能让感染者在向外传播前死亡。结算中的因果回顾会展示实际进化与人类措施。</dd>
+        <dt>胜负目标</dt><dd>感染全球只是阶段成果。最终目标是在解药完成前，让所有国家受到波及、全球死亡达到 95%。解药达到 100% 或传播链消退时失败。过早进化致死症状可能让感染者在向外传播前死亡。结算中的因果回顾会展示实际进化与人类措施。</dd>
         <dt>起始国家</dt><dd>选国栏展示本局医疗、发现能力、卫生防护、交通与途径适配。发现能力较强的地区更早通报、升级防护；医疗影响康复及已获得致死症状的后果。交通需要实际病例形成输出机会，只有一个病例不会以成熟疫情的频率扩散。所有地区值都是游戏配置。</dd>
-        <dt>康复与再次感染</dt><dd>当前感染会因康复和死亡减少，康复人口有保护。免疫适应进化只提高后续接触中的再次感染机会，购买时不改变人数；再次感染会从康复人口中扣除。累计覆盖按首次感染人数计算，不能靠反复感染同一人刷满胜利进度。</dd>
+        <dt>康复与再次感染</dt><dd>当前感染会因康复和死亡减少，康复人口有保护。免疫适应进化只提高后续接触中的再次感染机会，购买时不改变人数；再次感染会从康复人口中扣除。累计覆盖按首次感染人数计算，重复感染不再奖励 DNA。</dd>
         <dt>瘟疫母体</dt><dd>升到 2、3、4、5 级分别需要累计获得 12、30、60、100 点，并成功购买 1、3、5、8 项新进化。累计从本局获得的奖励开始计，花掉的点也算。两项达标后可免费升级母体。母体生命反映解药压力与本局生存状态。</dd>
         <dt>病例变化</dt><dd>首例出现后，传播与康复即开始计算。进化提高传播速度，不会直接增加病例。若康复和死亡超过新增，传播会逐渐衰退；失去持续传播链就会失败。</dd>
         <dt>全球应对</dt><dd>国际研究和跨国限制同时参考已公开的疫情规模与受影响地区，零星病例不会因天数到期自动触发。机场、港口和陆路限制只作用于达到当地防控条件的地区。公告与数据页保留依据和期限。</dd>
         <dt>国家措施</dt><dd>当地病例规模、持续增长和发现后的时间共同决定是否升级防护；等待固定天数不会单独触发。双击国家查看具体条件。措施会压低不同传播途径的实际贡献，并影响红色事件与联合研究。</dd>
         <dt>研发压力</dt><dd>国家措施升级会提高联合研发速度，国家加成按全地图平均计算，最高 20%，与全球应急的 10% 加成叠加。上方「应对压力」和「数据」页会显示实际效果。</dd>
-        <dt>观察进度</dt><dd>地图上方显示累计感染比例。累计达到 99.95% 时获胜。解药达到 100% 或母体生命归零时，本局失败。「数据」页可查看详情。</dd>
+        <dt>观察进度</dt><dd>地图上方显示累计感染比例。感染全球不直接获胜；最终需要所有国家受到波及、全球死亡达到 95%。解药达到 100% 或母体生命归零时，本局失败。「数据」页可查看详情。</dd>
         <dt>暂停与调速</dt><dd>打开这份玩法说明会暂停游戏，关闭后恢复之前的速度。也可点顶部的暂停键，再点 1×、2× 或 3× 继续。</dd>
       </dl>
     </section>
@@ -314,9 +317,9 @@
 <script src="challenge.js?v=clear-result-20261204"></script>
 
 <script src="map-effects.js?v=mobile-evolution-20261204"></script>
-<script src="strategy.js?v=mobile-evolution-20261204"></script>
+<script src="strategy.js?v=core-loop-20261204"></script>
 <script src="strategy-ui.js?v=mobile-evolution-20261204"></script>
 <script src="map-data.js?v=clear-result-20261204"></script>
-<script src="data.js?v=infection-bubbles-20261204"></script>
+<script src="data.js?v=core-loop-20261204"></script>
 </body>
 </html>
