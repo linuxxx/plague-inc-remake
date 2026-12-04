@@ -144,9 +144,7 @@ function startOne(s, idx) {
   s.started = true;
   s.motherCountry = idx;
   s.phase = 'play';
-  if (s.originType === 'animal') {
-    addNews(s, s.cs[idx].n + '进入动物异常调查剧情。目前尚无人类病例，调查期为 6 个游戏日。');
-  } else introduceFirstCase(s);
+  if (s.originType !== 'animal') introduceFirstCase(s);
 }
 
 function introduceFirstCase(s) {
@@ -167,7 +165,6 @@ function introduceFirstCase(s) {
       observation.awaitingFirstCase = false;
     }
   });
-  if (s.originType === 'animal') addNews(s, '动物异常调查阶段结束，' + c.n + '确认首例人类病例。人类病例阶段的进化项目已开放。');
 }
 
 function pushFlash(s, tag, title, body, priority, kind) {
@@ -685,7 +682,6 @@ function tickSim(s, dt) {   // dt: 天
     dt -= observationDays;
     if (s.day >= OPENING_OBSERVATION_DAYS) {
       if (s.originType === 'animal') introduceFirstCase(s);
-      else addNews(s, '观察期结束，病例进程开始推进。');
     }
     if (dt <= 0) return;
   }
@@ -1078,9 +1074,9 @@ if (typeof document !== 'undefined') (function(){
     openingPressure.hidden = !observing || S.over;
     if (openingPressure.hidden) return;
     var animalIntro = S.originType === 'animal' && !S.firstHumanCase;
-    openingPressureTitle.textContent = animalIntro ? '动物调查' : '观察期';
+    openingPressureTitle.textContent = animalIntro ? '动物宿主' : '观察期';
     openingPressureDays.textContent = Math.ceil(OPENING_OBSERVATION_DAYS - S.day);
-    openingPressureHint.textContent = animalIntro ? '暂无人类病例' : '病例暂时保持在首例';
+    openingPressureHint.textContent = animalIntro ? '尚未传入人群' : '病例暂时保持在首例';
     openingPressure.classList.remove('is-secured','is-urgent');
   }
 
@@ -2005,7 +2001,7 @@ if (typeof document !== 'undefined') (function(){
     document.getElementById('dPatho').textContent = (S.named ? S.name + ' · ' + S.p.name : '待定性') + ' · ' + S.rules.name;
     document.getElementById('dDay').textContent = Math.floor(S.day);
     document.getElementById('dStoryStage').textContent = !S.started ? '等待开局'
-      : !S.firstHumanCase ? '动物调查'
+      : !S.firstHumanCase ? '动物宿主'
       : !S.reportedCount ? '尚未通报' : '疫情公开';
     var startRuleRow = document.getElementById('dStartRuleRow');
     if (startRuleRow) {
@@ -2225,7 +2221,7 @@ if (typeof document !== 'undefined') (function(){
       if (startRulePreview) {
         var rule = startRuleFor(idx);
         startRulePreview.hidden = false;
-        startRulePreview.textContent = (S.originType === 'animal' ? '动物调查 · 6 天' : '首例 1 人')
+        startRulePreview.textContent = (S.originType === 'animal' ? '动物宿主 · 6 天' : '首例 1 人')
           + (rule ? ' · ' + (rule.discount ? '首项 −' + rule.discount + ' DNA' : rule.points > 0 ? 'DNA +' + rule.points : rule.goldTarget ? '收集奖励' : '基础开局') : '');
       }
       render();

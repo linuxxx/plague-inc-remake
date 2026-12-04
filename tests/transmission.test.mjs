@@ -59,9 +59,13 @@ test('human and animal openings retain one first case and no official response',
   assert.equal(human.inf,1);assert.equal(human.uniqueInfected,1);assert.equal(human.dead,0);
   assert.equal(human.responseReports.length,0);assert.equal(human.reportedCount,0);
   const animal=api.newGame('bacteria',undefined,'easy');animal.originType='animal';api.startOne(animal,0);
+  assert.equal(animal.news.length,0);assert.equal(animal.flash.length,0);
   api.tickSim(animal,5.9);assert.equal(animal.inf,0);
   api.tickSim(animal,0.1);assert.equal(animal.inf,1);assert.equal(animal.uniqueInfected,1);
-  assert.equal(animal.responseReports.length,0);conserved(animal);conserved(human);
+  assert.equal(animal.responseReports.length,0);
+  assert.equal(animal.news.length,0);assert.equal(animal.flash.length,0);
+  api.tickSim(human,0.1);assert.equal(human.news.length,0);assert.equal(human.flash.length,0);
+  conserved(animal);conserved(human);
 });
 
 test('pathogen choice changes actual spread, mutation and evolved lethality',()=>{
