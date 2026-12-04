@@ -517,3 +517,47 @@ test('symptom devolution costs DNA, respects dependencies and preserves past out
   assert(api.buyNode(s,'pne'));assert.equal(s.purchasedEvolutions,investments,'Repurchasing a devolved node cannot farm mother unlock progress');
   s.dna=0;assert.equal(api.devolveNode(s,'pne'),false);
 });
+
+test('late evolution income continues without new people infected but has a finite ceiling',()=>{
+  const api=engine(),s=activeState(api,1000);
+  s.uniqueInfected=s.totalPop;s.inf=s.totalPop*0.3;
+  const unique=s.uniqueInfected,dna=s.dna;
+  api.awardLateDna(s,20);
+  assert(s.dna>dna&&s.dnaBubbleReserve>6,'Sustained late cases fund evolution directly and through collection');
+  assert.equal(s.uniqueInfected,unique,'Rewards must not manufacture cases');
+  api.awardLateDna(s,100000);close(s.lateDnaEarned,120);
+  const exhausted={dna:s.dna,reserve:s.dnaBubbleReserve};
+  api.awardLateDna(s,100000);close(s.dna,exhausted.dna);close(s.dnaBubbleReserve,exhausted.reserve);
+  s.dead=s.totalPop*0.5;api.awardLateDna(s,1);
+  close(s.dna-exhausted.dna,28);close(s.dnaBubbleReserve-exhausted.reserve,12);
+  const after=s.dna;api.awardLateDna(s,1000);close(s.dna,after,'The same deaths cannot pay twice');
+});
+
+test('late supply excludes openings, extinct outbreaks and paused or completed games',()=>{
+  const api=engine(),s=activeState(api,1000);
+  const initial=s.dna;
+  api.awardLateDna(s,1000);assert.equal(s.dna,initial);
+  s.uniqueInfected=s.totalPop;s.inf=0;api.awardLateDna(s,1000);assert.equal(s.dna,initial);
+  s.inf=s.totalPop*0.3;api.awardLateDna(s,0);assert.equal(s.dna,initial);
+  s.over=true;api.awardLateDna(s,1000);assert.equal(s.dna,initial);
+});
+
+test('late income is consistent across speed and step sizes',()=>{
+  const api=engine(),slow=activeState(api),fast=activeState(api);
+  for(const s of [slow,fast]){s.uniqueInfected=s.totalPop;s.inf=s.totalPop*0.2;s.dead=s.totalPop*0.1;}
+  for(let i=0;i<200;i++)api.awardLateDna(slow,0.1);
+  for(let i=0;i<100;i++)api.awardLateDna(fast,0.2);
+  close(slow.dna,fast.dna);close(slow.dnaBubbleReserve,fast.dnaBubbleReserve);close(slow.lateDnaEarned,fast.lateDnaEarned);
+});
+
+test('late immune evolution requires its branches and improves future reinfection without instant cases',()=>{
+  const api=engine(),s=activeState(api);s.dna=1000;
+  assert.equal(api.buyNode(s,'immune3'),false);
+  for(const id of ['immune1','immune2'])assert(api.buyNode(s,id));
+  setCountry(s,0,{inf:10000,recovered:900000});
+  const before=api.transmissionSnapshot(s,s.cs[0]),cases=s.inf,recovered=s.recovered;
+  assert(api.buyNode(s,'immune3'));
+  const after=api.transmissionSnapshot(s,s.cs[0]);
+  assert(after.dailyReinfection>before.dailyReinfection);close(api.immunityBreakthrough(s),0.65);
+  close(s.inf,cases);close(s.recovered,recovered);
+});

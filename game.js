@@ -111,6 +111,7 @@ var NODES = [
  {id:'reco',  cat:'abi', group:'基因强化', n:'基因重组', ic:'🧬', c:12, mut:-0.01, dna:0.3, req:['hard1'], systemLevel:3},
  {id:'immune1',cat:'abi',group:'免疫适应',n:'免疫适应一级',ic:'🧩',c:8,immune:0.20,req:[],systemLevel:3},
  {id:'immune2',cat:'abi',group:'免疫适应',n:'免疫适应二级',ic:'🧩',c:14,immune:0.25,req:['immune1'],systemLevel:5},
+ {id:'immune3',cat:'abi',group:'免疫适应',n:'免疫适应三级',ic:'🧩',c:16,immune:0.20,req:['immune2'],systemLevel:5},
  {id:'env',   cat:'abi', group:'综合适应', n:'环境适应', ic:'🌍', c:9,  cold:0.15, hot:0.15, arid:0.2, req:['cold1','heat1']},
  {id:'arid1', cat:'abi', group:'耐旱', n:'耐旱一级',   ic:'🏜️', c:6,  arid:0.35, req:[]},
  {id:'arid2', cat:'abi', group:'耐旱', n:'耐旱二级',  ic:'🏜️', c:11, arid:0.40, req:['arid1'], systemLevel:3}
@@ -127,7 +128,7 @@ function newGame(pid, startIdx, diff) {
              airC:false, seaC:false, landC:false, storyClosure:false, mil:0 };
   });
   var s = {
-    pid:pid, p:p, day:0, dna:rules.points, dnaEarned:0, infectionRewarded:1, dnaBubbleReserve:6, purchasedEvolutions:0, systemLevel:1, speed:1, phase:'play',
+    pid:pid, p:p, day:0, dna:rules.points, dnaEarned:0, infectionRewarded:1, dnaBubbleReserve:6, lateDnaEarned:0, mortalityRewarded:0, purchasedEvolutions:0, systemLevel:1, speed:1, phase:'play',
     started:false, over:false, win:false, resultKind:null, cure:0, cureOn:false, storyResearchPace:1, originType:'human', firstHumanCase:false,
     inf:0, recovered:0, uniqueInfected:0, reinfections:0, dead:0, cs:cs, mods:{inf:0,sev:0,let:0,cold:0,hot:0,arid:0,drug:0,harden:0,mut:0,air:0,sea:0,dna:0,immune:0},
     owned:{}, purchasedEffects:{}, evolutionPurchases:[], news:[], responseReports:[], blockedEvents:0, mapRewardIndex:0, ctryCount:0, reportedCount:0, totalPop:0,
@@ -222,6 +223,24 @@ function awardInfectionDna(s) {
   s.infectionRewarded = reached;
   creditDna(s, progress * (1+s.mods.dna) * s.p.dna);
   s.dnaBubbleReserve += progress * 1.2;
+}
+// 全球对抗阶段的有限补给：持续病例支持适应，新的死亡进度支持终局进化。
+// 与首次感染奖励分账；同一死亡进度不重复发放，也不能靠无限等待刷满进化树。
+function awardLateDna(s, dt) {
+  if (!s.started || !s.firstHumanCase || s.over || !(dt > 0)
+      || s.uniqueInfected/s.totalPop < 0.5 || s.inf < 1) return;
+  var living = Math.max(1,s.totalPop-s.dead);
+  var activeShare = s.inf/living;
+  var sustained = activeShare >= 0.005
+    ? Math.min(120-s.lateDnaEarned, dt*(0.12+0.36*Math.min(1,activeShare/0.25))) : 0;
+  sustained = Math.max(0,sustained);
+  s.lateDnaEarned += sustained;
+  var mortality = bound(s.dead/s.totalPop,0,WORLD_DEATH_TARGET);
+  var progress = Math.max(0,mortality-s.mortalityRewarded)*80;
+  s.mortalityRewarded = Math.max(s.mortalityRewarded,mortality);
+  var reward = sustained + progress;
+  creditDna(s,reward*0.7);
+  s.dnaBubbleReserve += reward*0.3;
 }
 function reserveDnaBubble(s, desired) {
   var value = Math.min(desired,Math.floor(s.dnaBubbleReserve + 1e-9));
@@ -810,6 +829,7 @@ function tickSim(s, dt) {   // dt: 天
   if (shareInf > s.peakShare) s.peakShare = shareInf;
   var avgWealth = wealth ? (wealth / s.totalPop) : 0.4;
   awardInfectionDna(s);
+  awardLateDna(s,dt);
   if (victoryReached(s)) {
     endGame(s,true,'所有国家均已受到波及，全球死亡达到 95%，人类社会崩溃。');
     return;

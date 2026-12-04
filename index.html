@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>瘟疫公司2（末日）</title>
 <link rel="preload" href="map-data.js?v=clear-result-20261204" as="script">
-<link rel="preload" href="game.js?v=core-loop-20261204" as="script">
+<link rel="preload" href="game.js?v=late-economy-20261204" as="script">
 <link rel="stylesheet" href="style.css?v=core-loop-20261204">
 <style>
 #boot{margin:6px 0;color:#b8bbc6;font-size:12px;text-align:center;cursor:default}
@@ -234,11 +234,11 @@
         <dt>开局</dt><dd>选择病原体和难度，再点选国家并确认。开局会随机出现「首例人类病例」或「动物宿主」开局。人类开局从 1 例开始，新增与康复立即影响病例变化；动物开局的首次传人时间受起始地区、动物接触或虫媒进化及每局随机差异影响。这是隐匿的起始阶段，不会自动触发调查或官方通报。期间均可收集金色气泡。第一次玩可以选「简单」。</dd>
         <dt>地图气泡</dt>
         <dd class="bubble-help">
-          <p><span class="bubble-help-icon is-gold" aria-hidden="true">◆</span><span><strong>金色气泡 · 收集 DNA</strong>点一下获得圈内标出的 1 或 2 点。当前感染越多，金色气泡越频繁；奖励来自有限的开局储备与首次感染新人口，停滞后会耗尽。</span></p>
+          <p><span class="bubble-help-icon is-gold" aria-hidden="true">◆</span><span><strong>金色气泡 · 收集 DNA</strong>点一下获得圈内标出的 1 或 2 点。当前感染越多，金色气泡越频繁；奖励来自开局储备、新增感染与后期对抗。</span></p>
           <p><span class="bubble-help-icon is-red" aria-hidden="true">☣</span><span><strong>红色气泡 · 传播事件</strong>点一下增加当地少量感染，不增加 DNA。国家应对会削弱或拦截这个事件。</span></p>
         </dd>
         <dt>地图动画</dt><dd>国家详情需双击打开，手机快速点两下。飞机沿开放通道飞行，实际跨境事件会留下轨迹。蓝色虚线边界标出隔离圈，双击国家可查看隔离状态及空中、海上和陆地通道的关闭情况。</dd>
-        <dt>DNA 来源</dt><dd>首次感染新人口带来点数和金色气泡储备；等待或重复感染不能无限刷点。未拾取的金色气泡会损失对应奖励。</dd>
+        <dt>DNA 来源</dt><dd>首次感染提供早期资源。累计感染过半后，持续病例和新增死亡进度也会提供 DNA 与金色气泡，供后期继续进化；持续供给有总量上限，同一死亡进度不重复奖励。</dd>
         <dt>症状退化</dt><dd>症状卡片下方 ↶ 可花点数退化，必须先退化后续症状；病毒的代价更高，连续退化会涨价。不会撤销已经发生的病例或防控措施。</dd>
         <dt>地图里程碑</dt><dd>地图覆盖达到新刻度时，自动获得一笔基因点数。下一档的目标和奖励见「数据」页。</dd>
         <dt>进化</dt><dd>等级决定解锁，DNA 用于升级；缺点数不会重新上锁。金色数字表示当前可购买数量。传播节点分别强化空气、水源、牲畜、鼠类、虫媒或血液接触途径，不再统一增加基础传染。地区参数、季节和防护会影响各自贡献。选国时可查看本局地区特征，双击国家可查看本地新增。</dd>
@@ -320,6 +320,6 @@
 <script src="strategy.js?v=core-loop-20261204"></script>
 <script src="strategy-ui.js?v=mobile-evolution-20261204"></script>
 <script src="map-data.js?v=clear-result-20261204"></script>
-<script src="data.js?v=core-loop-20261204"></script>
+<script src="data.js?v=late-economy-20261204"></script>
 </body>
 </html>
