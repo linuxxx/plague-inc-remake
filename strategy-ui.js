@@ -28,7 +28,7 @@
           item.dataset.actor = entry.actor === 'human' ? 'human' : 'player';
           var actor = document.createElement('span');
           actor.className = 'strategy-history-actor';
-          actor.textContent = entry.actor === 'human' ? '人类应对' : '玩家进化';
+          actor.textContent = entry.actor === 'human' ? '防控' : '进化';
           item.append(actor);
         }
         var when = document.createElement('small');
@@ -41,6 +41,8 @@
         return item;
       }));
       list.hidden = entries.length === 0;
+      var disclosure = list.closest('details');
+      if (disclosure) disclosure.hidden = entries.length === 0;
     }
 
     function render(view) {
@@ -53,27 +55,22 @@
       var lines = view.statusLines || [];
       var entries = view.history || [];
       var objective = view.objective || null;
-      var nextText = Number.isFinite(view.nextDay) ? '下次人类复评：第 ' + Math.ceil(view.nextDay) + ' 天'
-        : '继续进化，争取在解药完成前达成全球目标';
-      var key = JSON.stringify([lines, entries, nextText, objective]);
+      var headline = view.headline || '防控动态';
+      var compactStatus = view.compactStatus || '';
+      var key = JSON.stringify([lines, entries, headline, compactStatus, objective]);
       if (key !== worldKey) {
         worldKey = key;
-        var compactNext = Number.isFinite(view.nextDay) ? '第 ' + Math.ceil(view.nextDay) + ' 天人类复评' : '查看进化与人类应对';
-        var deadlineText = objective && Number.isFinite(objective.deadline)
-          ? '下次人类复评：第 ' + Math.ceil(objective.deadline) + ' 天' : objective && objective.deadline || '';
-        var progressText = objective && objective.progress != null ? objective.progress : '';
         brief.dataset.kind = objective && objective.kind || 'bulletin';
-        setText(briefText, objective ? objective.title : compactNext);
-        setText(briefProgress, progressText);
-        setText(briefDeadline, deadlineText);
-        brief.title = [objective && objective.description, progressText, deadlineText, nextText].filter(Boolean).concat(lines).join('；')
-          + '。点击查看进化记录、人类措施与实际后果。';
-        objectiveBox.hidden = !objective;
-        setText(document.getElementById('strategyObjectiveTitle'), objective && objective.title);
-        setText(document.getElementById('strategyObjectiveDescription'), objective && objective.description);
-        setText(document.getElementById('strategyObjectiveProgress'), progressText);
-        setText(document.getElementById('strategyObjectiveDeadline'), deadlineText);
-        setText(next, nextText);
+        setText(briefText, headline);
+        setText(briefProgress, compactStatus);
+        briefProgress.hidden = !compactStatus;
+        setText(briefDeadline, '');
+        briefDeadline.hidden = true;
+        brief.title = '查看防控记录';
+        brief.setAttribute('aria-label', headline + '，查看防控记录');
+        objectiveBox.hidden = true;
+        next.hidden = true;
+        setText(next, '');
         status.replaceChildren.apply(status, lines.map(function (line) {
           var item = document.createElement('li');
           item.textContent = line;

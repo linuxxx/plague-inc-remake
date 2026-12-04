@@ -392,7 +392,7 @@ S. Sudan|hot|0|0.38|1|0|11400000|南苏丹`;
       var el = document.getElementById('boot');
       if (el) el.parentNode.removeChild(el);
       var s = document.createElement('script');
-      s.src = 'game.js?v=bulletin-evolution-20261204';
+      s.src = 'game.js?v=pathway-regions-20261204';
       document.body.appendChild(s);
     }, function () {
       var el = document.getElementById('boot');
