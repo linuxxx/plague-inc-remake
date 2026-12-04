@@ -33,11 +33,14 @@ button{touch-action:manipulation}
 .dname:after{content:"✎";font-size:var(--text-detail);color:#a79a8e;margin-left:5px}
 .hmeta{margin-top:3px;font-size:var(--text-detail);line-height:1.25;color:var(--muted)}
 .hmeta b{color:var(--ink);font-weight:650}
-.dnabox{transition:transform .12s;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:46px;
-        padding:2px 5px 3px;border:1px solid #72532d;background:linear-gradient(145deg,#332719,#231c15);border-radius:var(--radius);
-        box-shadow:inset 0 1px #ffd29119}
-.dnabox em{font-size:var(--text-detail);line-height:1.2;font-style:normal;white-space:nowrap;color:#e1bf8b}
+.dnabox{transition:transform .12s;display:flex;flex:none;align-items:center;justify-content:center;gap:4px;min-width:54px;min-height:44px;
+        padding:4px 7px;border:1px solid #72532d;background:linear-gradient(145deg,#332719,#231c15);border-radius:var(--radius);
+        box-shadow:inset 0 1px #ffd29119;appearance:none;color:#e1bf8b;font:inherit;cursor:pointer}
+.dnabox .ui-icon{width:22px;height:22px}
 .dnabox b{font-size:1.25rem;line-height:1.1;color:var(--gold);font-variant-numeric:tabular-nums}
+.dnabox[aria-expanded="true"]{border-color:var(--gold);box-shadow:inset 0 1px #ffd29119,0 0 0 1px #ffd29135}
+.dnabox:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (hover:hover){.dnabox:hover{border-color:var(--gold)}}
 .spd{display:flex;gap:3px}
 .spd button{width:32px;height:36px;padding:0;font-size:var(--text-body);font-family:inherit;background:#1f2330;
        border:1px solid var(--line);color:#d3d0dc;border-radius:var(--radius-sm);cursor:pointer}

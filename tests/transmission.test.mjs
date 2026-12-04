@@ -150,6 +150,58 @@ test('water memory, seasonal activity and regional contact networks produce diff
   assert(api.sourceTransportPressure({inf:8})<api.sourceTransportPressure({inf:100000}),'Exports scale with source cases');
 });
 
+test('a suitable first route sustains early growth while a cold start still requires adaptation',()=>{
+  const api=engine(),urban=activeState(api,1);
+  const before=api.transmissionSnapshot(urban,urban.cs[0]);
+  assert(before.netDaily<0);
+  assert(api.buyNode(urban,'air1'));
+  const after=api.transmissionSnapshot(urban,urban.cs[0]);
+  assert(after.dailyNew>before.dailyNew*2,'A suitable first route visibly changes the growth rate');
+  assert(after.netDaily>0,'The first suitable route should overcome early recovery');
+  for(let i=0;i<120;i++)api.tickSim(urban,0.5);
+  assert(urban.inf>1.5&&urban.inf<10,'Growth emerges gradually from one case, without a population jump');
+  assert.equal(urban.dead,0);conserved(urban);
+  const cold=api.newGame('bacteria',3,'normal');cold.day=10;cold.dna=100;
+  assert(api.buyNode(cold,'air1'));
+  const coldBefore=api.transmissionSnapshot(cold,cold.cs[3]);
+  assert(coldBefore.netDaily<0,'A mismatched environment remains a meaningful obstacle');
+  assert(api.buyNode(cold,'cold1'));
+  const adapted=api.transmissionSnapshot(cold,cold.cs[3]);
+  assert(adapted.dailyNew>coldBefore.dailyNew&&adapted.netDaily>0);
+});
+
+test('an opening purchase previews speed without cases and gets eight active observation days',()=>{
+  const api=engine(),s=api.newGame('bacteria',0,'normal');s.dna=100;
+  assert(api.buyNode(s,'air1'));
+  const observation=s.evolutionObservations[0];
+  assert.equal(s.day,0);assert.equal(s.inf,1);
+  assert.equal(api.transmissionSnapshot(s,s.cs[0]).dailyNew,0,'A rate preview cannot bypass the opening');
+  assert(observation.speedAfter>observation.speedBefore);
+  assert.match(s.news[0],/新增速率 .*→.*\/天/);
+  api.tickSim(s,6);api.closeEvolutionObservations(s);assert(!observation.after);
+  api.tickSim(s,2);api.closeEvolutionObservations(s);assert(!observation.after,'The opening wait is not an observation day');
+  api.tickSim(s,5);api.closeEvolutionObservations(s);assert(!observation.after);
+  api.tickSim(s,1);api.closeEvolutionObservations(s);assert(observation.after);
+  assert(observation.pathwayAdded>0);assert.equal(observation.end,14);
+  conserved(s);
+});
+
+test('animal opening upgrades wait for the first case without reporting a false zero-speed change',()=>{
+  for(const node of ['live1','rod1','ins1']){
+    const api=engine(),s=api.newGame('bacteria',undefined,'normal');
+    s.originType='animal';api.startOne(s,1);s.dna=100;
+    assert(api.buyNode(s,node));assert.equal(s.inf,0);
+    assert.match(s.news[0],/首例出现后生效/);assert(!s.news[0].includes('0→0'));
+    const record=s.evolutionObservations[0];assert(record.awaitingFirstCase);
+    api.tickSim(s,6);api.closeEvolutionObservations(s);
+    assert.equal(s.inf,1);assert.equal(record.before[0],1,'The initial case is not attributed to the purchased route');
+    assert.equal(record.awaitingFirstCase,false);assert(!record.after);
+    api.tickSim(s,7);api.closeEvolutionObservations(s);assert(!record.after);
+    api.tickSim(s,1);api.closeEvolutionObservations(s);assert(record.after);
+    assert(record.pathwayAdded>0);conserved(s);
+  }
+});
+
 test('recovery can outpace an unupgraded outbreak and conserves population',()=>{
   const api=engine(),s=activeState(api,1);
   assert(api.transmissionSnapshot(s,s.cs[0]).netDaily<0);

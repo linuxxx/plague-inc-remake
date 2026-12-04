@@ -55,23 +55,23 @@ var PATHOGENS = {
 };
 
 var NODES = [
- // ---- 传播 ----
- {id:'air1', cat:'tra', group:'空气传播', n:'空气传播一级',  ic:'💨', c:4,  pathway:'air', power:3, req:[]},
- {id:'air2', cat:'tra', group:'空气传播', n:'空气传播二级', ic:'💨', c:9,  pathway:'air', power:6, req:['air1']},
- {id:'air3', cat:'tra', group:'空气传播', n:'空气传播三级', ic:'🌪️', c:16, pathway:'air', power:9, req:['air2'], systemLevel:5},
- {id:'wat1', cat:'tra', group:'水源传播', n:'水源传播一级',  ic:'💧', c:4,  pathway:'water', power:3, req:[]},
- {id:'wat2', cat:'tra', group:'水源传播', n:'水源传播二级', ic:'💧', c:10, pathway:'water', power:6, req:['wat1']},
- {id:'wat3', cat:'tra', group:'水源传播', n:'水源传播三级', ic:'🌊', c:15, pathway:'water', power:8, req:['wat2'], systemLevel:5},
- {id:'live1',cat:'tra', group:'动物接触', n:'牲畜接触一级', ic:'🐄', c:5,  pathway:'livestock', power:3, req:[]},
- {id:'live2',cat:'tra', group:'动物接触', n:'牲畜接触二级', ic:'🐄', c:11, pathway:'livestock', power:6, req:['live1'], systemLevel:3},
- {id:'live3',cat:'tra', group:'动物接触', n:'牲畜接触三级', ic:'🐖', c:14, pathway:'livestock', power:7, req:['live2'], systemLevel:4},
- {id:'rod1', cat:'tra', group:'动物接触', n:'鼠类接触一级', ic:'🐀', c:5,  pathway:'rodent', power:3, req:[]},
- {id:'rod2', cat:'tra', group:'动物接触', n:'鼠类接触二级', ic:'🐀', c:10, pathway:'rodent', power:6, req:['rod1']},
- {id:'ins1', cat:'tra', group:'虫媒传播', n:'虫媒传播一级', ic:'🦟', c:6,  pathway:'insect', power:4, req:[]},
- {id:'ins2', cat:'tra', group:'虫媒传播', n:'虫媒传播二级', ic:'🦟', c:11, pathway:'insect', power:6, req:['ins1'], systemLevel:3},
- {id:'ins3', cat:'tra', group:'虫媒传播', n:'虫媒传播三级', ic:'🪰', c:14, pathway:'insect', power:7, req:['ins2'], systemLevel:4},
- {id:'blo1', cat:'tra', group:'血液传播', n:'血液传播一级',  ic:'🩸', c:7,  pathway:'blood', power:4, req:[]},
- {id:'blo2', cat:'tra', group:'血液传播', n:'血液传播二级', ic:'🩸', c:13, pathway:'blood', power:7, req:['blo1'], systemLevel:3},
+ // ---- 传播：部分增益前置到一级，各途径满级总强度保持不变。 ----
+ {id:'air1', cat:'tra', group:'空气传播', n:'空气传播一级',  ic:'💨', c:4,  pathway:'air', power:6, req:[]},
+ {id:'air2', cat:'tra', group:'空气传播', n:'空气传播二级', ic:'💨', c:9,  pathway:'air', power:5, req:['air1']},
+ {id:'air3', cat:'tra', group:'空气传播', n:'空气传播三级', ic:'🌪️', c:16, pathway:'air', power:7, req:['air2'], systemLevel:5},
+ {id:'wat1', cat:'tra', group:'水源传播', n:'水源传播一级',  ic:'💧', c:4,  pathway:'water', power:6, req:[]},
+ {id:'wat2', cat:'tra', group:'水源传播', n:'水源传播二级', ic:'💧', c:10, pathway:'water', power:5, req:['wat1']},
+ {id:'wat3', cat:'tra', group:'水源传播', n:'水源传播三级', ic:'🌊', c:15, pathway:'water', power:6, req:['wat2'], systemLevel:5},
+ {id:'live1',cat:'tra', group:'动物接触', n:'牲畜接触一级', ic:'🐄', c:5,  pathway:'livestock', power:6, req:[]},
+ {id:'live2',cat:'tra', group:'动物接触', n:'牲畜接触二级', ic:'🐄', c:11, pathway:'livestock', power:5, req:['live1'], systemLevel:3},
+ {id:'live3',cat:'tra', group:'动物接触', n:'牲畜接触三级', ic:'🐖', c:14, pathway:'livestock', power:5, req:['live2'], systemLevel:4},
+ {id:'rod1', cat:'tra', group:'动物接触', n:'鼠类接触一级', ic:'🐀', c:5,  pathway:'rodent', power:6, req:[]},
+ {id:'rod2', cat:'tra', group:'动物接触', n:'鼠类接触二级', ic:'🐀', c:10, pathway:'rodent', power:3, req:['rod1']},
+ {id:'ins1', cat:'tra', group:'虫媒传播', n:'虫媒传播一级', ic:'🦟', c:6,  pathway:'insect', power:7, req:[]},
+ {id:'ins2', cat:'tra', group:'虫媒传播', n:'虫媒传播二级', ic:'🦟', c:11, pathway:'insect', power:5, req:['ins1'], systemLevel:3},
+ {id:'ins3', cat:'tra', group:'虫媒传播', n:'虫媒传播三级', ic:'🪰', c:14, pathway:'insect', power:5, req:['ins2'], systemLevel:4},
+ {id:'blo1', cat:'tra', group:'血液传播', n:'血液传播一级',  ic:'🩸', c:7,  pathway:'blood', power:7, req:[]},
+ {id:'blo2', cat:'tra', group:'血液传播', n:'血液传播二级', ic:'🩸', c:13, pathway:'blood', power:4, req:['blo1'], systemLevel:3},
  // ---- 症状 ----
  {id:'nau', cat:'sym', group:'消化道', n:'恶心',       ic:'🤢', c:2, sev:1, req:[]},
  {id:'vom', cat:'sym', group:'消化道', n:'呕吐',       ic:'🤮', c:4, sev:2, inf:1, req:['nau']},
@@ -159,6 +159,14 @@ function introduceFirstCase(s) {
   s.inf = 1; s.uniqueInfected = 1;
   s.ctryCount = 1;
   s.firstHumanCase = true;
+  s.evolutionObservations.forEach(function(observation){
+    if (observation.awaitingFirstCase) {
+      observation.before = observationCounts(s);
+      observation.pathwayBefore = observation.pathway ? s.pathwayTotals[observation.pathway] : 0;
+      observation.start = Math.max(s.day,OPENING_OBSERVATION_DAYS);
+      observation.awaitingFirstCase = false;
+    }
+  });
   if (s.originType === 'animal') addNews(s, '动物异常调查阶段结束，' + c.n + '确认首例人类病例。人类病例阶段的进化项目已开放。');
 }
 
@@ -426,6 +434,20 @@ function pathwayDaily(s, pathway) {
   },0);
 }
 
+function transmissionRateText(value) {
+  if (!(value > 0)) return '0';
+  if (value < 0.001) return '<0.001';
+  if (value < 1) return value.toFixed(value < 0.01 ? 3 : 2);
+  if (value < 10000) return String(+value.toFixed(1));
+  if (value < 1e8) return (value / 1e4).toFixed(1) + '万';
+  return (value / 1e8).toFixed(2) + '亿';
+}
+function evolutionDailyPreview(s) {
+  // 同一病例数、地区和防护下比较速率；开局等待期按病例开始推进的当天计算。
+  var preview = Object.assign({}, s, {day:Math.max(s.day,OPENING_OBSERVATION_DAYS)});
+  return s.cs.reduce(function(sum,c){ return sum + (c.inf > 0 ? transmissionSnapshot(preview,c).dailyNew : 0); },0);
+}
+
 function closeEvolutionObservations(s) {
   s.evolutionObservations.forEach(function(observation){
     if (!observation.after && (s.over || s.day >= observation.start + EVOLUTION_OBSERVATION_DAYS)) {
@@ -437,8 +459,9 @@ function closeEvolutionObservations(s) {
       }
       var change = observation.after[0] - observation.before[0];
       var deaths = observation.after[2] - observation.before[2];
-      addNews(s,observation.name + '：8天' + (observation.pathway ? '新增 ' + observation.pathwayAdded.toFixed(1) + '，' : '观察，')
-        + '当前感染 ' + (change >= 0 ? '+' : '−') + Math.abs(change).toLocaleString('zh-CN') + (deaths > 0 ? '，死亡 +' + deaths.toLocaleString('zh-CN') : '') + '。');
+      var elapsed = Math.max(0,Math.min(EVOLUTION_OBSERVATION_DAYS,s.day-observation.start));
+      addNews(s,observation.name + '：' + Math.floor(elapsed) + '天' + (observation.pathway ? '新增 ' + transmissionRateText(observation.pathwayAdded) + '，' : '观察，')
+        + '当前感染 ' + (change >= 0 ? '+' : '−') + transmissionRateText(Math.abs(change)) + (deaths > 0 ? '，死亡 +' + transmissionRateText(deaths) : '') + '。');
     }
   });
   var completed = 0;
@@ -454,6 +477,7 @@ function buyNode(s, id) {
   var effect = evolutionEffectText(node, s);
   var pathwayBefore = node.pathway ? s.pathwayTotals[node.pathway] : 0;
   var dailyBefore = node.pathway ? pathwayDaily(s,node.pathway) : 0;
+  var speedBefore = node.pathway ? evolutionDailyPreview(s) : null;
   s.dna -= nodeCost(s, node);
   s.nextUpgradeDiscount = 0;
   s.owned[node.id] = 1;
@@ -468,12 +492,18 @@ function buyNode(s, id) {
   if (node.dna) m.dna += node.dna;
   if (node.immune) m.immune += node.immune;
   var observe = node.cat === 'tra' || node.cat === 'sym';
+  var speedAfter = node.pathway ? evolutionDailyPreview(s) : null;
   if (observe) {
-    s.evolutionObservations.unshift({name:node.n, effect:effect, start:s.day, before:observationCounts(s),
+    s.evolutionObservations.unshift({name:node.n, effect:effect, purchasedAt:s.day, start:Math.max(s.day,OPENING_OBSERVATION_DAYS), before:observationCounts(s), awaitingFirstCase:!s.firstHumanCase,
       pathway:node.pathway || null, pathwayBefore:pathwayBefore, dailyBefore:dailyBefore,
-      dailyAfter:node.pathway ? pathwayDaily(s,node.pathway) : null});
+      dailyAfter:node.pathway ? pathwayDaily(s,node.pathway) : null, speedBefore:speedBefore, speedAfter:speedAfter});
   }
-  addNews(s,node.n + (observe ? '：进化生效，开始8天观察。' : '：进化完成。'));
+  var feedback = observe ? '：进化生效，开始8天观察。' : '：进化完成。';
+  if (node.pathway === 'water') feedback = '：水源积累加快，新增将逐步提速。';
+  else if (node.pathway) feedback = '：新增速率 ' + transmissionRateText(speedBefore) + '→' + transmissionRateText(speedAfter) + '/天。';
+  if (observe && s.day < OPENING_OBSERVATION_DAYS) feedback = '：第6天起，' + feedback.slice(1);
+  if (observe && !s.firstHumanCase) feedback = '：已准备，首例出现后生效。';
+  addNews(s,node.n + feedback);
   return true;
 }
 
@@ -937,7 +967,7 @@ if (typeof document !== 'undefined') (function(){
   }
 
   var statTooltip = document.getElementById('statTooltip');
-  var statTriggers = document.querySelectorAll('.stat-trigger');
+  var statTriggers = document.querySelectorAll('.stat-trigger,.dna-help');
   var activeStat = null, statPinned = false, statHideTimer = null;
   function hideStatTooltip(){
     clearTimeout(statHideTimer);
@@ -959,7 +989,8 @@ if (typeof document !== 'undefined') (function(){
     var appRect = document.getElementById('app').getBoundingClientRect();
     var leftEdge = Math.max(8, appRect.left + 8), rightEdge = Math.min(innerWidth - 8, appRect.right - 8);
     statTooltip.style.left = Math.max(leftEdge, Math.min(rect.left, rightEdge - tip.width)) + 'px';
-    statTooltip.style.top = Math.max(8, Math.min(rect.bottom + 10, innerHeight - tip.height - 8)) + 'px';
+    var anchorBottom = button.classList.contains('dna-help') ? document.querySelector('.bars').getBoundingClientRect().bottom : rect.bottom;
+    statTooltip.style.top = Math.max(8, Math.min(anchorBottom + 10, innerHeight - tip.height - 8)) + 'px';
     button.setAttribute('aria-expanded', 'true');
     button.setAttribute('aria-describedby', 'statTooltip');
   }
@@ -983,7 +1014,7 @@ if (typeof document !== 'undefined') (function(){
   statTooltip.addEventListener('pointerenter', function(){ clearTimeout(statHideTimer); });
   statTooltip.addEventListener('pointerleave', scheduleStatTooltipHide);
   function dismissOutsideStat(event){
-    if (!event.target.closest('.stat-trigger') && !statTooltip.contains(event.target)) hideStatTooltip();
+    if (!event.target.closest('.stat-trigger,.dna-help') && !statTooltip.contains(event.target)) hideStatTooltip();
   }
   document.addEventListener('pointerdown', dismissOutsideStat);
   document.addEventListener('focusin', dismissOutsideStat);
@@ -1523,12 +1554,11 @@ if (typeof document !== 'undefined') (function(){
     var current = observationCounts(S);
     var entries = S.evolutionObservations.map(function(record){
       var end = record.end ?? S.day;
-      var elapsed = end >= record.start + EVOLUTION_OBSERVATION_DAYS
-        ? EVOLUTION_OBSERVATION_DAYS : Math.floor(end - record.start);
-      return {name:record.name, effect:record.effect, day:Math.floor(record.start), elapsed:elapsed, duration:Math.max(0,end-record.start), ended:!!record.after,
+      var elapsed = Math.max(0,Math.min(EVOLUTION_OBSERVATION_DAYS,Math.floor(end - record.start)));
+      return {name:record.name, effect:record.effect, day:Math.floor(record.purchasedAt ?? record.start), elapsed:elapsed, duration:Math.max(0,end-record.start), ended:!!record.after, waiting:end<record.start,
               before:record.before, after:record.after || current, pathway:record.pathway,
               pathwayAdded:record.pathwayAdded == null ? Math.max(0, ((S.pathwayTotals || {})[record.pathway] || 0) - (record.pathwayBefore || 0)) : record.pathwayAdded,
-              dailyBefore:record.dailyBefore, dailyAfter:record.dailyAfter};
+              dailyBefore:record.dailyBefore, dailyAfter:record.dailyAfter, speedBefore:record.speedBefore, speedAfter:record.speedAfter};
     });
     var signature = JSON.stringify(entries);
     if (signature === observationSignature) return;
@@ -1541,7 +1571,7 @@ if (typeof document !== 'undefined') (function(){
       title.textContent = entry.name;
       var time = document.createElement('p');
       time.className = 'observation-time';
-      time.textContent = '第 ' + entry.day + ' 天进化 · ' + entry.elapsed + '/' + EVOLUTION_OBSERVATION_DAYS + ' 天';
+      time.textContent = '第 ' + entry.day + ' 天进化 · ' + (entry.waiting ? '第6天起观察' : entry.elapsed + '/' + EVOLUTION_OBSERVATION_DAYS + ' 天');
       card.append(title, time);
       if (entry.effect) {
         var effect = document.createElement('p');
@@ -1552,7 +1582,8 @@ if (typeof document !== 'undefined') (function(){
       if (entry.pathway) {
         var pathway = document.createElement('p');
         pathway.className = 'observation-pathway';
-        pathway.textContent = PATHWAYS[entry.pathway].name + '：观察期实际新增 ' + fmt2(entry.pathwayAdded)
+        pathway.textContent = (entry.speedAfter > entry.speedBefore ? '同条件新增速率 ' + rateText(entry.speedBefore) + '→' + rateText(entry.speedAfter) + '/天；' : '')
+          + PATHWAYS[entry.pathway].name + '：观察期实际新增 ' + rateText(entry.pathwayAdded)
           + (entry.duration > 0 ? '，平均 ' + rateText(entry.pathwayAdded / entry.duration) + ' / 天' : '，等待病例变化')
           + '（含同期影响）';
         card.append(pathway);
@@ -1589,7 +1620,7 @@ if (typeof document !== 'undefined') (function(){
   }
 
   function rateText(value){
-    return value < 1 ? Math.max(0, value).toFixed(2) : fmt2(value);
+    return transmissionRateText(value);
   }
 
   function globalTransmissionReadout(){
@@ -1657,7 +1688,7 @@ if (typeof document !== 'undefined') (function(){
     pL.style.width = Math.min(100, st.let/50*100) + '%';
     wInf.textContent = fmt2(S.inf);
     var growthReadout = globalTransmissionReadout();
-    document.getElementById('worldGrowth').textContent = '新增 ' + rateText(growthReadout.daily) + ' · 净增 ' + (growthReadout.net >= 0 ? '+' : '−') + rateText(Math.abs(growthReadout.net)) + '/天';
+    document.getElementById('worldGrowth').textContent = '新增 ' + rateText(growthReadout.daily) + (growthReadout.net >= 0 ? ' · 净增 ' : ' · 净减 ') + rateText(Math.abs(growthReadout.net)) + '/天';
     document.getElementById('wRecovered').textContent = fmt2(S.recovered || 0);
     wDead.textContent = fmt2(S.dead);
     wCtry.textContent = S.ctryCount + '/' + MAPDATA.countries.length;
