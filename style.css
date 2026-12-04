@@ -295,7 +295,14 @@ button{touch-action:manipulation}
       border-color:#62967d;background:#203029;color:#e5f7ed}
 .node.own[aria-disabled="false"]{cursor:pointer}
 @media (hover:hover){.node.own[aria-disabled="false"]:hover{border-color:var(--node-accent)}}
-.node.lock{grid-template-rows:auto 1fr auto auto}
+/* 等级已解锁但暂不可购买：与等级锁保持不同的颜色和图标。 */
+.node.unlocked{--node-accent:#c3dce7;--node-badge:#304554;
+      border-color:#587185;background:#22303b;color:#e3edf1}
+.node.unlocked .node-lock-reason{color:#c3dce7}
+.node.unlocked .ic{filter:none}
+.node.unlocked .cost{color:#c3dce7}
+.node.lock,.node.unlocked{grid-template-rows:auto 1fr auto auto}
+.node:not(:has(.node-effect)) .node-lock-reason{grid-area:4/1/5/-1}
 .node.lock:has(.node-effect){grid-template-rows:auto 1fr auto auto auto}
 .node.lock .node-status-icon{filter:grayscale(1)}
 .node.lock .ic{filter:grayscale(.9) brightness(.76)}

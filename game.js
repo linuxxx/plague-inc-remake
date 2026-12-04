@@ -401,7 +401,7 @@ function observationCounts(s) {
 function evolutionEffectText(node, s) {
   if (s && s.purchasedEffects[node.id]) return s.purchasedEffects[node.id];
   var effects = [];
-  if (node.pathway) effects.push(PATHWAYS[node.pathway].description + ' 途径强度 +' + node.power);
+  if (node.pathway) effects.push(PATHWAYS[node.pathway].description);
   if (node.inf) effects.push('传染 +' + node.inf);
   if (node.sev) effects.push('严重 +' + node.sev);
   if (node.let) effects.push('致死 +' + (node.let + (s && !s.mods.let && !ownedNode(s, node.id) ? s.p.let : 0)));
@@ -1699,11 +1699,11 @@ if (typeof document !== 'undefined') (function(){
         var replaySound = owned && n.id === 'cou' && !S.over;
         var cost = nodeCost(S, n);
         var lock = owned ? '' : nodeLockReason(S, n, cost);
-        var available = !owned && !lock;
-        var cls = owned ? 'own' : (available ? 'can' : 'lock');
-        if (lock === 'tier') cls += ' tier-lock';
-        var state = owned ? '已升级' : (available ? '可升级' : '待解锁');
-        var icon = owned ? '✓' : (available ? '↑' : '🔒');
+        var unlocked = nodeUnlocked(S, n);
+        var available = canBuy(S, n);
+        var cls = owned ? 'own' : (!unlocked ? 'lock tier-lock' : (available ? 'can' : 'unlocked'));
+        var state = owned ? '已升级' : (!unlocked ? '待解锁' : (available ? '可升级' : '已解锁'));
+        var icon = owned ? '✓' : (!unlocked ? '🔒' : (available ? '↑' : '·'));
         var reason = '';
         var explanation = '';
         if (lock === 'tier') {
@@ -1711,11 +1711,11 @@ if (typeof document !== 'undefined') (function(){
           reason = '需母体' + level + '级';
           explanation = '需要瘟疫母体 ' + level + ' 级';
         } else if (lock === 'start') {
-          reason = '先确认开局';
-          explanation = '确认起始国家后可进化';
+          reason = '待开局';
+          explanation = '等级已解锁，确认起始国家后可升级';
         } else if (lock === 'human-case') {
-          reason = '首例后开放';
-          explanation = '动物异常调查结束、出现首例人类病例后开放';
+          reason = '等待首例';
+          explanation = '等级已解锁，出现首例人类病例后可升级';
         } else if (lock === 'prerequisite') {
           reason = '需前置';
           var pending = n.req.filter(function(id){ return !ownedNode(S, id); });
@@ -1723,18 +1723,17 @@ if (typeof document !== 'undefined') (function(){
             var required = NODES.find(function(node){ return node.id === id; });
             return required ? required.n : id;
           });
-          explanation = '需要先完成前置进化「' + names.join('」、「') + '」';
+          explanation = '等级已解锁，升级前需完成「' + names.join('」、「') + '」';
         } else if (lock === 'points') {
           var missing = cost - Math.floor(S.dna);
           reason = '缺' + missing + '点';
-          explanation = '还缺 ' + missing + ' 点基因点数';
+          explanation = '等级已解锁，还缺 ' + missing + ' 点基因点数';
         }
+        if (S.over && !owned && unlocked) { reason = '本局结束'; explanation = '本局已结束，无法继续升级'; }
         if (replaySound) explanation = '播放咳嗽音效';
         var effect = evolutionEffectText(n, S);
-        var visibleEffect = n.pathway ? '强度 +' + n.power
-          : n.immune ? '后续再感染机会增加' : effect;
         var label = n.n + '，' + state + (effect ? '，' + effect : '') + (explanation ? '，' + explanation : '') + (owned ? '' : '，需要 ' + cost + ' 点');
-        html += '<button type="button" class="node '+cls+'" data-id="'+n.id+'"'
+        html += '<button type="button" class="node '+cls+'" data-id="'+n.id+'" data-unlocked="'+unlocked+'"'
              + ' aria-label="'+label+'" aria-disabled="'+!(available || replaySound)+'"'
              + ((explanation || effect) ? ' title="'+[explanation,effect].filter(Boolean).join('；')+'"' : '') + '>'
              + '<span class="node-meta"><span class="node-state"><span class="node-status-icon" aria-hidden="true">'
@@ -1742,7 +1741,6 @@ if (typeof document !== 'undefined') (function(){
              + (replaySound ? '<span class="node-replay" aria-hidden="true">🔊</span>'
                 : owned ? '' : '<span class="cost">'+cost+'</span>') + '</span>'
              + '<span class="ic" aria-hidden="true">'+n.ic+'</span><span class="nm">'+n.n+'</span>'
-             + (visibleEffect ? '<span class="node-effect">'+visibleEffect+'</span>' : '')
              + (reason ? '<span class="node-lock-reason">'+reason+'</span>' : '') + '</button>';
       });
       html += '</div></section>';
