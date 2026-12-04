@@ -936,6 +936,61 @@ if (typeof document !== 'undefined') (function(){
     soundToggle.title = label;
   }
 
+  var statTooltip = document.getElementById('statTooltip');
+  var statTriggers = document.querySelectorAll('.stat-trigger');
+  var activeStat = null, statPinned = false, statHideTimer = null;
+  function hideStatTooltip(){
+    clearTimeout(statHideTimer);
+    if (activeStat) {
+      activeStat.setAttribute('aria-expanded', 'false');
+      activeStat.removeAttribute('aria-describedby');
+    }
+    activeStat = null; statPinned = false;
+    statTooltip.hidden = true;
+  }
+  function showStatTooltip(button, pinned){
+    var keepPinned = activeStat === button && statPinned;
+    hideStatTooltip();
+    activeStat = button; statPinned = pinned || keepPinned;
+    document.getElementById('statTooltipTitle').textContent = button.querySelector('.sr-only').textContent;
+    document.getElementById('statTooltipText').textContent = button.dataset.description;
+    statTooltip.hidden = false;
+    var rect = button.getBoundingClientRect(), tip = statTooltip.getBoundingClientRect();
+    var appRect = document.getElementById('app').getBoundingClientRect();
+    var leftEdge = Math.max(8, appRect.left + 8), rightEdge = Math.min(innerWidth - 8, appRect.right - 8);
+    statTooltip.style.left = Math.max(leftEdge, Math.min(rect.left, rightEdge - tip.width)) + 'px';
+    statTooltip.style.top = Math.max(8, Math.min(rect.bottom + 10, innerHeight - tip.height - 8)) + 'px';
+    button.setAttribute('aria-expanded', 'true');
+    button.setAttribute('aria-describedby', 'statTooltip');
+  }
+  function scheduleStatTooltipHide(){
+    clearTimeout(statHideTimer);
+    if (!statPinned) statHideTimer = setTimeout(function(){
+      if (!activeStat || !activeStat.matches(':focus-visible')) hideStatTooltip();
+    }, 140);
+  }
+  statTriggers.forEach(function(button){
+    button.addEventListener('pointerenter', function(event){
+      if (event.pointerType === 'mouse') showStatTooltip(button, false);
+    });
+    button.addEventListener('pointerleave', scheduleStatTooltipHide);
+    button.addEventListener('focus', function(){ showStatTooltip(button, false); });
+    button.addEventListener('click', function(){
+      if (activeStat === button && statPinned) hideStatTooltip();
+      else showStatTooltip(button, true);
+    });
+  });
+  statTooltip.addEventListener('pointerenter', function(){ clearTimeout(statHideTimer); });
+  statTooltip.addEventListener('pointerleave', scheduleStatTooltipHide);
+  function dismissOutsideStat(event){
+    if (!event.target.closest('.stat-trigger') && !statTooltip.contains(event.target)) hideStatTooltip();
+  }
+  document.addEventListener('pointerdown', dismissOutsideStat);
+  document.addEventListener('focusin', dismissOutsideStat);
+  document.addEventListener('keydown', function(event){ if (event.key === 'Escape') hideStatTooltip(); });
+  window.addEventListener('resize', hideStatTooltip);
+  document.addEventListener('scroll', hideStatTooltip, true);
+
   function startRuleFor(idx){
     return S.diff === 'normal' ? START_RULES[(idx + startRuleOffset) % START_RULES.length] : null;
   }
