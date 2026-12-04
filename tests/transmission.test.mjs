@@ -53,19 +53,44 @@ function conserved(s) {
   assert(s.uniqueInfected<=s.totalPop+1e-7);
 }
 
-test('human and animal openings retain one first case and no official response',()=>{
+test('human cases evolve immediately, animal openings have no fixed day-six case or official response',()=>{
   const api=engine(),human=api.newGame('bacteria',0,'easy');
-  api.tickSim(human,5.9);
-  assert.equal(human.inf,1);assert.equal(human.uniqueInfected,1);assert.equal(human.dead,0);
+  assert.equal(human.inf,1);
+  api.tickSim(human,1);
+  assert.notEqual(human.inf,1);assert(human.recovered>0);assert.equal(human.dead,0);
   assert.equal(human.responseReports.length,0);assert.equal(human.reportedCount,0);
+  assert.equal(human.news.length,0);assert.equal(human.flash.length,0);
   const animal=api.newGame('bacteria',undefined,'easy');animal.originType='animal';api.startOne(animal,0);
   assert.equal(animal.news.length,0);assert.equal(animal.flash.length,0);
-  api.tickSim(animal,5.9);assert.equal(animal.inf,0);
-  api.tickSim(animal,0.1);assert.equal(animal.inf,1);assert.equal(animal.uniqueInfected,1);
-  assert.equal(animal.responseReports.length,0);
-  assert.equal(animal.news.length,0);assert.equal(animal.flash.length,0);
-  api.tickSim(human,0.1);assert.equal(human.news.length,0);assert.equal(human.flash.length,0);
+  api.tickSim(animal,6);assert.equal(animal.inf,0);
+  const untilCase=(animal.spilloverThreshold-animal.animalExposure)/api.animalSpilloverRate(animal);
+  api.tickSim(animal,untilCase);
+  assert.equal(animal.inf,1);assert.equal(animal.uniqueInfected,1);
+  assert.equal(animal.responseReports.length,0);assert.equal(animal.cs[0].responseLevel,0);
+  assert.equal(animal.news.filter(n=>n.includes('动物相关首例')).length,1);
+  api.tickSim(animal,0.1);
+  assert.equal(animal.news.filter(n=>n.includes('动物相关首例')).length,1);
   conserved(animal);conserved(human);
+});
+
+test('animal first-case timing follows region, purchased routes and run randomness, independent of tick size',()=>{
+  function setup(region,random=0.5,node){
+    const api=engine();api.Math.random=()=>random;
+    const s=api.newGame('bacteria',undefined,'easy');s.originType='animal';api.startOne(s,region);
+    s.dna=100;if(node)assert(api.buyNode(s,node));
+    assert.equal(s.inf,0);
+    return {api,s,delay:s.spilloverThreshold/api.animalSpilloverRate(s)};
+  }
+  const urban=setup(0),rural=setup(1),evolved=setup(1,0.5,'live1');
+  assert(rural.delay<urban.delay);assert(evolved.delay<rural.delay);
+  assert(setup(1,0.1).delay<setup(1,0.9).delay);
+  for(const node of ['live1','rod1','ins1'])assert(setup(1,0.5,node).delay<rural.delay);
+  const fine=setup(1),coarse=setup(1);
+  for(let i=0;i<Math.floor(fine.delay);i++)fine.api.tickSim(fine.s,1);
+  fine.api.tickSim(fine.s,fine.delay-fine.s.day);
+  coarse.api.tickSim(coarse.s,coarse.delay);
+  close(fine.s.cs[1].firstCaseAt,coarse.s.cs[1].firstCaseAt);
+  assert.equal(fine.s.inf,1);assert.equal(coarse.s.inf,1);
 });
 
 test('pathogen choice changes actual spread, mutation and evolved lethality',()=>{
@@ -213,14 +238,13 @@ test('an opening purchase previews speed without cases and gets eight active obs
   assert(api.buyNode(s,'air1'));
   const observation=s.evolutionObservations[0];
   assert.equal(s.day,0);assert.equal(s.inf,1);
-  assert.equal(api.transmissionSnapshot(s,s.cs[0]).dailyNew,0,'A rate preview cannot bypass the opening');
+  assert(api.transmissionSnapshot(s,s.cs[0]).dailyNew>0,'Purchased transmission acts immediately without adding cases');
   assert(observation.speedAfter>observation.speedBefore);
   assert.match(s.news[0],/新增速率 .*→.*\/天/);
   api.tickSim(s,6);api.closeEvolutionObservations(s);assert(!observation.after);
-  api.tickSim(s,2);api.closeEvolutionObservations(s);assert(!observation.after,'The opening wait is not an observation day');
-  api.tickSim(s,5);api.closeEvolutionObservations(s);assert(!observation.after);
+  api.tickSim(s,1);api.closeEvolutionObservations(s);assert(!observation.after);
   api.tickSim(s,1);api.closeEvolutionObservations(s);assert(observation.after);
-  assert(observation.pathwayAdded>0);assert.equal(observation.end,14);
+  assert(observation.pathwayAdded>0);assert.equal(observation.end,8);
   conserved(s);
 });
 
@@ -231,7 +255,8 @@ test('animal opening upgrades wait for the first case without reporting a false 
     assert(api.buyNode(s,node));assert.equal(s.inf,0);
     assert.match(s.news[0],/首例出现后生效/);assert(!s.news[0].includes('0→0'));
     const record=s.evolutionObservations[0];assert(record.awaitingFirstCase);
-    api.tickSim(s,6);api.closeEvolutionObservations(s);
+    const firstCaseDay=s.spilloverThreshold/api.animalSpilloverRate(s);
+    api.tickSim(s,firstCaseDay);api.closeEvolutionObservations(s);
     assert.equal(s.inf,1);assert.equal(record.before[0],1,'The initial case is not attributed to the purchased route');
     assert.equal(record.awaitingFirstCase,false);assert(!record.after);
     api.tickSim(s,7);api.closeEvolutionObservations(s);assert(!record.after);

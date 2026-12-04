@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>瘟疫公司2（末日）</title>
 <link rel="preload" href="map-data.js?v=clear-result-20261204" as="script">
-<link rel="preload" href="game.js?v=quiet-origin-20261204" as="script">
+<link rel="preload" href="game.js?v=dynamic-origin-20261204" as="script">
 <link rel="stylesheet" href="style.css?v=clear-result-20261204">
 <style>
 #boot{margin:6px 0;color:#b8bbc6;font-size:12px;text-align:center;cursor:default}
@@ -89,8 +89,8 @@
         <div class="mother-health-track"><i id="motherHealthFill"></i></div>
       </div>
       <p class="opening-pressure" id="openingPressure" aria-describedby="openingPressureHint" hidden>
-        <strong><span id="openingPressureTitle">观察期</span><span class="opening-pressure-count"><span class="opening-pressure-full"> · 剩</span> <b id="openingPressureDays"></b> 天</span></strong>
-        <span id="openingPressureHint">观察期后开始病例变化</span>
+        <strong><span id="openingPressureTitle">动物宿主</span></strong>
+        <span id="openingPressureHint">尚未传入人群</span>
       </p>
     </div>
     <div class="response-pressure" id="responsePressure" hidden>
@@ -230,7 +230,7 @@
         <p id="challengeMedals">挑战徽章 0 / 2</p>
       </section>
       <dl>
-        <dt>开局</dt><dd>选择病原体和难度，再点选国家并确认。开局会随机出现「首例人类病例」或「动物宿主」开局。前者在前 6 个游戏日保持 1 例，后者前 6 个游戏日尚无人类病例，第 6 天出现首例。这是隐匿的起始阶段，不会自动触发调查或官方通报。期间均可收集金色气泡。第一次玩可以选「简单」。</dd>
+        <dt>开局</dt><dd>选择病原体和难度，再点选国家并确认。开局会随机出现「首例人类病例」或「动物宿主」开局。人类开局从 1 例开始，新增与康复立即影响病例变化；动物开局的首次传人时间受起始地区、动物接触或虫媒进化及每局随机差异影响。这是隐匿的起始阶段，不会自动触发调查或官方通报。期间均可收集金色气泡。第一次玩可以选「简单」。</dd>
         <dt>地图气泡</dt>
         <dd class="bubble-help">
           <p><span class="bubble-help-icon is-gold" aria-hidden="true">◆</span><span><strong>金色气泡 · 收集 DNA</strong>点一下获得圈内标出的 1 或 2 点，用来购买进化。</span></p>
@@ -247,7 +247,7 @@
         <dt>起始国家</dt><dd>选国栏展示本局医疗、发现能力、卫生防护、交通与途径适配。发现能力较强的地区更早通报、升级防护；医疗影响康复及已获得致死症状的后果。交通需要实际病例形成输出机会，只有一个病例不会以成熟疫情的频率扩散。所有地区值都是游戏配置。</dd>
         <dt>康复与再次感染</dt><dd>当前感染会因康复和死亡减少，康复人口有保护。免疫适应进化只提高后续接触中的再次感染机会，购买时不改变人数；再次感染会从康复人口中扣除。累计覆盖按首次感染人数计算，不能靠反复感染同一人刷满胜利进度。</dd>
         <dt>瘟疫母体</dt><dd>升到 2、3、4、5 级分别需要累计获得 12、30、60、100 点，并成功购买 1、3、5、8 项新进化。累计从本局获得的奖励开始计，花掉的点也算。两项达标后可免费升级母体。母体生命反映解药压力与本局生存状态。</dd>
-        <dt>开局观察</dt><dd>前 6 个游戏日保持首次病例阶段。之后可以自由攒点和进化，没有到时必须消费的限制。若康复和死亡超过新增，传播会逐渐衰退；失去持续传播链就会失败。</dd>
+        <dt>病例变化</dt><dd>首例出现后，传播与康复即开始计算。进化提高传播速度，不会直接增加病例。若康复和死亡超过新增，传播会逐渐衰退；失去持续传播链就会失败。</dd>
         <dt>全球应对</dt><dd>国际研究和跨国限制同时参考已公开的疫情规模与受影响地区，零星病例不会因天数到期自动触发。机场、港口和陆路限制只作用于达到当地防控条件的地区。公告与数据页保留依据和期限。</dd>
         <dt>国家措施</dt><dd>当地病例规模、持续增长和发现后的时间共同决定是否升级防护；等待固定天数不会单独触发。双击国家查看具体条件。措施会压低不同传播途径的实际贡献，并影响红色事件与联合研究。</dd>
         <dt>研发压力</dt><dd>国家措施升级会提高联合研发速度，国家加成按全地图平均计算，最高 20%，与全球应急的 10% 加成叠加。上方「应对压力」和「数据」页会显示实际效果。</dd>
@@ -317,6 +317,6 @@
 <script src="strategy.js?v=mobile-evolution-20261204"></script>
 <script src="strategy-ui.js?v=mobile-evolution-20261204"></script>
 <script src="map-data.js?v=clear-result-20261204"></script>
-<script src="data.js?v=quiet-origin-20261204"></script>
+<script src="data.js?v=dynamic-origin-20261204"></script>
 </body>
 </html>
