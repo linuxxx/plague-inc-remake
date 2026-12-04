@@ -1,4 +1,4 @@
-/* 随机决策、预算提示与结局记录。 */
+/* 世界事件、本局目标与因果记录。 */
 (function () {
   'use strict';
 
@@ -10,14 +10,17 @@
     var choices = document.getElementById('strategyOptions');
     var brief = document.getElementById('strategyBrief');
     var briefText = document.getElementById('strategyBriefText');
+    var briefProgress = document.getElementById('strategyBriefProgress');
+    var briefDeadline = document.getElementById('strategyBriefDeadline');
     var data = document.getElementById('strategyData');
+    var objectiveBox = document.getElementById('strategyObjective');
     var next = document.getElementById('strategyNext');
     var status = document.getElementById('strategyStatus');
     var history = document.getElementById('strategyHistory');
     var ending = document.getElementById('strategyEnding');
     var currentDecision = null;
     var decisionKey = '';
-    var budgetKey = '';
+    var worldKey = '';
     var endingKey = '';
     var previousFocus = null;
 
@@ -75,9 +78,7 @@
           heading.className = 'strategy-option-heading';
           var label = document.createElement('strong');
           label.className = 'strategy-option-label';
-          var cost = document.createElement('span');
-          cost.className = 'strategy-option-cost';
-          heading.append(label, cost);
+          heading.append(label);
           var detail = document.createElement('span');
           detail.className = 'strategy-option-detail';
           var reason = document.createElement('span');
@@ -95,7 +96,6 @@
         var button = choices.children[index];
         button.disabled = !!option.disabled;
         setText(button.querySelector('.strategy-option-label'), option.label);
-        setText(button.querySelector('.strategy-option-cost'), option.cost > 0 ? '支出 ' + option.cost + ' 点' : '无需支付');
         setText(button.querySelector('.strategy-option-detail'), option.description);
         var reason = button.querySelector('.strategy-option-reason');
         setText(reason, option.disabledReason);
@@ -113,22 +113,35 @@
       brief.hidden = !view;
       data.hidden = !view;
       if (!view) {
-        budgetKey = '';
+        worldKey = '';
         renderDecision(null);
         return;
       }
       var lines = view.statusLines || [];
       var entries = view.history || [];
-      var nextText = view.pending ? '等待本次决策'
-        : Number.isFinite(view.nextDay) ? '下次决策：第 ' + Math.ceil(view.nextDay) + ' 天'
-        : '本局决策已完成';
-      var key = JSON.stringify([lines, entries, nextText]);
-      if (key !== budgetKey) {
-        budgetKey = key;
+      var objective = view.objective || null;
+      var nextText = view.pending ? '世界事件：等待本次选择'
+        : Number.isFinite(view.nextDay) ? '下次世界事件：第 ' + Math.ceil(view.nextDay) + ' 天'
+        : '按当前目标继续推进';
+      var key = JSON.stringify([lines, entries, nextText, objective]);
+      if (key !== worldKey) {
+        worldKey = key;
         var compactNext = view.pending ? '等待选择'
-          : Number.isFinite(view.nextDay) ? '第 ' + Math.ceil(view.nextDay) + ' 天决策' : '决策已完成';
-        setText(briefText, compactNext + (lines.length ? ' · ' + lines[0] : ''));
-        brief.title = [nextText].concat(lines).join('；') + '。点击查看预算与选择记录。';
+          : Number.isFinite(view.nextDay) ? '第 ' + Math.ceil(view.nextDay) + ' 天世界事件' : '查看世界状态';
+        var deadlineText = objective && Number.isFinite(objective.deadline)
+          ? '截止第 ' + Math.ceil(objective.deadline) + ' 天' : objective && objective.deadline || '';
+        var progressText = objective && objective.progress != null ? objective.progress : '';
+        brief.dataset.kind = objective && objective.kind || 'pending';
+        setText(briefText, objective ? objective.title : compactNext);
+        setText(briefProgress, progressText);
+        setText(briefDeadline, deadlineText);
+        brief.title = [objective && objective.description, progressText, deadlineText, nextText].filter(Boolean).concat(lines).join('；')
+          + '。点击查看完整目标与因果记录。';
+        objectiveBox.hidden = !objective;
+        setText(document.getElementById('strategyObjectiveTitle'), objective && objective.title);
+        setText(document.getElementById('strategyObjectiveDescription'), objective && objective.description);
+        setText(document.getElementById('strategyObjectiveProgress'), progressText);
+        setText(document.getElementById('strategyObjectiveDeadline'), deadlineText);
         setText(next, nextText);
         status.replaceChildren.apply(status, lines.map(function (line) {
           var item = document.createElement('li');
@@ -136,6 +149,8 @@
           return item;
         }));
         status.hidden = lines.length === 0;
+        document.getElementById('strategyStatusTitle').hidden = lines.length === 0;
+        document.getElementById('strategyHistoryTitle').hidden = entries.length === 0;
         renderHistory(history, entries);
       }
       renderDecision(view.pending);
@@ -147,8 +162,16 @@
       var key = JSON.stringify(result);
       if (key === endingKey) return;
       endingKey = key;
-      setText(document.getElementById('strategyEndingTitle'), result.title);
+      setText(document.getElementById('strategyEndingTitle'), '因果回顾');
       setText(document.getElementById('strategyEndingSummary'), result.summary);
+      var evidence = result.evidence || [];
+      var evidenceList = document.getElementById('strategyEndingEvidence');
+      evidenceList.replaceChildren.apply(evidenceList, evidence.map(function (record) {
+        var item = document.createElement('li');
+        item.textContent = typeof record === 'string' ? record : [record.label, record.value].filter(function (value) { return value != null; }).join('：');
+        return item;
+      }));
+      evidenceList.hidden = evidence.length === 0;
       renderHistory(document.getElementById('strategyEndingHistory'), result.history || []);
     }
 

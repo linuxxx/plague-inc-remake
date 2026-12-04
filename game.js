@@ -119,14 +119,14 @@ function newGame(pid, startIdx, diff) {
   var cs = MAPDATA.countries.map(function(c, i){
     return { i:i, n:c.n, pop:c.pop, cl:c.cl, w:c.w, hc:c.hc, air:c.air, sea:c.sea, x:c.c[0], y:c.c[1], nb:c.nb,
              inf:0, dead:0, everInf:false, reportedAt:null, responseLevel:0,
-             airC:false, seaC:false, landC:false, mil:0 };
+             airC:false, seaC:false, landC:false, storyClosure:false, mil:0 };
   });
   var s = {
     pid:pid, p:p, day:0, dna:rules.points, dnaEarned:0, purchasedEvolutions:0, systemLevel:1, speed:1, phase:'play',
-    started:false, over:false, win:false, cure:0, cureOn:false, originType:'human', firstHumanCase:false,
+    started:false, over:false, win:false, resultKind:null, cure:0, cureOn:false, storyResearchPace:1, originType:'human', firstHumanCase:false,
     inf:0, dead:0, cs:cs, mods:{inf:0,sev:0,let:0,cold:0,hot:0,arid:0,drug:0,harden:0,mut:0,air:0,sea:0,dna:0},
     owned:{}, purchasedEffects:{}, news:[], responseReports:[], blockedEvents:0, mapRewardIndex:0, ctryCount:0, totalPop:0,
-    flash:[], mil:{}, peakShare:0, closedCount:0, bubbles:[], lastBubble:0, evolutionObservations:[],
+    flash:[], mil:{}, peakShare:0, closedCount:0, bubbles:[], lastBubble:0, evolutionObservations:[], routeEvents:[],
     name:'未知病原体', pendingName:'', named:false, nextUpgradeDiscount:0, diff:diff, rules:rules,
     strategy: typeof GameStrategy !== 'undefined' ? GameStrategy.createRun() : null
   };
@@ -188,29 +188,73 @@ function reportResponse(s, agency, title, detail) {
   if (detail) pushFlash(s, agency, title, detail, true);
 }
 
-function creditDna(s, amount, countGrowth) {
-  if (amount <= 0) return {received:0, repaid:0};
-  var income = s.strategy ? GameStrategy.collect(s.strategy, amount) : {received:amount, repaid:0};
-  s.dna += income.received;
-  if (countGrowth !== false) s.dnaEarned += amount;
-  return income;
+function creditDna(s, amount) {
+  if (amount <= 0) return;
+  s.dna += amount;
+  s.dnaEarned += amount;
+}
+
+function transportClosed(c, mode) {
+  return !!(c.storyClosure || c[mode + 'C']);
+}
+
+function countryIsolated(c) {
+  return transportClosed(c, 'air') && transportClosed(c, 'sea') && transportClosed(c, 'land');
+}
+
+function routeOpen(s, src, dst, mode) {
+  if (!src || !dst || src.i === dst.i || transportClosed(src, mode) || transportClosed(dst, mode)) return false;
+  if (mode === 'air' || mode === 'sea') return src[mode] > 0 && dst[mode] > 0;
+  return mode === 'land' && src.nb.indexOf(dst.i) >= 0;
 }
 
 function strategyContext(s) {
-  return {day:s.day, dna:s.dna, systemLevel:s.systemLevel, over:s.over, win:s.win};
+  var reported = s.cs.filter(function(c){ return c.everInf; }).sort(function(a, b){
+    if (a.i === s.motherCountry) return -1;
+    if (b.i === s.motherCountry) return 1;
+    return b.inf - a.inf || a.i - b.i;
+  });
+  return {day:s.day, over:s.over, win:s.win, resultKind:s.resultKind, diff:s.diff,
+    cure:s.cure, cureOn:s.cureOn, cureRate:s.cureRate || 0, motherHealth:motherHealth(s),
+    reportIds:reported.map(function(c){ return c.i; }),
+    isolatedIds:s.cs.filter(countryIsolated).map(function(c){ return c.i; }),
+    countries:s.cs, motherCountry:s.motherCountry, coverage:s.totalPop ? (s.inf + s.dead) / s.totalPop : 0,
+    outcomeId:s.outcomeId, outcomeEvidence:s.outcomeEvidence || []};
 }
 
 function strategyPending(s) {
   return !!(s.strategy && s.strategy.pending && !s.over);
 }
 
+function sealingMother(s) {
+  return !!(s.strategy && GameStrategy.isSealing(s.strategy));
+}
+
 function applyStrategyEffects(s, effects) {
   (effects || []).forEach(function(effect){
-    if (effect.type === 'dna') {
-      if (effect.amount >= 0) creditDna(s, effect.amount, effect.countGrowth);
-      else s.dna = Math.max(0, s.dna + effect.amount);
-    } else if (effect.type === 'news') addNews(s, effect.text);
+    if (effect.type === 'closure') {
+      effect.ids.forEach(function(id){ if (s.cs[id]) s.cs[id].storyClosure = effect.closed; });
+      s.storyRoutesChanged = true;
+    } else if (effect.type === 'research') {
+      s.storyResearchPace = effect.pace;
+      if (effect.start && !s.cureOn) {
+        s.cureOn = true; s.named = true; s.name = s.pendingName || '余晖';
+        reportResponse(s, '世界卫生组织', '联合研究启动，病原体正式定名',
+          '病原体定名为「' + s.name + '」。' + (effect.reason || '联合应对团队开始研发。'));
+      }
+    } else if (effect.type === 'bulletin') reportResponse(s, effect.agency, effect.title, effect.body);
+    else if (effect.type === 'clear_bubbles') s.storyClearBubbles = true;
+    else if (effect.type === 'news') addNews(s, effect.text);
   });
+}
+
+function checkStoryOutcome(s) {
+  if (!s.strategy || s.over) return;
+  var outcome = GameStrategy.outcome(s.strategy, strategyContext(s));
+  if (!outcome) return;
+  s.outcomeId = outcome.id;
+  s.outcomeEvidence = outcome.evidence || [];
+  endGame(s, false, outcome.reason, outcome.title, outcome.kind);
 }
 
 function chooseStrategy(s, optionId) {
@@ -218,6 +262,7 @@ function chooseStrategy(s, optionId) {
   var result = GameStrategy.choose(s.strategy, optionId, strategyContext(s));
   if (!result.ok) return false;
   applyStrategyEffects(s, result.effects);
+  checkStoryOutcome(s);
   return true;
 }
 
@@ -233,7 +278,7 @@ function awardMapRewards(s) {
 
 function canUpgradeSystem(s) {
   var next = SYSTEM_UPGRADES[s.systemLevel];
-  return s.started && !s.over && !strategyPending(s) && !!next && s.dnaEarned >= next.points && s.purchasedEvolutions >= next.evolutions;
+  return s.started && !s.over && !strategyPending(s) && !sealingMother(s) && !!next && s.dnaEarned >= next.points && s.purchasedEvolutions >= next.evolutions;
 }
 
 function upgradeSystem(s) {
@@ -244,6 +289,7 @@ function upgradeSystem(s) {
 }
 
 function motherStatus(s) {
+  if (s.over && s.resultKind === 'sealed') return {health:s.motherAtEnd, source:'已封存'};
   if (s.over && !s.win) return {health:0, source:'失守'};
   var health = 100 - s.cure;
   var source = s.day < OPENING_OBSERVATION_DAYS ? '观察期' : (s.cureOn ? '解药进度' : '稳定');
@@ -308,8 +354,7 @@ function stats(s) {
 function ownedNode(s, id){ return !!s.owned[id]; }
 
 function nodeCost(s, node) {
-  var base = Math.max(1, Math.round(node.c * s.rules.costMul) - (s.nextUpgradeDiscount || 0));
-  return s.strategy ? GameStrategy.price(s.strategy, node.cat, base, s.day) : base;
+  return Math.max(1, Math.round(node.c * s.rules.costMul) - (s.nextUpgradeDiscount || 0));
 }
 
 function nodeSystemLevel(node) {
@@ -323,7 +368,7 @@ function nodeUnlocked(s, node) {
 function curePace(s) {
   var latePressure = s.cure >= 45 ? (s.rules.latePressure || 1) : 1;
   var emergencyPressure = s.ctryCount >= GLOBAL_EMERGENCY_COUNTRIES ? 1 + GLOBAL_EMERGENCY_CURE_BONUS : 1;
-  return s.rules.cureMul * latePressure * emergencyPressure * (1 + countryResponseSummary(s).bonus);
+  return s.rules.cureMul * latePressure * emergencyPressure * (1 + countryResponseSummary(s).bonus) * (s.storyResearchPace || 1);
 }
 
 function countryResponseSummary(s) {
@@ -368,6 +413,7 @@ function advanceCountryResponses(s) {
 
 function nodeLockReason(s, node, cost) {
   if (strategyPending(s)) return 'decision';
+  if (sealingMother(s)) return 'sealed';
   if (!nodeUnlocked(s, node)) return 'tier';
   if (!s.started) return 'start';
   if (s.originType === 'animal' && !s.firstHumanCase
@@ -428,7 +474,6 @@ function buyNode(s, id) {
   s.owned[node.id] = 1;
   s.purchasedEffects[node.id] = effect;
   s.purchasedEvolutions++;
-  if (s.strategy) applyStrategyEffects(s, GameStrategy.purchase(s.strategy, node.cat, s.day));
   var m = s.mods;
   m.inf += node.inf || 0; m.sev += node.sev || 0; m.let += node.let || 0;
   m.cold += node.cold || 0; m.hot += node.hot || 0; m.arid += node.arid || 0;
@@ -462,9 +507,14 @@ function addEventCases(s, c, amount) {
   return add;
 }
 
-function seedCountry(s, c, amount) {
+function seedCountry(s, c, amount, source, mode) {
+  if (source && !routeOpen(s, source, c, mode)) return 0;
   var add = addEventCases(s, c, Math.max(1, amount));
   if (!add) return 0;
+  if (source) {
+    s.routeEvents.push({from:source.i, to:c.i, mode:mode});
+    if (s.routeEvents.length > 24) s.routeEvents.shift();
+  }
   if (!c.everInf) {
     c.everInf = true;
     c.reportedAt = s.day;
@@ -508,11 +558,6 @@ function tickSim(s, dt) {   // dt: 天
     if (dt <= 0) return;
   }
   s.day += dt;
-  if (s.strategy) {
-    var settlement = strategyContext(s);
-    settlement.settleOnly = true;
-    applyStrategyEffects(s, GameStrategy.advance(s.strategy, settlement));
-  }
   var st = stats(s), m = s.mods;
   var drugF = 1 - Math.min(1, m.drug) * 0.45;
 
@@ -549,9 +594,9 @@ function tickSim(s, dt) {   // dt: 天
     for (var b = 0; b < src.nb.length; b++) {
       var dst = s.cs[src.nb[b]];
       if (dst.inf >= dst.pop * 0.9) continue;
-      if (dst.landC) continue;
+      if (!routeOpen(s, src, dst, 'land')) continue;
       var pr = BAL.kLand * (st.inf / 20) * (src.inf / src.pop) * dt * landF;
-      if (Math.random() < pr) seedCountry(s, dst, dst.pop * 0.000004 * (1 + st.inf / 30));
+      if (Math.random() < pr) seedCountry(s, dst, dst.pop * 0.000004 * (1 + st.inf / 30), src, 'land');
     }
   }
   // 空港 / 海港
@@ -559,14 +604,14 @@ function tickSim(s, dt) {   // dt: 天
   var seaP = BAL.kSea * (st.inf / 20) * (1 + m.sea) * dt;
   for (var q = 0; q < infList.length; q++) {
     var sc = infList[q];
-    if (sc.airC && sc.seaC) continue;
-    if (sc.air > 0 && !sc.airC && Math.random() < airP * sc.air * 0.5) {
+    if (transportClosed(sc, 'air') && transportClosed(sc, 'sea')) continue;
+    if (sc.air > 0 && !transportClosed(sc, 'air') && Math.random() < airP * sc.air * 0.5) {
       var dst1 = pickDest(s, sc, 'air');
-      if (dst1) seedCountry(s, dst1, dst1.pop * 0.0000045);
+      if (dst1) seedCountry(s, dst1, dst1.pop * 0.0000045, sc, 'air');
     }
-    if (sc.sea > 0 && !sc.seaC && Math.random() < seaP * sc.sea * 0.5) {
+    if (sc.sea > 0 && !transportClosed(sc, 'sea') && Math.random() < seaP * sc.sea * 0.5) {
       var dst2 = pickDest(s, sc, 'sea');
-      if (dst2) seedCountry(s, dst2, dst2.pop * 0.000004);
+      if (dst2) seedCountry(s, dst2, dst2.pop * 0.000004, sc, 'sea');
     }
   }
 
@@ -612,11 +657,11 @@ function tickSim(s, dt) {   // dt: 天
     if (!y.airC && sev > 12 && Math.random() < 0.0009 * (1 + y.hc) * (sev / 20)) {
       y.airC = true; s.closedCount++;
       if (s.closedCount < 6) addNews(s, y.n + '宣布关闭全部国际机场。');
-      once(s, 'aircls', function(){ pushFlash(s, '路透社', y.n + '关闭全部国际机场', '这是本轮疫情爆发以来，第一个切断全部空中通道的国家。多国正在效仿。'); });
+      once(s, 'aircls', function(){ pushFlash(s, '路透社', y.n + '关闭全部国际机场', '该国已将机场封锁纳入本国应对措施。即使联合隔离解除，这项禁航仍会继续。'); });
     }
     if (!y.seaC && sev > 16 && Math.random() < 0.0008 * (1 + y.hc) * (sev / 20)) {
       y.seaC = true; s.closedCount++;
-      once(s, 'seacls', function(){ pushFlash(s, '美联社', y.n + '封锁全部港口', '所有船只禁止靠岸，港口城市事实上与外界隔绝。'); });
+      once(s, 'seacls', function(){ pushFlash(s, '美联社', y.n + '封锁全部港口', '该国海上出入通道已关闭。即使联合隔离解除，本国港口封锁仍会继续。'); });
       if (s.closedCount < 10) addNews(s, y.n + '封锁港口，所有船只禁止靠岸。');
     }
     if (!y.landC && sev > 25 && Math.random() < 0.0006 * (sev / 30)) {
@@ -625,7 +670,7 @@ function tickSim(s, dt) {   // dt: 天
   }
 
   // ---------- 突变 ----------
-  if (Math.random() < st.mut * dt) {
+  if (!sealingMother(s) && Math.random() < st.mut * dt) {
     var pool = [];
     for (var n = 0; n < NODES.length; n++) {
       var nd = NODES[n];
@@ -663,14 +708,17 @@ function tickSim(s, dt) {   // dt: 天
   }
 
   // 胜利
-  if (shareInf >= 0.9995) {
+  if (shareInf >= 0.9995 && !sealingMother(s)) {
     endGame(s, true, '全球累计感染已达成本局目标。');
     return;
   }
 
   // ---------- 被动 DNA ----------
-  creditDna(s, (0.012 + 0.03 * shareInf) * st.inf / 8 * dt * (1 + m.dna));
-  if (s.strategy) applyStrategyEffects(s, GameStrategy.advance(s.strategy, strategyContext(s)));
+  if (!sealingMother(s)) creditDna(s, (0.012 + 0.03 * shareInf) * st.inf / 8 * dt * (1 + m.dna));
+  if (s.strategy) {
+    applyStrategyEffects(s, GameStrategy.advance(s.strategy, strategyContext(s)));
+    checkStoryOutcome(s);
+  }
 }
 
 function pickDest(s, src, mode) {
@@ -678,9 +726,7 @@ function pickDest(s, src, mode) {
   var total = 0, cand = [];
   for (var i = 0; i < s.cs.length; i++) {
     var c = s.cs[i];
-    if (c.i === src.i) continue;
-    if (mode === 'air' && (c.airC || c.air === 0)) continue;
-    if (mode === 'sea' && (c.seaC || c.sea === 0)) continue;
+    if (!routeOpen(s, src, c, mode)) continue;
     if (c.inf >= c.pop * 0.6) continue;
     var w = Math.pow(c.pop, 0.4) * (mode === 'air' ? (0.4 + c.air) : (0.5 + c.sea));
     if (mode === 'sea' && Math.abs(c.y) > 70) w *= 0.3;
@@ -692,16 +738,18 @@ function pickDest(s, src, mode) {
   return cand[cand.length - 1][0];
 }
 
-function endGame(s, win, reason, resultTitle) {
+function endGame(s, win, reason, resultTitle, resultKind) {
   if (s.over) return;
+  s.motherAtEnd = motherHealth(s);
+  s.resultKind = resultKind || (win ? 'win' : 'loss');
   s.over = true; s.win = win; s.reason = reason; s.speed = 0;
   s.resultTitle = resultTitle;
 }
 
 /* 点击气泡 */
 function popBubble(s, b) {
-  if (s.over || b.blocked || strategyPending(s)) return false;
-  if (b.t === 'dna') b.income = creditDna(s, b.v || 1);
+  if (s.over || b.blocked || strategyPending(s) || sealingMother(s)) return false;
+  if (b.t === 'dna') creditDna(s, b.v || 1);
   else {
     if (!s.firstHumanCase && s.originType === 'animal') return false;
     var c = s.cs[b.ci];
@@ -730,12 +778,28 @@ if (typeof document !== 'undefined') (function(){
   var challenge = window.GameChallenge;
   var strategyUI = window.GameStrategyUI ? window.GameStrategyUI.create({onChoose:function(optionId){
     if (!chooseStrategy(S, optionId)) return;
-    if (audio) audio.play('evolve');
+    if (audio) audio.play('news');
     lastT = 0;
-    updateHud(); renderNodes();
+    updateHud(); renderNodes(); render();
   }}) : null;
 
   function renderStrategy(){
+    if (S.storyClearBubbles) {
+      S.bubbles.forEach(function(b){ b.el.remove(); });
+      S.bubbles = []; S.storyClearBubbles = false;
+    }
+    var feedback = document.getElementById('bubbleFeedback');
+    var feedbackMode = S.over ? 'ended' : sealingMother(S) ? 'sealing' : 'active';
+    if (feedback.dataset.mode !== feedbackMode) {
+      clearTimeout(spawnBubble.feedbackTimer);
+      feedback.dataset.mode = feedbackMode;
+      feedback.textContent = currentBubbleLegend();
+    }
+    if (S.storyRoutesChanged) {
+      if (mapEffects) mapEffects.clear();
+      S.routeEvents = []; lastAircraftFrame = null;
+      S.storyRoutesChanged = false;
+    }
     if (!strategyUI) return;
     strategyUI.render(S.started && S.strategy ? GameStrategy.view(S.strategy, strategyContext(S))
       : null);
@@ -941,27 +1005,39 @@ if (typeof document !== 'undefined') (function(){
   var mapEffectsTime = 0, effectsVisible = false;
   var aircraftShape = new Path2D('M10 0Q10-1.6 7-1.6H2L-4-8H-6L-2.8-1.6H-7L-9-4H-11L-9.5 0L-11 4H-9L-7 1.6H-2.8L-6 8H-4L2 1.6H7Q10 1.6 10 0Z');
 
-  // 地图装饰使用固定的归一化画布坐标。
-  var aircraftPaths = [
-    { from: [.12,.51], bend: [.42,.46], to: [.81,.54], offset: 1.8 },
-    { from: [.86,.69], bend: [.55,.77], to: [.19,.57], offset: 9.2 },
-    { from: [.28,.68], bend: [.57,.54], to: [.91,.40], offset: 16.5 }
-  ];
+  function openAircraftPaths(){
+    var ports = S.cs.filter(function(c){ return c.air > 0 && !transportClosed(c, 'air'); });
+    var tracks = [], offset = Math.floor(S.day / 20);
+    for (var i = 0; i < Math.min(3, ports.length); i++) {
+      var from = ports[(offset + i * 19) % ports.length];
+      for (var j = 1; j < ports.length; j++) {
+        var to = ports[(offset + i * 19 + j + Math.floor(ports.length / 3)) % ports.length];
+        if (Math.abs(from.x - to.x) > 170 || !routeOpen(S, from, to, 'air')) continue;
+        tracks.push({from:from.i, to:to.i, offset:1.8 + i * 7.3});
+        break;
+      }
+    }
+    return tracks;
+  }
 
-  // 装饰路线取画布比例，和游戏地图上的地点、线路或数值无关。
-  var mapRouteKinds = ['land', 'water', 'air', 'bird'];
-  var mapRoutePoints = [[.20,.58], [.46,.48], [.24,.67], [.72,.67], [.16,.46], [.83,.52], [.36,.43], [.86,.40]];
-
-  function addMapEffect(kind){
-    if (!mapEffects || !S.started || S.over) return;
-    var offset = mapRouteKinds.indexOf(kind) * 2;
-    mapEffects.add(kind, offset, offset + 1, mapEffectsTime);
+  function addMapEffect(kind, fromId, toId){
+    if (!mapEffects || !S.started || S.over || sealingMother(S)) return;
+    var mode = kind === 'water' ? 'sea' : kind;
+    var source = S.cs[fromId], destination = S.cs[toId];
+    if (!source || !destination) {
+      source = S.cs.find(function(c){ return c.inf > 0 && !transportClosed(c, mode)
+        && S.cs.some(function(other){ return routeOpen(S, c, other, mode); }); });
+      if (!source) return;
+      destination = S.cs.find(function(c){ return routeOpen(S, source, c, mode); });
+    }
+    if (!routeOpen(S, source, destination, mode)) return;
+    mapEffects.add(kind, source.i, destination.i, mapEffectsTime);
     lastAircraftFrame = null;
   }
 
   function projectMapEffect(index){
-    var point = mapRoutePoints[index];
-    return [point[0] * W, point[1] * H];
+    var country = S.cs[index];
+    return country ? project(country.x, country.y) : null;
   }
 
   function merc(lat){ return Math.log(Math.tan(Math.PI/4 + lat * Math.PI / 360)); }
@@ -1045,12 +1121,15 @@ if (typeof document !== 'undefined') (function(){
       var c = S.cs[i];
       ctx.fillStyle = countryColor(c);
       ctx.fill(paths[i]);
-      ctx.strokeStyle = c.responseLevel === 3 ? 'rgba(127,189,255,.80)'
+      ctx.strokeStyle = c.storyClosure ? '#9ce5ff' : c.responseLevel === 3 ? 'rgba(127,189,255,.80)'
         : c.responseLevel === 2 ? 'rgba(247,198,115,.60)'
         : c.inf > 0 ? 'rgba(255,120,90,.35)' : 'rgba(150,160,150,.22)';
-      ctx.lineWidth = c.responseLevel >= 2 ? 1.1 : 0.7;
+      ctx.lineWidth = c.storyClosure ? 1.8 : c.responseLevel >= 2 ? 1.1 : 0.7;
+      ctx.setLineDash(c.storyClosure ? [4,3] : []);
       ctx.stroke(paths[i]);
     }
+    ctx.setLineDash([]);
+    canvas.dataset.isolatedCountries = S.cs.filter(function(c){ return c.storyClosure; }).map(function(c){ return c.i; }).join(',');
     // 选中高亮
     var hi = picked >= 0 ? picked : hover;
     if (hi >= 0 && paths[hi]){
@@ -1061,13 +1140,17 @@ if (typeof document !== 'undefined') (function(){
   function aircraftPoint(track, t){
     var rest = 1 - t;
     var start = rest * rest, middle = 2 * rest * t, end = t * t;
+    var src = S.cs[track.from], dst = S.cs[track.to];
+    var from = project(src.x, src.y), to = project(dst.x, dst.y);
+    var bend = [(from[0] + to[0]) / 2, Math.max(mapY + 6, Math.min(from[1], to[1]) - Math.min(60, Math.abs(from[0] - to[0]) * .16))];
     return [
-      mapX + (start * track.from[0] + middle * track.bend[0] + end * track.to[0]) * mapWidth,
-      mapY + (start * track.from[1] + middle * track.bend[1] + end * track.to[1]) * mapHeight
+      start * from[0] + middle * bend[0] + end * to[0],
+      start * from[1] + middle * bend[1] + end * to[1]
     ];
   }
 
   function drawAircraft(track){
+    if (!routeOpen(S, S.cs[track.from], S.cs[track.to], 'air')) return;
     var t = ((aircraftTime + track.offset) % 22) / 12;
     if (t >= 1) return;
     var tip = aircraftPoint(track, t);
@@ -1131,6 +1214,8 @@ if (typeof document !== 'undefined') (function(){
     if (moving) aircraftTime = (aircraftTime + elapsed) % 22;
     if (lastAircraftFrame !== null && (!(moving || (running && effectsVisible)) || ts - lastAircraftFrame < 32)) return;
     aircraftCtx.clearRect(0,0,W,H);
+    var aircraftPaths = openAircraftPaths();
+    aircraftCanvas.dataset.routes = aircraftPaths.map(function(track){ return track.from + '>' + track.to; }).join(',');
     aircraftPaths.forEach(drawAircraft);
     var health = motherHealth(S);
     effectsVisible = !!mapEffects && mapEffects.draw(aircraftCtx, projectMapEffect, mapEffectsTime, W, H,
@@ -1151,6 +1236,9 @@ if (typeof document !== 'undefined') (function(){
 
   /* ------- 气泡 ------- */
   var bubbleLegend = '金色◆ 收集 DNA　红色☣ 增加感染';
+  function currentBubbleLegend(){
+    return S.over ? '' : sealingMother(S) ? '封存观察中 · 进化与气泡拾取已暂停' : bubbleLegend;
+  }
   var bubblesEl = document.getElementById('bubbles');
   var bubbleRadius = 28;
   var bubbleTimer = 0, bubbleClock = 0, lastT = 0;
@@ -1164,6 +1252,7 @@ if (typeof document !== 'undefined') (function(){
   }
 
   function spawnBubble(){
+    if (sealingMother(S)) return;
     var cands = [];
     S.cs.forEach(function(c){ if (c.inf > 0) cands.push(c); });
     if (!cands.length && S.started && S.originType === 'animal' && !S.firstHumanCase) cands.push(S.cs[S.motherCountry]);
@@ -1207,7 +1296,7 @@ if (typeof document !== 'undefined') (function(){
     positionBubble(b);
     el.addEventListener('click', function(ev){
       ev.stopPropagation();
-      if (S.over || helpOpen() || strategyPending(S)) return;
+      if (S.over || helpOpen() || strategyPending(S) || sealingMother(S)) return;
       var before = Math.round(S.cs[b.ci].inf);
       var applied = popBubble(S, b);
       el.remove(); S.bubbles.splice(S.bubbles.indexOf(b),1);
@@ -1224,14 +1313,11 @@ if (typeof document !== 'undefined') (function(){
         clearTimeout(showCountry.t);
         cinfo.style.display = 'none'; showInfo = -1; feedback.hidden = false;
         var change = Math.max(0, Math.round(S.cs[b.ci].inf) - before);
-        var incomeText = 'DNA +' + b.v + ' · 可用于进化';
-        if (b.income && b.income.repaid > 0) incomeText = '收集 ' + b.v + ' 点 · 自动还款 '
-          + (b.income.repaid < 0.05 ? '少于 0.1' : b.income.repaid.toFixed(1).replace(/\.0$/, '')) + ' 点';
-        feedback.textContent = t === 'dna' ? incomeText
+        feedback.textContent = t === 'dna' ? 'DNA +' + b.v + ' · 可用于进化'
           : !applied ? '传播事件已被当地应对拦截'
           : S.cs[b.ci].n + (change ? ' · 当地感染 +' + fmt2(change) : ' · 事件效果较弱，病例读数暂未变化');
         clearTimeout(spawnBubble.feedbackTimer);
-        spawnBubble.feedbackTimer = setTimeout(function(){ feedback.textContent = S.over ? '' : bubbleLegend; }, 5000);
+        spawnBubble.feedbackTimer = setTimeout(function(){ feedback.textContent = currentBubbleLegend(); }, 5000);
       }
       if (audio && applied) audio.play(t);
     });
@@ -1275,7 +1361,6 @@ if (typeof document !== 'undefined') (function(){
     var sp = S.speed;
     if (!gameClockPaused() && !S.over && S.phase === 'play' && S.started){
       bubbleClock += real * 1000;
-      var previousCountryCount = S.ctryCount;
       var previousSymptom = S.lastSymptom;
       var playedDays = real / BAL.daySec * sp;
       tickSim(S, playedDays);
@@ -1284,7 +1369,9 @@ if (typeof document !== 'undefined') (function(){
       advanceOpeningPressure(S);
       closeEvolutionObservations(S);
       if (!S.over && !strategyPending(S)) {
-        if (S.ctryCount > previousCountryCount) addMapEffect(mapRouteKinds[S.ctryCount % mapRouteKinds.length]);
+        S.routeEvents.splice(0).forEach(function(route){
+          addMapEffect(route.mode === 'sea' ? 'water' : route.mode, route.from, route.to);
+        });
         if (S.lastSymptom !== previousSymptom) playSymptom(S.lastSymptom);
         for (var i = S.bubbles.length - 1; i >= 0; i--){
           var bubble = S.bubbles[i];
@@ -1472,10 +1559,7 @@ if (typeof document !== 'undefined') (function(){
   }
 
   function renderNodes(){
-    var strategyPriceSignature = S.strategy ? ['tra','sym','abi'].map(function(category){
-      return GameStrategy.price(S.strategy, category, 100, S.day) + ':' + GameStrategy.priceHint(S.strategy, category, S.day);
-    }).join('|') : '';
-    var statusSig = S.started + '|' + S.firstHumanCase + '|' + S.over + '|' + S.diff + '|' + Math.floor(S.dna) + '|' + Object.keys(S.owned).length + '|' + S.nextUpgradeDiscount + '|' + S.systemLevel + '|' + strategyPending(S) + '|' + strategyPriceSignature;
+    var statusSig = S.started + '|' + S.firstHumanCase + '|' + S.over + '|' + S.diff + '|' + Math.floor(S.dna) + '|' + Object.keys(S.owned).length + '|' + S.nextUpgradeDiscount + '|' + S.systemLevel + '|' + strategyPending(S) + '|' + sealingMother(S);
     if (statusSig !== availabilitySig) {
       availabilitySig = statusSig;
       renderTabAvailability();
@@ -1493,8 +1577,7 @@ if (typeof document !== 'undefined') (function(){
       if (!groups.has(group)) groups.set(group, []);
       groups.get(group).push(n);
     }
-    var priceHint = S.strategy ? GameStrategy.priceHint(S.strategy, cat, S.day) : '';
-    var html = priceHint ? '<p class="strategy-price-hint">' + priceHint + '</p>' : '';
+    var html = sealingMother(S) ? '<p class="observation-note">封存观察中：进化、突变和气泡暂停，联合研发仍在继续。</p>' : '';
     var groupNumber = 0;
     groups.forEach(function(nodes, title){
       var titleId = 'upgrade-group-' + cat + '-' + groupNumber++;
@@ -1515,7 +1598,10 @@ if (typeof document !== 'undefined') (function(){
         var explanation = '';
         if (lock === 'decision') {
           reason = '先完成决策';
-          explanation = '选择本次资源方案后可继续进化';
+          explanation = '选择本次世界事件后可继续';
+        } else if (lock === 'sealed') {
+          reason = '封存观察中';
+          explanation = '封存观察期间停止进化；核验时可选择中止封存';
         } else if (lock === 'tier') {
           var level = nodeSystemLevel(n);
           reason = '需母体' + level + '级';
@@ -1827,8 +1913,10 @@ if (typeof document !== 'undefined') (function(){
       + '<span><em>气候</em> <b>'+clName+'</b></span>'
       + '<span><em>医疗</em> <b>'+(c.hc*100).toFixed(0)+'</b></span>'
       + '<span><em>机场</em> <b>'+c.air+'</b> · <em>港口</em> <b>'+c.sea+'</b></span>'
-      + (c.airC?'<span style="color:#ff9a7a"><em>机场</em> <b>已关闭</b></span>':'')
-      + (c.seaC?'<span style="color:#ff9a7a"><em>港口</em> <b>已封锁</b></span>':'')
+      + (transportClosed(c, 'air')?'<span style="color:#ff9a7a"><em>机场</em> <b>已关闭</b></span>':'')
+      + (transportClosed(c, 'sea')?'<span style="color:#ff9a7a"><em>港口</em> <b>已封锁</b></span>':'')
+      + (transportClosed(c, 'land')?'<span style="color:#ff9a7a"><em>陆路</em> <b>已封闭</b></span>':'')
+      + (c.storyClosure?'<span><em>世界事件</em> <b>隔离圈生效</b></span>':'')
       + (c.everInf ? '<span><em>当前措施</em> <b>' + response.name + '</b></span>'
         + '<span>' + responseEffect + '</span>'
         + (nextResponse ? '<span><em>下一阶段</em> <b>' + COUNTRY_RESPONSES[nextResponse.level].name
@@ -1950,12 +2038,12 @@ if (typeof document !== 'undefined') (function(){
       closeEvolutionObservations(S);
       if (audio) {
         audio.setMusic(false);
-        audio.play(S.win ? 'win' : 'lose');
+        audio.play(S.resultKind === 'sealed' ? 'news' : (S.win ? 'win' : 'lose'));
       }
       var tEl = document.getElementById('endTitle');
       tEl.textContent = S.resultTitle || (S.win ? '全球蔓延' : '解药完成');
-      tEl.className = S.win ? 'win' : '';
-      document.getElementById('endSub').textContent = S.win ? '本局胜利' : '本局失败';
+      tEl.className = S.resultKind === 'sealed' ? 'sealed' : (S.win ? 'win' : '');
+      document.getElementById('endSub').textContent = S.resultKind === 'sealed' ? '封存结局 · 全球目标未达成' : (S.win ? '本局胜利' : '本局失败');
       document.getElementById('endStats').innerHTML =
         '<span class="rl">' + (S.reason||'') + '</span>存活天数 <b>' + Math.floor(S.day) + '</b><br>'
         + '累计感染 <b>' + cumulativeReadout() + '</b> · 当前感染 <b>' + fmt2(S.inf) + '</b><br>'

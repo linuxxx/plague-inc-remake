@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>瘟疫公司2（末日）</title>
-<link rel="stylesheet" href="style.css?v=strategy-20261204">
+<link rel="stylesheet" href="style.css?v=world-branches-20261204">
 <style>
 #boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
   background:#070707;color:#c1b6ad;font-size:1rem;letter-spacing:.04em;z-index:20}
@@ -65,7 +65,9 @@
       <span>应对压力</span><b id="responsePressureValue">监测已启动</b>
     </div>
     <button class="strategy-brief" id="strategyBrief" type="button" aria-controls="strategyData" hidden>
-      <span class="strategy-brief-label">决策与预算</span><span id="strategyBriefText"></span><span aria-hidden="true">›</span>
+      <span class="strategy-brief-label">本局目标</span>
+      <span class="strategy-brief-copy"><strong id="strategyBriefText"></strong><span class="strategy-brief-detail"><span id="strategyBriefProgress"></span><span id="strategyBriefDeadline"></span></span></span>
+      <span aria-hidden="true">›</span>
     </button>
   </div>
 
@@ -129,9 +131,16 @@
       <div class="drow"><span>病原体</span><b id="dPatho">待定性</b></div>
       <div class="drow"><span>剧情阶段</span><b id="dStoryStage">待开局</b></div>
       <section class="strategy-data" id="strategyData" aria-labelledby="strategyDataTitle" tabindex="-1" hidden>
-        <h2 id="strategyDataTitle">决策与预算</h2>
+        <h2 id="strategyDataTitle">本局目标</h2>
+        <div class="strategy-objective" id="strategyObjective" hidden>
+          <h3 id="strategyObjectiveTitle"></h3>
+          <p id="strategyObjectiveDescription"></p>
+          <p class="strategy-objective-progress"><strong id="strategyObjectiveProgress"></strong><span id="strategyObjectiveDeadline"></span></p>
+        </div>
         <p class="strategy-next" id="strategyNext"></p>
+        <h3 class="strategy-section-title" id="strategyStatusTitle">世界状态</h3>
         <ul class="strategy-status" id="strategyStatus"></ul>
+        <h3 class="strategy-section-title" id="strategyHistoryTitle">因果记录</h3>
         <ol class="strategy-history" id="strategyHistory"></ol>
       </section>
       <div class="drow drow-start-rule" id="dStartRuleRow" hidden><span>开局规则</span><b id="dStartRule"></b></div>
@@ -179,12 +188,13 @@
           <p><span class="bubble-help-icon is-gold" aria-hidden="true">◆</span><span><strong>金色气泡 · 收集 DNA</strong>点一下获得圈内标出的 1 或 2 点，用来购买进化。</span></p>
           <p><span class="bubble-help-icon is-red" aria-hidden="true">☣</span><span><strong>红色气泡 · 传播事件</strong>点一下增加当地少量感染，不增加 DNA。国家应对会削弱或拦截这个事件。</span></p>
         </dd>
-        <dt>地图动画</dt><dd>地面虚线、水纹、飞机弧线和飞鸟剪影区分不同的地图演出。</dd>
+        <dt>地图动画</dt><dd>飞机沿开放通道飞行，实际跨境事件会留下轨迹。蓝色虚线边界标出隔离圈，点国家可查看隔离状态及空中、海上和陆地通道的关闭情况。</dd>
         <dt>地图里程碑</dt><dd>地图覆盖达到新刻度时，自动获得一笔基因点数。下一档的目标和奖励见「数据」页。</dd>
         <dt>进化</dt><dd>页签上的金色数字表示当前可购买的进化数量。卡片会显示点数消耗和增加的游戏属性，部分项目需要先完成前置进化。传播项目按空气、水源、动物接触、虫媒和血液分组。</dd>
         <dt>进化观察</dt><dd>购买传播或症状进化后，「数据」页会记录购买时与随后 8 个游戏日的数值变化，期间其他事件也会计入。出现带致死效果的症状后才会累计死亡。剧情住院是虚构的游戏指标。</dd>
-        <dt>随机决策</dt><dd>每局有 3 次决策，出现时间和偏好类别会变化。前一次选择会影响后面的事件：折扣、预支、还款和延迟到账都按选项说明执行。选择时游戏暂停，始终有无需支付点数的选项。</dd>
-        <dt>查看预算</dt><dd>点上方「决策与预算」，可查看下一次决策、待到账奖励、还款和有效优惠。卡片价格会随当前方案变化，购买前留意点数和期限。结算时可回看本局选择与结局记录。</dd>
+        <dt>世界事件</dt><dd>前期应对、中期协作和最终路线选择会改变后续进程。分区封控会关闭地图通道，国际协作会影响联合研发速度；新闻和「本局目标」会记录实际变化。事件选择时暂停游戏，作出选择后继续。</dd>
+        <dt>母体封存</dt><dd>建立隔离路线后，所有报告国均已隔离且数量不超过容量时，复审满 25 天即可提前决定母体去向。选择封存后停止主动进化与气泡拾取，连续维持 45 个游戏日，并通过第 15 天与第 30 天的核验。出现新报告国或隔离缺口会重新计时，超过容量则封存失败。研发仍会继续。</dd>
+        <dt>世界对抗</dt><dd>选择世界对抗后放弃封存路线，必须在显示的期限内完成全球覆盖目标；逾期母体会被清除。母体封存是中性结局，全球覆盖达标为全球胜利。点上方「本局目标」查看当前条件、进度、封控情况和截止时间，结算时可回看因果记录。</dd>
         <dt>瘟疫母体</dt><dd>升到 2、3、4、5 级分别需要累计获得 12、30、60、100 点，并成功购买 1、3、5、8 项新进化。累计从本局获得的奖励开始计，花掉的点也算。两项达标后可免费升级母体。母体生命取决于进化时限、设备警报和解药进度中当前压力最大的一项。</dd>
         <dt>进化时限</dt><dd>普通和困难档在观察期结束后启动进化倒计时。观察期结束后，每购买一项新进化都会刷新时限。时限覆盖到第 60 天即达标。达标后可继续游玩，提前超时则失败。</dd>
         <dt>全球应对</dt><dd>受影响的国家会发布病例通报。联合解药研发最迟在 20 个国家报告病例时启动，世卫组织同时定名。达到 100 个国家后进入联合应急，解药研发提速 10%。可在「数据」页查看应对阶段和通报记录。</dd>
@@ -198,12 +208,12 @@
 
   <dialog class="strategy-dialog" id="strategyDialog" aria-labelledby="strategyTitle" aria-describedby="strategyDescription strategyChoiceNote">
     <div class="strategy-dialog-heading">
-      <p class="strategy-kicker">本局决策 · 时间已暂停</p>
+      <p class="strategy-kicker">世界事件 · 时间已暂停</p>
       <h2 id="strategyTitle"></h2>
     </div>
     <p class="strategy-description" id="strategyDescription"></p>
     <div class="strategy-options" id="strategyOptions"></div>
-    <p class="strategy-choice-note" id="strategyChoiceNote">选项的收益、代价与期限会影响后续安排。</p>
+    <p class="strategy-choice-note" id="strategyChoiceNote">这次选择将改变后续世界状态或本局目标。</p>
   </dialog>
 
   <div class="overlay" id="startScreen">
@@ -238,9 +248,9 @@
         <div class="sub" id="endSub">本局胜利</div>
         <div class="endstats" id="endStats"></div>
         <section class="strategy-ending" id="strategyEnding" aria-labelledby="strategyEndingTitle" hidden>
-          <p class="strategy-kicker">本局路线</p>
-          <h2 id="strategyEndingTitle"></h2>
+          <h2 id="strategyEndingTitle">因果回顾</h2>
           <p id="strategyEndingSummary"></p>
+          <ul class="strategy-evidence" id="strategyEndingEvidence"></ul>
           <ol class="strategy-history" id="strategyEndingHistory"></ol>
         </section>
         <div class="challenge-result" id="challengeResult" hidden></div>
@@ -257,8 +267,8 @@
 <script src="tutorial.js"></script>
 <script src="challenge.js"></script>
 <script src="map-effects.js"></script>
-<script src="strategy.js?v=strategy-20261204"></script>
-<script src="strategy-ui.js?v=strategy-20261204"></script>
-<script src="data.js?v=strategy-20261204"></script>
+<script src="strategy.js?v=world-branches-20261204"></script>
+<script src="strategy-ui.js?v=world-branches-20261204"></script>
+<script src="data.js?v=world-branches-20261204"></script>
 </body>
 </html>

@@ -133,7 +133,15 @@ button{touch-action:manipulation}
    border:1px solid #455665;border-radius:var(--radius-sm);background:#1d2933;color:#cfe5ee;
    font:inherit;font-size:var(--text-small);line-height:1.3;text-align:left;cursor:pointer}
 .strategy-brief-label{flex:none;color:#a9d7e8;font-weight:700}
-#strategyBriefText{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.strategy-brief-copy{flex:1;min-width:0}
+#strategyBriefText{display:block;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:650}
+.strategy-brief-detail{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 7px;color:#b6d1de;font-size:var(--text-detail);line-height:1.35}
+.strategy-brief-detail>span{min-width:0;overflow-wrap:anywhere}
+.strategy-brief-detail>span:empty{display:none}
+#strategyBriefDeadline{color:#f3d6a4}
+.strategy-brief[data-kind="sealing"]{border-color:#597d72;background:#1d302c}
+.strategy-brief[data-kind="sealing"] .strategy-brief-label{color:#b8e5cc}
+.strategy-brief[data-kind="confrontation"]{border-color:#856761;background:#33282d}
 .strategy-brief:focus-visible{outline:2px solid #bce8fb;outline-offset:-2px}
 @media (hover:hover){.strategy-brief:hover{background:#283b48;border-color:#6e92a6}}
 .mother-health{flex:none;min-width:0;padding:1px 6px 2px;border-radius:var(--radius-sm);background:#2d243b;
@@ -369,6 +377,9 @@ button{touch-action:manipulation}
 .card:active,.diffs button:active,.btn:not(:disabled):active{box-shadow:inset 0 0 0 2px #0d101536}
 .tip{font-size:var(--text-small);color:var(--muted,#b8bbc6);text-align:center;margin-top:7px;line-height:1.4}
 .result-detail{border-radius:var(--radius,12px)}
+#endScreen .overlay-content{display:flex;flex-direction:column;max-height:100%}
+#endScreen .result-detail{min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding:4px}
+#btnAgain{flex:none}
 .endstats{position:relative;margin:10px 0 4px;padding:7px 10px;border:1px solid var(--line,#343a48);
    border-radius:var(--radius,12px);background:var(--surface,#181b23);color:var(--muted,#b8bbc6);
    text-align:center;font-size:var(--text-body);line-height:1.65}
@@ -379,6 +390,8 @@ button{touch-action:manipulation}
    font-size:var(--text-body);line-height:1.5;overflow-wrap:anywhere;text-align:center}
 .result-detail:focus-visible{outline:2px solid var(--gold,#ffd291);outline-offset:-3px}
 .overlay h1.win{color:#ffd2c5;text-shadow:0 0 22px #f27f7040}
+.overlay h1.sealed{color:#b8e4f5;text-shadow:0 0 22px #73bad42b}
+#endScreen:has(h1.sealed) .sub{background:#263e4b;color:#c1e6f3}
 
 /* ============ 病原体徽记 ============ */
 .hbadge{flex:none;width:26px;height:26px;margin-top:2px;border:1px solid #8b544d;border-radius:50%;
@@ -444,11 +457,18 @@ button{touch-action:manipulation}
 .observation-delta{color:#eadcff;font-weight:700}
 .dnote{margin-top:auto;padding:8px 8px 3px;font-size:var(--text-small);color:var(--muted);line-height:1.5}
 
-/* ============ 决策与预算 ============ */
+/* ============ 世界事件与本局目标 ============ */
 .strategy-data{flex:none;min-width:0;margin:6px 0;padding:8px;border:1px solid #496071;
    border-radius:var(--radius);background:#1b2731;color:#ccdde7;overflow-wrap:anywhere}
 .strategy-data h2{margin:0;color:#dbf2fb;font-size:var(--text-body);line-height:1.35}
 .strategy-data:focus-visible{outline:2px solid #bce8fb;outline-offset:-2px}
+.strategy-objective{margin:7px 0;padding:8px;border:1px solid #4c6576;border-radius:var(--radius-sm);background:#15232d}
+.strategy-objective h3{margin:0;color:#e1f2f9;font-size:var(--text-body);line-height:1.4}
+.strategy-objective p{margin:5px 0 0;font-size:var(--text-small);line-height:1.5}
+.strategy-objective-progress{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 8px;font-variant-numeric:tabular-nums}
+.strategy-objective-progress strong{color:#bde8d3}
+.strategy-objective-progress span{color:#f2d29f}
+.strategy-section-title{margin:8px 0 3px;font-size:var(--text-small);line-height:1.4;color:#c5e3f0}
 .strategy-next{margin:4px 0;font-size:var(--text-small);line-height:1.4;color:#bce2ef}
 .strategy-status{margin:5px 0;padding-left:1.2em;font-size:var(--text-small);line-height:1.45}
 .strategy-status li+li{margin-top:4px}
@@ -459,8 +479,6 @@ button{touch-action:manipulation}
 .strategy-history small{display:block;font-size:var(--text-detail);line-height:1.35;color:#b8c7d3}
 .strategy-history strong{display:block;margin-top:3px;font-size:var(--text-small);line-height:1.35;color:#e9f3f7}
 .strategy-history p{margin:3px 0 0;font-size:var(--text-small);line-height:1.45;color:#bfcfdb}
-.strategy-price-hint{flex:none;margin:0;padding:6px 8px;border:1px solid #496071;border-radius:var(--radius-sm);
-   background:#1d2c36;color:#cfe9f3;font-size:var(--text-small);line-height:1.4;overflow-wrap:anywhere}
 .strategy-dialog{width:min(560px,calc(100vw - 24px));max-width:none;max-height:calc(100vh - 24px);
    max-height:calc(100dvh - 24px);margin:auto;padding:16px;border:1px solid #7598aa;border-radius:20px;
    background:linear-gradient(145deg,#243440,#19212d 65%);color:#e9f2f7;box-shadow:0 18px 70px #0009;overflow:hidden}
@@ -477,8 +495,6 @@ button{touch-action:manipulation}
    box-shadow:inset 0 1px #c6ecff12;transition:background-color .16s,border-color .16s}
 .strategy-option-heading{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .strategy-option-label{flex:1;min-width:0;font-size:var(--text-body);line-height:1.35;overflow-wrap:anywhere}
-.strategy-option-cost{flex:none;padding:2px 5px;border-radius:5px;background:#142734;color:#d0e6ef;
-   font-size:var(--text-detail);font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums}
 .strategy-option-detail{display:block;margin-top:5px;color:#d0e0e9;font-size:var(--text-small);line-height:1.45;overflow-wrap:anywhere}
 .strategy-option-reason{display:block;margin-top:5px;color:#efc1ae;font-size:var(--text-small);line-height:1.35}
 .strategy-option-reason[hidden]{display:none}
@@ -491,6 +507,10 @@ button{touch-action:manipulation}
    color:#d0e0e9;text-align:left;overflow-wrap:anywhere}
 .strategy-ending h2{margin:0;color:#e2f2f9;font-size:var(--text-title);line-height:1.35}
 #strategyEndingSummary{margin:5px 0 0;font-size:var(--text-body);line-height:1.5}
+.strategy-evidence{margin:8px 0 0;padding:7px 8px 7px 1.7em;border:1px solid #536c66;border-radius:var(--radius-sm);
+   background:#1c302b;color:#c5e2d4;font-size:var(--text-small);line-height:1.5}
+.strategy-evidence[hidden]{display:none}
+.strategy-evidence li+li{margin-top:3px}
 @media (hover:hover){.strategy-option:enabled:hover{background:#365363;border-color:#a0c6d7}}
 @media (max-height:420px){
    .strategy-dialog{padding:10px 12px;border-radius:14px}
