@@ -52,6 +52,7 @@
     help.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
     helpSiblings.forEach(element => { element.inert = open; });
+    document.dispatchEvent(new CustomEvent('game-help-toggle',{detail:{open:open}}));
     if (open) {
       help.scrollTop = 0;
       close.focus();
@@ -67,7 +68,11 @@
   toggle.addEventListener('click', function () { setHelpOpen(help.hidden); });
   close.addEventListener('click', function () { setHelpOpen(false); });
   help.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') setHelpOpen(false);
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      setHelpOpen(false);
+    }
   });
   toggle.hidden = false;
 

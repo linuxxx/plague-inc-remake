@@ -45,13 +45,13 @@ var SYSTEM_UPGRADES = [null,
 
 var PATHOGENS = {
   bacteria: { name:'细菌', ic:'🦠', inf:8,  sev:1, let:1, mut:0.005, dna:1.00,
-    desc:'标准病原体。各项均衡，最容易上手，也最考验节奏。' },
+    desc:'传播均衡、症状较轻，适合稳步进化。' },
   virus:    { name:'病毒', ic:'🧬', inf:11, sev:2, let:2, mut:0.022, dna:0.95,
-    desc:'基因极不稳定，会频繁自发突变。省下买症状的基因点数，但严重性也压不住。' },
+    desc:'基础传播最快，突变频繁，需留意症状带来的研发压力。' },
   fungus:   { name:'真菌', ic:'🍄', inf:6,  sev:2, let:1, mut:0.003, dna:1.10,
-    desc:'基础增长较慢。结合起点地区选择传播途径，再经开放交通向外扩散。' },
+    desc:'基础传播慢、突变最少，更依赖适合起点的传播进化。' },
   parasite: { name:'寄生虫', ic:'🪱', inf:7,  sev:4, let:3, mut:0.007, dna:1.00,
-    desc:'致死潜力较高，出现带致死效果的症状后才会发挥。适合慢慢养、最后一击。' }
+    desc:'初始症状较重，致死进化后的死亡压力更大。' }
 };
 
 var NODES = [
@@ -301,7 +301,7 @@ function stats(s) {
     inf: p.inf + m.inf,
     sev: p.sev + m.sev,
     let: m.let > 0 ? p.let + m.let : 0,
-    mut: Math.max(0.004, p.mut + m.mut)
+    mut: Math.max(0.001, p.mut + m.mut)
   };
 }
 
@@ -837,7 +837,7 @@ function tickSim(s, dt) {   // dt: 天
 
   // ---------- 被动 DNA ----------
   var investedPower = Object.keys(powers).reduce(function(sum,id){ return sum+powers[id]; },0);
-  creditDna(s, (0.012 + 0.03 * shareInf) * (st.inf+investedPower) / 8 * dt * (1 + m.dna));
+  creditDna(s, (0.012 + 0.03 * shareInf) * (st.inf+investedPower) / 8 * dt * (1 + m.dna) * s.p.dna);
   if (s.strategy) {
     applyStrategyEffects(s, GameStrategy.advance(s.strategy, strategyContext(s)));
   }
@@ -1110,7 +1110,7 @@ if (typeof document !== 'undefined') (function(){
   }
 
   function gameClockPaused(){
-    return S.speed <= 0 || helpOpen() || document.hidden;
+    return S.speed <= 0 || helpOpen() || document.hidden || (mobilePanelQuery && mobilePanelQuery.matches && mobilePanelOpen);
   }
 
   var W = 0, H = 0, DPR = 1, paths = [];
@@ -1724,6 +1724,64 @@ if (typeof document !== 'undefined') (function(){
   /* ------- 进化面板 ------- */
   var cat = 'tra';
   var tabs = document.querySelectorAll('.tabs button');
+  var mobilePanelQuery = window.matchMedia('(max-width:859px)');
+  var mobilePanelOpen = false, panelBeforeHelp = false;
+  var appElement = document.getElementById('app');
+  var mobilePanelClose = document.getElementById('mobilePanelClose');
+  function updateMobilePanelGeometry(){
+    var top = Math.max(0,document.querySelector('.hdr').getBoundingClientRect().bottom-appElement.getBoundingClientRect().top) + 'px';
+    if (appElement.style.getPropertyValue('--mobile-panel-top') !== top) appElement.style.setProperty('--mobile-panel-top',top);
+  }
+  function syncMobilePanel(){
+    if (!mobilePanelQuery.matches) mobilePanelOpen = false;
+    else if (helpOpen()) mobilePanelOpen = true;
+    appElement.classList.toggle('mobile-panel-open',mobilePanelOpen);
+    ['.bars','.world','.mapwrap','.news-row'].forEach(function(selector){
+      document.querySelector(selector).inert = mobilePanelOpen;
+    });
+    var title = document.getElementById('mobilePanelTitle');
+    if (title) title.textContent = {tra:'传播进化',sym:'症状进化',abi:'能力进化',data:'疫情数据'}[cat];
+    tabs.forEach(function(tab){
+      tab.setAttribute('aria-controls',tab.dataset.cat === 'data' ? 'dataview' : 'grid');
+      if (mobilePanelQuery.matches) tab.setAttribute('aria-expanded',String(mobilePanelOpen && tab.dataset.cat === cat));
+      else tab.removeAttribute('aria-expanded');
+    });
+    updateMobilePanelGeometry();
+  }
+  function setMobilePanel(open){
+    if (!open && helpOpen()) {
+      panelBeforeHelp = false;
+      document.getElementById('guideClose').click();
+    }
+    mobilePanelOpen = mobilePanelQuery.matches && open;
+    hideStatTooltip();
+    syncMobilePanel();
+  }
+  if (mobilePanelClose) mobilePanelClose.addEventListener('click',function(){
+    setMobilePanel(false);
+    var activeTab = document.querySelector('.tabs button.on');
+    if (activeTab) activeTab.focus({preventScroll:true});
+  });
+  document.addEventListener('keydown',function(event){
+    if (event.key === 'Escape' && mobilePanelOpen && !helpOpen()) {
+      setMobilePanel(false);
+      var activeTab = document.querySelector('.tabs button.on');
+      if (activeTab) activeTab.focus({preventScroll:true});
+    }
+  });
+  document.addEventListener('game-help-toggle',function(event){
+    if (event.detail.open) {
+      panelBeforeHelp = mobilePanelOpen;
+      setMobilePanel(true);
+    } else {
+      setMobilePanel(panelBeforeHelp);
+      if (mobilePanelOpen && mobilePanelClose) requestAnimationFrame(function(){ mobilePanelClose.focus({preventScroll:true}); });
+    }
+  });
+  mobilePanelQuery.addEventListener('change',syncMobilePanel);
+  window.addEventListener('resize',updateMobilePanelGeometry);
+  if (window.ResizeObserver) new ResizeObserver(updateMobilePanelGeometry).observe(document.querySelector('.hdr'));
+  syncMobilePanel();
   for (var i = 0; i < tabs.length; i++){
     tabs[i].setAttribute('aria-pressed', String(tabs[i].dataset.cat === cat));
     tabs[i].addEventListener('click', function(){
@@ -1734,6 +1792,7 @@ if (typeof document !== 'undefined') (function(){
         tabs[k].classList.toggle('on', selected);
         tabs[k].setAttribute('aria-pressed', String(selected));
       }
+      setMobilePanel(true);
       renderNodes();
       var firstAvailable = this.classList.contains('has-available') && grid.querySelector('.node.can');
       if (firstAvailable) firstAvailable.scrollIntoView({block:'nearest'});
@@ -1784,7 +1843,7 @@ if (typeof document !== 'undefined') (function(){
            + '<div class="upgrade-group-cards">';
       nodes.forEach(function(n){
         var owned = ownedNode(S, n.id);
-        var replaySound = owned && n.id === 'cou' && !S.over;
+        var replaySound = owned && n.cat === 'sym' && !S.over;
         var cost = nodeCost(S, n);
         var lock = owned ? '' : nodeLockReason(S, n, cost);
         var unlocked = nodeUnlocked(S, n);
@@ -1818,7 +1877,7 @@ if (typeof document !== 'undefined') (function(){
           explanation = '等级已解锁，还缺 ' + missing + ' 点基因点数';
         }
         if (S.over && !owned && unlocked) { reason = '本局结束'; explanation = '本局已结束，无法继续升级'; }
-        if (replaySound) explanation = '播放咳嗽音效';
+        if (replaySound) explanation = '播放' + n.n + '音效';
         var effect = evolutionEffectText(n, S);
         var label = n.n + '，' + state + (effect ? '，' + effect : '') + (explanation ? '，' + explanation : '') + (owned ? '' : '，需要 ' + cost + ' 点');
         html += '<button type="button" class="node '+cls+'" data-id="'+n.id+'" data-unlocked="'+unlocked+'"'
@@ -1844,7 +1903,8 @@ if (typeof document !== 'undefined') (function(){
       els[j].addEventListener('click', function(){
         if (S.over) return;
         var id = this.dataset.id;
-        if (id === 'cou' && ownedNode(S, id)) {
+        var selectedNode = NODES.find(function(n){ return n.id === id; });
+        if (selectedNode && selectedNode.cat === 'sym' && ownedNode(S, id)) {
           playSymptom(id, true);
           return;
         }
@@ -1957,11 +2017,20 @@ if (typeof document !== 'undefined') (function(){
     flashEl.style.animation = 'none';
     void flashEl.offsetWidth;
     flashEl.style.animation = '';
-    clearTimeout(tickFlash.t);
-    tickFlash.t = setTimeout(function(){ flashEl.style.display = 'none'; flashBusy = false; }, 6500);
+    clearInterval(tickFlash.t);
+    var remaining = 6500, lastFrame = performance.now();
+    tickFlash.t = setInterval(function(){
+      var now = performance.now();
+      if (!gameClockPaused()) remaining -= Math.min(400, now - lastFrame);
+      lastFrame = now;
+      if (remaining <= 0 || S.over) {
+        flashEl.style.display = 'none'; flashBusy = false;
+        clearInterval(tickFlash.t);
+      }
+    }, 200);
   }
   flashEl.addEventListener('click', function(){
-    flashEl.style.display = 'none'; flashBusy = false; clearTimeout(tickFlash.t);
+    flashEl.style.display = 'none'; flashBusy = false; clearInterval(tickFlash.t);
   });
 
   /* ------- 地图点击 ------- */
@@ -2151,16 +2220,25 @@ if (typeof document !== 'undefined') (function(){
   var pickBtn = document.getElementById('btnPick');
   var pathogenName = document.getElementById('pathogenName');
   var chosen = null;
+  var pathogenProgress = window.GamePathogenProgress;
   var order = ['bacteria','virus','fungus','parasite'];
-  cardsEl.innerHTML = order.map(function(k){
+  function canSelectPathogen(pid){
+    return pathogenProgress ? pathogenProgress.isUnlocked(pid) : pid === 'bacteria';
+  }
+  cardsEl.innerHTML = order.map(function(k,index){
     var p = PATHOGENS[k];
-    return '<button type="button" class="card" aria-pressed="false" data-k="'+k+'"><span class="ci">'+p.ic+'</span><span class="cm">'
-      + '<b>'+p.name+'</b><span>传染 '+p.inf+' · 严重 '+p.sev+' · 致死潜力 '+p.let+' · 突变 '+(p.mut*100).toFixed(0)+'%</span>'
-      + '<span>'+p.desc+'</span></span></button>';
+    var unlocked = canSelectPathogen(k), cleared = pathogenProgress && pathogenProgress.isCleared(k);
+    var requirement = unlocked ? '' : '先通关' + PATHOGENS[order[index-1]].name;
+    return '<button type="button" class="card'+(unlocked ? '' : ' pathogen-locked')+'" aria-pressed="false" aria-disabled="'+!unlocked+'"'
+      + (unlocked ? '' : ' disabled') + ' data-k="'+k+'" aria-label="'+p.name+'，'+p.desc+(requirement ? '，'+requirement : '')+(cleared ? '，已通关' : '')+'">'
+      + '<span class="ci" aria-hidden="true">'+p.ic+'</span><span class="cm">'
+      + '<b>'+p.name+(cleared ? '<i class="pathogen-cleared" aria-hidden="true" title="已通关">🏆</i>' : '')+'</b>'
+      + '<span>'+p.desc+'</span>'+(requirement ? '<span class="pathogen-requirement">'+requirement+'</span>' : '')+'</span></button>';
   }).join('');
   var cards = cardsEl.querySelectorAll('.card');
   for (var c2 = 0; c2 < cards.length; c2++){
     cards[c2].addEventListener('click', function(){
+      if (!canSelectPathogen(this.dataset.k)) return;
       chosen = this.dataset.k;
       for (var k = 0; k < cards.length; k++) {
         var selected = cards[k] === this;
@@ -2202,7 +2280,8 @@ if (typeof document !== 'undefined') (function(){
   });
 
   pickBtn.addEventListener('click', function(){
-    if (!chosen) return;
+    if (!chosen || !canSelectPathogen(chosen)) return;
+    setMobilePanel(false);
     S = newGame(chosen, undefined, diffSel);
     S.originType = Math.random() < 1 / 3 ? 'animal' : 'human';
     bubbleClock = 0;
@@ -2230,6 +2309,7 @@ if (typeof document !== 'undefined') (function(){
   function checkEnd(){
     if (S.over && !lastOver){
       lastOver = true;
+      setMobilePanel(false);
       closeEvolutionObservations(S);
       if (audio) {
         audio.setMusic(false);
@@ -2239,6 +2319,15 @@ if (typeof document !== 'undefined') (function(){
       tEl.textContent = S.resultTitle || (S.win ? '全球蔓延' : '解药完成');
       tEl.className = S.win ? 'win' : '';
       document.getElementById('endSub').textContent = S.win ? '本局胜利' : '本局失败';
+      var unlockNotice = document.getElementById('pathogenUnlockNotice');
+      var progressResult = pathogenProgress && pathogenProgress.recordResult(S);
+      unlockNotice.hidden = !(S.win && (!progressResult || progressResult.newlyCleared || !progressResult.saved));
+      if (!unlockNotice.hidden) {
+        unlockNotice.textContent = !progressResult || !progressResult.saved ? '本局通关完成，但未能保存解锁进度'
+          : progressResult.unlocked ? PATHOGENS[progressResult.unlocked].ic + ' ' + PATHOGENS[progressResult.unlocked].name + '现已开放，下局可选'
+          : progressResult.complete ? '🏆 全部病原体已通关' : '🏆 本次通关已记录';
+        if (progressResult && progressResult.storage === 'sessionStorage') unlockNotice.textContent += '（仅本标签页保存）';
+      }
       document.getElementById('endStats').innerHTML =
         '<span class="rl">' + (S.reason||'') + '</span>存活天数 <b>' + Math.floor(S.day) + '</b><br>'
         + '累计感染 <b>' + cumulativeReadout() + '</b> · 当前感染 <b>' + fmt2(S.inf) + '</b><br>'
@@ -2259,7 +2348,7 @@ if (typeof document !== 'undefined') (function(){
 
   var hudTimer = setInterval(function(){
     updateHud();
-    if (!S.over && !helpOpen() && !document.hidden) tickFlash();
+    if (!S.over && !gameClockPaused()) tickFlash();
     if (!S.over) renderNodes();
     if (S.over) checkEnd();
   }, 400);

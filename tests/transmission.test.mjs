@@ -64,6 +64,40 @@ test('human and animal openings retain one first case and no official response',
   assert.equal(animal.responseReports.length,0);conserved(animal);conserved(human);
 });
 
+test('pathogen choice changes actual spread, mutation and evolved lethality',()=>{
+  const outcomes={};
+  for(const pid of ['bacteria','virus','fungus','parasite']){
+    const api=engine(),s=api.newGame(pid,0,'normal');s.day=10;s.dna=100;
+    assert.equal(api.stats(s).let,0,'Lethal potential must not cause deaths before lethal evolution');
+    assert.equal(api.stats(s).mut,s.p.mut,'The configured mutation tendency must be effective');
+    const growth=api.transmissionSnapshot(s,s.cs[0]).dailyNew;
+    api.Math.random=()=>0.01;
+    api.tickSim(s,1);
+    const mutations=Object.keys(s.owned).length;
+    assert(api.buyNode(s,'ane'));
+    const lethality=api.stats(s).let;
+    assert(api.buyNode(s,'hard1'));assert(api.buyNode(s,'reco')===false,'The mother level still gates advanced evolution');
+    s.systemLevel=3;assert(api.buyNode(s,'reco'));assert(api.stats(s).mut<s.p.mut);
+    outcomes[pid]={growth,mutations,lethality};
+  }
+  assert(outcomes.virus.growth>outcomes.bacteria.growth&&outcomes.bacteria.growth>outcomes.fungus.growth);
+  assert.equal(outcomes.virus.mutations,1);
+  for(const pid of ['bacteria','fungus','parasite'])assert.equal(outcomes[pid].mutations,0);
+  assert(outcomes.parasite.lethality>outcomes.virus.lethality&&outcomes.virus.lethality>outcomes.bacteria.lethality);
+});
+
+test('pathogen DNA coefficients affect passive earnings but never the printed bubble reward',()=>{
+  for(const pid of ['virus','fungus']){
+    const api=engine(),s=api.newGame(pid,0,'normal'),reference=api.newGame(pid,0,'normal');
+    s.day=reference.day=10;reference.p={...reference.p,dna:1};
+    const before=s.dna,controlBefore=reference.dna;
+    api.tickSim(s,1);api.tickSim(reference,1);
+    close(s.dna-before,(reference.dna-controlBefore)*s.p.dna);
+    const points=s.dna;assert(api.popBubble(s,{t:'dna',ci:0,v:2}));
+    assert.equal(s.dna,points+2,'A two-point bubble must always award exactly two points');
+  }
+});
+
 test('eight cases remain silent regardless of the calendar or historical deaths',()=>{
   const api=engine(),s=activeState(api,8);
   s.day=1000;setCountry(s,0,{inf:8,dead:100000});

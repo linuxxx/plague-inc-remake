@@ -1,4 +1,4 @@
-/* 浏览器合成的配乐与反馈音，咳嗽使用一段公有领域录音。 */
+/* 合成配乐与症状反馈；自然录音来源和许可见 sfx/CREDITS.md。 */
 (function () {
   'use strict';
 
@@ -17,10 +17,15 @@
     [1, 0, 0.55, 0, 0.8, 0, 0, 0]
   ];
   const SIGNALS = { 11: 69, 19: 67, 30: 65, 38: 64, 46: 60, 52: 65, 59: 62 };
-  // Cough 2，ezwa，公有领域。https://commons.wikimedia.org/wiki/File:Cough_2.ogg
-  const coughData = document.currentScript && fetch(new URL('sfx/cough-natural.mp3', document.currentScript.src))
-    .then(function (response) { return response.ok ? response.arrayBuffer() : null; })
-    .catch(function () { return null; });
+  const SAMPLE_FILES = { cough: 'cough-natural', sneeze: 'sneeze-natural', breath: 'breath-natural', retch: 'retch-natural' };
+  const sampleData = {};
+  if (document.currentScript) {
+    Object.keys(SAMPLE_FILES).forEach(function (name) {
+      sampleData[name] = fetch(new URL('sfx/' + SAMPLE_FILES[name] + '.mp3', document.currentScript.src))
+        .then(function (response) { return response.ok ? response.arrayBuffer() : null; })
+        .catch(function () { return null; });
+    });
+  }
 
   const CUES = {
     dna: [
@@ -66,66 +71,85 @@
     ]
   };
 
-  function symptomNotes(first, second, delay) {
-    return [
-      { shape: 'triangle', pitch: first, level: 0.085, duration: 0.12 },
-      { pitch: second, level: 0.065, duration: 0.13, delay: delay }
-    ];
+  // 无声症状使用身体/医疗氛围，表达进化反馈，并非诊断录音。
+  function heartbeats(delays, level, pitch) {
+    return delays.flatMap(function (delay) {
+      return [
+        { pitch: pitch || 88, endPitch: 48, filter: ['lowpass', 190, 0.6], level: level, attack: 0.013, duration: 0.16, delay: delay },
+        { pitch: (pitch || 88) * 0.78, endPitch: 43, filter: ['lowpass', 170, 0.6], level: level * 0.65, attack: 0.009, duration: 0.14, delay: delay + 0.17 }
+      ];
+    });
   }
 
+  function breath(delay, level, rate) {
+    return { sample: 'breath', level: level || 0.48, rate: rate || 1, delay: delay || 0, fallback: [
+      { shape: 'noise', filter: ['bandpass', 780, 0.7], level: 0.10, attack: 0.19, hold: 0.06, duration: 0.66 },
+      { shape: 'noise', filter: ['bandpass', 1150, 0.8], level: 0.07, attack: 0.12, duration: 0.46, delay: 0.53 }
+    ] };
+  }
+
+  function rubs(delays, level, frequency) {
+    return delays.map(function (delay, index) {
+      return { shape: 'noise', filter: ['bandpass', frequency + index * 80, 0.7], level: level,
+        attack: 0.045, duration: 0.16, delay: delay };
+    });
+  }
+
+  function gut(delays, level) {
+    return delays.flatMap(function (delay, index) {
+      return [
+        { pitch: 155 + index * 27, endPitch: 64, filter: ['lowpass', 310, 0.8], level: level, attack: 0.035, duration: 0.23, delay: delay },
+        { shape: 'noise', filter: ['bandpass', 270 + index * 75, 2.3], level: level * 0.9, attack: 0.04, duration: 0.28, delay: delay + 0.04 }
+      ];
+    });
+  }
+
+  CUES.cough = [{ sample: 'cough', level: 0.5, fallback: CUES.cough }];
   const SYMPTOM_CUES = {
-    nau: symptomNotes(325, 262, 0.082),
-    vom: [
-      { shape: 'noise', filter: ['bandpass', 560, 0.9], level: 0.12, attack: 0.018, duration: 0.16 },
-      { shape: 'triangle', pitch: 172, endPitch: 109, level: 0.085, duration: 0.14, delay: 0.048 }
-    ],
-    dia: symptomNotes(382, 298, 0.047),
-    dys: symptomNotes(216, 162, 0.105),
+    nau: [...gut([0, 0.28], 0.075), breath(0.38, 0.29, 1.12)],
+    vom: [{ sample: 'retch', level: 0.55, fallback: [
+      { shape: 'sawtooth', pitch: 142, endPitch: 78, filter: ['bandpass', 420, 0.8], level: 0.10, attack: 0.06, duration: 0.37 },
+      { shape: 'noise', filter: ['bandpass', 590, 0.7], level: 0.14, attack: 0.09, duration: 0.42, delay: 0.18 }
+    ] }],
+    dia: gut([0, 0.17, 0.45, 0.61], 0.095),
+    dys: [...gut([0, 0.12, 0.38], 0.085), ...heartbeats([0.58], 0.12)],
     cou: CUES.cough,
-    sne: [
-      { shape: 'noise', filter: ['bandpass', 910, 0.9], level: 0.075, attack: 0.035, duration: 0.09 },
-      { shape: 'noise', filter: ['bandpass', 1750, 0.72], level: 0.19, attack: 0.011, duration: 0.15, delay: 0.065 }
-    ],
-    pne: [
-      { shape: 'noise', filter: ['bandpass', 800, 1.2], level: 0.12, attack: 0.067, duration: 0.25 },
-      { pitch: 231, endPitch: 189, level: 0.055, duration: 0.11, delay: 0.13 }
-    ],
-    arf: [
-      { shape: 'noise', filter: ['bandpass', 490, 1.2], level: 0.13, attack: 0.05, duration: 0.21 },
-      { shape: 'noise', filter: ['bandpass', 710, 0.82], level: 0.085, attack: 0.035, duration: 0.15, delay: 0.19 }
-    ],
-    ras: [
-      { shape: 'noise', filter: ['bandpass', 1940, 1.25], level: 0.11, duration: 0.067 },
-      { shape: 'noise', filter: ['bandpass', 1460, 1.1], level: 0.09, duration: 0.086, delay: 0.066 }
-    ],
-    swe: [
-      { shape: 'noise', filter: ['bandpass', 1180, 1.35], level: 0.11, attack: 0.047, duration: 0.16 },
-      { pitch: 414, endPitch: 287, level: 0.045, duration: 0.13, delay: 0.045 }
-    ],
-    les: symptomNotes(431, 357, 0.065),
-    nec: symptomNotes(247, 130, 0.07),
-    hem: symptomNotes(182, 176, 0.145),
-    fev: symptomNotes(540, 720, 0.11),
-    hea: symptomNotes(463, 412, 0.09),
-    ins: symptomNotes(493, 493, 0.145),
-    psy: symptomNotes(520, 318, 0.055),
-    com: symptomNotes(365, 195, 0.12),
-    mus: symptomNotes(295, 225, 0.038),
-    joi: symptomNotes(611, 465, 0.06),
-    par: symptomNotes(284, 171, 0.10),
-    tof: symptomNotes(155, 117, 0.13),
-    ane: symptomNotes(408, 263, 0.09),
-    imm: symptomNotes(354, 453, 0.115)
+    sne: [{ sample: 'sneeze', level: 0.64, fallback: [
+      { shape: 'noise', filter: ['bandpass', 900, 0.7], level: 0.08, attack: 0.09, duration: 0.16 },
+      { shape: 'noise', filter: ['bandpass', 1850, 0.6], level: 0.23, attack: 0.009, hold: 0.025, duration: 0.25, delay: 0.16 },
+      { shape: 'sawtooth', pitch: 240, endPitch: 110, filter: ['lowpass', 1050, 0.7], level: 0.055, duration: 0.16, delay: 0.17 }
+    ] }],
+    pne: [breath(0, 0.64, 0.93), { sample: 'cough', level: 0.28, delay: 0.95, fallback: CUES.cough[0].fallback }],
+    arf: [breath(0, 0.62, 1.4), breath(0.69, 0.48, 1.55), ...heartbeats([0.08, 0.52], 0.10)],
+    ras: rubs([0, 0.22, 0.44], 0.13, 1550),
+    swe: [breath(0, 0.41, 1.25), ...rubs([0.55, 0.78], 0.06, 1050)],
+    les: [...rubs([0, 0.16, 0.36, 0.57], 0.105, 950), ...heartbeats([0.36], 0.085)],
+    nec: [...heartbeats([0, 0.71], 0.16, 72), ...rubs([0.12, 0.55], 0.055, 430)],
+    hem: heartbeats([0, 0.36, 0.83], 0.19, 77),
+    fev: [...heartbeats([0, 0.43, 0.86], 0.15, 100), breath(0.25, 0.32, 1.25)],
+    hea: [...heartbeats([0, 0.54], 0.20, 104), ...rubs([0.05], 0.032, 660)],
+    ins: [breath(0, 0.35, 0.93), ...rubs([0.17, 0.48, 0.93], 0.085, 1250)],
+    psy: [...heartbeats([0, 0.29, 0.88], 0.14, 110), breath(0.31, 0.31, 1.36)],
+    com: [breath(0, 0.26, 0.82), ...heartbeats([0.16, 1.05], 0.11, 72)],
+    mus: [breath(0, 0.46, 1.15), ...heartbeats([0.1], 0.12, 98)],
+    joi: [...rubs([0, 0.09, 0.23], 0.09, 580), breath(0.26, 0.37, 1.2)],
+    par: [breath(0, 0.32, 0.88), ...heartbeats([0.12, 0.92], 0.12, 81)],
+    tof: [...heartbeats([0, 0.28, 0.83], 0.20, 76), breath(0.65, 0.29, 1.32)],
+    ane: [...heartbeats([0, 0.47], 0.095, 72), breath(0.16, 0.35, 0.97)],
+    imm: [breath(0, 0.30, 1.04), ...heartbeats([0.28, 0.87], 0.115, 84)]
   };
 
   const musicVoices = new Set();
-  let context, master, musicBus, effectBus, noise, coughSample;
+  const symptomVoices = new Set();
+  const symptomVolumes = new Map();
+  let context, master, musicBus, effectBus, noise;
+  let samples = {};
   let muted = false, musicEnabled = false, masterOpen = false, pageActive = true;
   let resumePending = null, pendingCue = null;
   let resumeStartedAt = 0, contextWasRunning = false;
   let musicTimer = null, clockCheck = null, step = 0, nextStepAt = 0;
   let lastSymptomAt = -Infinity;
-  let coughEndsAt = -Infinity;
+  let symptomEndsAt = -Infinity, lastSymptomNotes = null;
 
   function fade(param, target, duration) {
     const now = context.currentTime;
@@ -148,6 +172,7 @@
     if (spec.buffer || spec.shape === 'noise') {
       source = context.createBufferSource();
       source.buffer = spec.buffer || noise;
+      if (spec.rate) source.playbackRate.value = spec.rate;
     } else {
       source = context.createOscillator();
       source.type = spec.shape || 'sine';
@@ -176,8 +201,10 @@
     volume.connect(bus);
 
     if (activeVoices) activeVoices.add(source);
+    if (activeVoices === symptomVoices) symptomVolumes.set(source, volume.gain);
     source.onended = function () {
       if (activeVoices) activeVoices.delete(source);
+      symptomVolumes.delete(source);
       source.disconnect();
       if (filter) filter.disconnect();
       volume.disconnect();
@@ -319,23 +346,23 @@
       compressor.connect(master);
       master.connect(nextContext.destination);
 
-      noise = nextContext.createBuffer(1, Math.ceil(nextContext.sampleRate * 0.25), nextContext.sampleRate);
-      const samples = noise.getChannelData(0);
-      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+      noise = nextContext.createBuffer(1, Math.ceil(nextContext.sampleRate * 1.2), nextContext.sampleRate);
+      const noiseSamples = noise.getChannelData(0);
+      for (let i = 0; i < noiseSamples.length; i++) noiseSamples[i] = Math.random() * 2 - 1;
       nextContext.addEventListener('statechange', function () {
         if (context === nextContext) syncAudio();
       });
       context = nextContext;
-      if (coughData) {
-        coughData.then(function (data) {
+      Object.keys(sampleData).forEach(function (name) {
+        sampleData[name].then(function (data) {
           // decodeAudioData may detach its input. Keep the downloaded bytes for a replacement context.
           if (data && context === nextContext) return nextContext.decodeAudioData(data.slice(0));
         }).then(function (sample) {
-          if (context === nextContext) coughSample = sample;
+          if (sample && context === nextContext) samples[name] = sample;
         }).catch(function () {
           // 录音无法加载时，保留合成音作为反馈。
         });
-      }
+      });
     } catch (error) {
       nextContext.close().catch(function () {});
       throw error;
@@ -347,11 +374,14 @@
     if (clockCheck !== null) window.clearTimeout(clockCheck);
     clockCheck = null;
     disconnectMusic();
+    stopSymptoms();
     master.disconnect();
-    context = master = musicBus = effectBus = noise = coughSample = null;
+    context = master = musicBus = effectBus = noise = null;
+    samples = {};
     resumePending = pendingCue = null;
     contextWasRunning = false;
-    lastSymptomAt = coughEndsAt = -Infinity;
+    lastSymptomAt = symptomEndsAt = -Infinity;
+    lastSymptomNotes = null;
     if (previous.state !== 'closed') previous.close().catch(function () {});
   }
 
@@ -394,6 +424,32 @@
     }
   }
 
+  function stopSymptoms() {
+    symptomVolumes.forEach(function (gain, source) {
+      fade(gain, 0.0001, 0.022);
+      source.stop(context.currentTime + 0.025);
+    });
+    symptomVolumes.clear();
+    symptomVoices.clear();
+    symptomEndsAt = -Infinity;
+    lastSymptomNotes = null;
+  }
+
+  function resolveNotes(notes) {
+    return notes.flatMap(function (spec) {
+      if (!spec.sample) return [spec];
+      const sample = samples[spec.sample];
+      if (sample) {
+        const duration = sample.duration / (spec.rate || 1);
+        return [{ buffer: sample, rate: spec.rate, level: spec.level, delay: spec.delay,
+          attack: 0.005, hold: Math.max(0, duration - 0.025), duration: duration }];
+      }
+      return spec.fallback.map(function (fallback) {
+        return Object.assign({}, fallback, { delay: (spec.delay || 0) + (fallback.delay || 0) });
+      });
+    });
+  }
+
   function playCue(notes, symptom, manual) {
     if (!Array.isArray(notes) || !context || !audible()) return;
     if (context.state !== 'running') {
@@ -403,27 +459,27 @@
       return;
     }
     const now = context.currentTime;
-    if (symptom && !manual && now - lastSymptomAt < 0.45) return;
-    const isCough = notes === CUES.cough;
-    if (isCough && now < coughEndsAt) return;
-    if (symptom) lastSymptomAt = now;
-    if (isCough) {
-      coughEndsAt = now + 0.006 + (coughSample ? coughSample.duration : 0.29);
-      if (coughSample) {
-        voice(effectBus, now + 0.006, {
-          buffer: coughSample, level: 0.5, attack: 0.005,
-          hold: coughSample.duration - 0.02, duration: coughSample.duration
-        });
-        return;
-      }
+    const isSymptom = symptom || notes === CUES.cough;
+    if (isSymptom && !manual && now - lastSymptomAt < 0.45) return;
+    if (isSymptom && notes === lastSymptomNotes && now < symptomEndsAt) return;
+    const resolved = resolveNotes(notes);
+    if (isSymptom) {
+      // 换症状时淡出上一段；连续点击同一卡片不会叠成噪声。
+      stopSymptoms();
+      lastSymptomAt = now;
+      lastSymptomNotes = notes;
+      symptomEndsAt = now + 0.006 + Math.max.apply(null, resolved.map(function (spec) {
+        return (spec.delay || 0) + spec.duration;
+      }));
     }
-    notes.forEach(function (spec) { voice(effectBus, now + 0.006, spec); });
+    resolved.forEach(function (spec) { voice(effectBus, now + 0.006, spec, isSymptom ? symptomVoices : null); });
   }
 
   function leavePage() {
     if (clockCheck !== null) window.clearTimeout(clockCheck);
     clockCheck = null;
     resumePending = pendingCue = null;
+    if (context) stopSymptoms();
     syncAudio();
   }
 
@@ -464,7 +520,10 @@
     playSymptom: function (nodeId, manual) { playCue(SYMPTOM_CUES[nodeId], true, manual); },
     setMuted: function (value) {
       muted = Boolean(value);
-      if (muted) pendingCue = null;
+      if (muted) {
+        pendingCue = null;
+        if (context) stopSymptoms();
+      }
       syncAudio();
     },
     isMuted: function () { return muted; },

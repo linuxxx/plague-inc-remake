@@ -8,6 +8,8 @@
 
 ## 当前机制
 
+- 病原体按细菌→病毒→真菌→寄生虫逐个解锁；任意难度通关当前病原体即可开放下一个，进度保存在本机浏览器。旧版未记录获胜病原体，无法据旧战绩补发解锁。
+- 手机底栏常驻；展开进化大面板时自动暂停，收起后恢复展开前的运行状态。
 - 起点具有不同的游戏医疗、发现能力、卫生防护、气候和交通条件。选国确认栏会展示特征，国家面板给出实际传播速率及防护升级条件。
 - 六条传播途径独立计算：空气持续增长、水源负荷积累与消退、牲畜与鼠类的不同接触网络、虫媒季节窗口、血液有限接触网络。传播升级不再统一增加基础传染属性。
 - 飞机、船和陆路承载已有病例，输出机会受到源地病例规模约束。两端关闭时路线不可用。购买进化不会凭空生成跨国传播动画。
@@ -20,7 +22,7 @@
 ## 检查
 
 ```sh
-node --test tests/transmission.test.mjs
+node --test tests/*.test.mjs
 node --check game.js
 node --check strategy.js
 node --check strategy-ui.js
@@ -36,9 +38,14 @@ node --check map-effects.js
 - `strategy-ui.js`：局势、通报和结局展示。
 - `map-effects.js`：实际传播轨迹与本地途径动画。
 - `data.js`：游戏地区配置、地图解码与相邻地区网络。
+- `pathogen-progress.js`：病原体通关记录与后续病原体解锁。
 - `audio.js`、`tutorial.js`、`challenge.js`：声音、帮助与挑战反馈。
 - `index.html`、`style.css`：页面和响应式布局。
 
 非官方练习项目，与 Ndemic Creations 无关联。地图使用 `world-atlas`；地区配置是游戏参数，不代表真实医疗统计或风险评级。
 
-MIT License。
+## 音频
+
+24 种症状有对应的短音效，购买时播放，点击已购买的症状可重播。咳嗽、喷嚏、呼吸与干呕使用公有领域或 CC0 录音；无固定声音的症状使用心跳、呼吸等氛围反馈。来源、作者、许可和处理说明见 [sfx/CREDITS.md](sfx/CREDITS.md)。
+
+代码使用 MIT License；录音采用上方单列的许可。
