@@ -1453,12 +1453,11 @@ if (typeof document !== 'undefined') (function(){
       updateHud();
       if (t === 'dna') renderNodes();
       var feedback = document.getElementById('bubbleFeedback');
-      if (feedback) {
+      if (feedback && t === 'bio') {
         clearTimeout(showCountry.t);
         cinfo.style.display = 'none'; showInfo = -1; feedback.hidden = false;
         var change = Math.max(0, Math.round(S.cs[b.ci].inf) - before);
-        feedback.textContent = t === 'dna' ? '+' + b.v
-          : !applied ? '传播事件已被当地应对拦截'
+        feedback.textContent = !applied ? '传播事件已被当地应对拦截'
           : S.cs[b.ci].n + (change ? ' · 当地感染 +' + fmt2(change) : ' · 事件效果较弱，病例读数暂未变化');
         clearTimeout(spawnBubble.feedbackTimer);
         spawnBubble.feedbackTimer = setTimeout(function(){ feedback.textContent = currentBubbleLegend(); }, 5000);
