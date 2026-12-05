@@ -500,22 +500,15 @@ test('severity raises hospital demand and research pressure, deaths reduce real 
   assert(api.researchCapacity(mild)>0,'Surviving researchers still make progress');
 });
 
-test('symptom devolution costs DNA, respects dependencies and preserves past outcomes',()=>{
+test('purchased evolution is permanent and no devolution operation is exposed',()=>{
   const api=engine(),s=activeState(api,1000);
   for(const id of ['cou','sne','pne'])assert(api.buyNode(s,id));
-  assert.equal(api.canDevolve(s,'cou'),false);
-  assert.equal(api.devolveNode(s,'air1'),false);
-  const before={dna:s.dna,cases:s.inf,dead:s.dead,recovered:s.recovered,sev:api.stats(s).sev};
-  s.cs[0].responseLevel=2;
-  const cost=api.devolveCost(s);assert(api.devolveNode(s,'pne'));
-  assert.equal(s.dna,before.dna-cost);assert.equal(api.stats(s).let,0);
-  assert(api.stats(s).sev<before.sev);assert.equal(s.inf,before.cases);assert.equal(s.dead,before.dead);
-  assert.equal(s.recovered,before.recovered);assert.equal(s.cs[0].responseLevel,2);
-  assert(api.devolveCost(s)>cost);
-  const virus=api.newGame('virus',0,'normal');assert(api.devolveCost(virus)>cost);
-  const investments=s.purchasedEvolutions;
-  assert(api.buyNode(s,'pne'));assert.equal(s.purchasedEvolutions,investments,'Repurchasing a devolved node cannot farm mother unlock progress');
-  s.dna=0;assert.equal(api.devolveNode(s,'pne'),false);
+  assert.equal(api.devolveCost,undefined);
+  assert.equal(api.canDevolve,undefined);
+  assert.equal(api.devolveNode,undefined);
+  assert(s.owned.pne);
+  assert(api.stats(s).let>0);
+  assert(api.stats(s).sev>0);
 });
 
 test('late evolution income continues without new people infected but has a finite ceiling',()=>{

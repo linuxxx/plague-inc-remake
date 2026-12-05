@@ -32,13 +32,13 @@ test('same DNA wallet, original mother requirements and COVID evolution affect f
  run(base,20);run(evolved,20);assert(evolved.inf>base.inf);assert(evolved.covid.chinaHistory.at(-1).infections>base.covid.chinaHistory.at(-1).infections);
  assert.equal(evolved.covid.points,evolved.dna);
 });
-test('original symptom purchase and devolution drive the calibrated admission tracers',()=>{
+test('original symptom purchase permanently drives the calibrated admission tracers',()=>{
  const base=create(),evolved=create();evolved.dna=1000;evolved.systemLevel=5;
  assert(!G.buyNode(evolved,'cv_lung'));assert(G.buyNode(evolved,'cv_fever'));assert(G.buyNode(evolved,'cv_lung'));
- assert(!G.canDevolve(evolved,'cv_fever'));run(base,45);run(evolved,45);
+ assert.equal(G.devolveNode,undefined);run(base,45);run(evolved,45);
  assert(evolved.covid.chinaHistory.at(-1).hospital>base.covid.chinaHistory.at(-1).hospital);
- const hospitalized=G.storyHospitalized(evolved);assert(G.devolveNode(evolved,'cv_lung'));assert(!evolved.covid.owned.includes('lung'));
- assert.equal(G.storyHospitalized(evolved),hospitalized,'devolving never deletes existing patients');
+ const hospitalized=G.storyHospitalized(evolved);assert(evolved.covid.owned.includes('lung'));
+ assert.equal(G.storyHospitalized(evolved),hospitalized,'purchased evolution remains active');
 });
 test('red bubbles enter next-day clinical exposure, gold bubbles use original DNA',()=>{
  const s=run(create(),10),c=s.cs[s.motherCountry];c.responseLevel=0;const count=s.inf,dna=s.dna;

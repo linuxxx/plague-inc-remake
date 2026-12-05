@@ -336,6 +336,17 @@ button{touch-action:manipulation}
 .node-lock-reason{grid-area:5/1/6/-1;justify-self:center;min-width:0;text-align:center;
       color:var(--muted);font-size:.75rem;line-height:1.2;overflow-wrap:anywhere}
 .node:focus-visible{outline:2px solid #fff0cc;outline-offset:-2px}
+.node.evolution-purchased{animation:evolution-ignite 700ms ease-out}
+.node.evolution-purchased .node-status-icon{animation:evolution-check 700ms cubic-bezier(.2,.9,.3,1.4)}
+.evolution-feedback:not([hidden]){position:relative;z-index:2;flex:none;margin:4px 12px 2px;padding:8px 12px;border:1px solid #e4b565;
+  border-radius:10px;background:linear-gradient(110deg,#46351f,#28352e);color:#fff1ce;font-size:13px;font-weight:750;text-align:center;
+  opacity:0;transform:translateY(6px) scale(.98);box-shadow:0 0 0 0 #f4c97800;pointer-events:none}
+.evolution-feedback.is-visible{animation:evolution-notice 2.2s ease both}
+@keyframes evolution-ignite{0%{transform:scale(1);box-shadow:0 0 0 0 #ffdc7a00}24%{transform:scale(1.08);box-shadow:0 0 0 4px #ffdc7a99,0 0 24px #ffbc4f99}65%{transform:scale(.98);box-shadow:0 0 0 9px #ffdc7a00,0 0 12px #a6ffd988}100%{transform:scale(1);box-shadow:none}}
+@keyframes evolution-check{0%{transform:rotate(-30deg) scale(.5)}45%{transform:rotate(18deg) scale(1.45)}100%{transform:rotate(0) scale(1)}}
+@keyframes evolution-notice{0%{opacity:0;transform:translateY(6px) scale(.98);box-shadow:0 0 0 0 #f4c97800}12%,75%{opacity:1;transform:none;box-shadow:0 0 18px #f4c97855}100%{opacity:0;transform:translateY(-4px);box-shadow:0 0 0 0 #f4c97800}}
+@media(prefers-reduced-motion:reduce){.node.evolution-purchased,.node.evolution-purchased .node-status-icon,.evolution-feedback.is-visible{animation:none}
+  .evolution-feedback.is-visible{opacity:1;transform:none}}
 
 /* ============ 弹层 ============ */
 .overlay{position:absolute;inset:0;background:rgba(9,11,16,.95);display:flex;flex-direction:column;align-items:center;
@@ -792,9 +803,6 @@ button{touch-action:manipulation}
 #endScreen h1.loss{color:#ff998a}
 .end-reason{margin:8px 0 18px;text-align:center;color:var(--ink);font-size:var(--text-body);line-height:1.6}
 
-/* 症状音效与退化是两个独立按钮，避免点击已进化卡片时误消费。 */
+/* 症状音效在已进化卡片内提供重播入口。 */
 .node-wrap{display:flex;flex-direction:column;min-width:0;gap:4px}
 .node-wrap>.node{width:100%;flex:1}
-.node-devolve{min-height:32px;border:1px solid #8e7161;border-radius:10px;background:#29211d;color:#f0d8bf;cursor:pointer;font:inherit;font-size:.82rem}
-.node-devolve:disabled{opacity:.45;cursor:default}
-.node-devolve:focus-visible{outline:2px solid #ffe0a2;outline-offset:2px}

@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>瘟疫公司2（末日）</title>
 <link rel="preload" href="map-data.js?v=clear-result-20261204" as="script">
-<link rel="preload" href="game.js?v=covid-cure-ui-20261205" as="script">
+<link rel="preload" href="game.js?v=evolution-feedback-20261205" as="script">
 <link rel="stylesheet" href="style.css?v=core-loop-20261204">
-<link rel="stylesheet" href="covid.css?v=covid-cure-ui-20261205">
+<link rel="stylesheet" href="covid.css?v=evolution-feedback-20261205">
 <style>
 #boot{margin:6px 0;color:#b8bbc6;font-size:12px;text-align:center;cursor:default}
 </style>
@@ -158,6 +158,7 @@
       <button data-cat="abi"><i>⬢</i>能力</button>
       <button data-cat="data"><i>▤</i>数据</button>
     </div>
+    <div class="evolution-feedback" id="evolutionFeedback" role="status" aria-live="polite" aria-atomic="true" hidden></div>
     <div class="grid" id="grid"></div>
     <div class="dataview" id="dataview" style="display:none">
       <section id="demonData" hidden></section>
@@ -251,7 +252,6 @@
         </dd>
         <dt>地图动画</dt><dd>国家详情需双击打开，手机快速点两下。飞机沿开放通道飞行，实际跨境事件会留下轨迹。蓝色虚线边界标出隔离圈，双击国家可查看隔离状态及空中、海上和陆地通道的关闭情况。</dd>
         <dt>DNA 来源</dt><dd>首次感染提供早期资源。累计感染过半后，持续病例和新增死亡进度也会提供 DNA 与金色气泡，供后期继续进化；持续供给有总量上限，同一死亡进度不重复奖励。</dd>
-        <dt>症状退化</dt><dd>症状卡片下方 ↶ 可花点数退化，必须先退化后续症状；病毒的代价更高，连续退化会涨价。不会撤销已经发生的病例或防控措施。</dd>
         <dt>地图里程碑</dt><dd>地图覆盖达到新刻度时，自动获得一笔基因点数。下一档的目标和奖励见「数据」页。</dd>
         <dt>进化</dt><dd>等级决定解锁，DNA 用于升级；缺点数不会重新上锁。金色数字表示当前可购买数量。传播节点分别强化空气、水源、牲畜、鼠类、虫媒或血液接触途径，不再统一增加基础传染。地区参数、季节和防护会影响各自贡献。选国时可查看本局地区特征，双击国家可查看本地新增。</dd>
         <dt>进化观察</dt><dd>升级提升后续速率。病例开始变化后，观察 8 个游戏日的感染与死亡变化，以及该途径实际新增病例和平均速率；包含同途径已有进化及环境的共同作用。地图只为实际传播显示途径动画，飞机与船只是交通工具。所有参数用于游戏节奏，不是现实疫情预测。</dd>
@@ -327,8 +327,8 @@
 
 
 <script src="pathogen-progress.js?v=mobile-evolution-20261204"></script>
-<script src="setup-options.js?v=covid-cure-ui-20261205"></script>
-<script src="setup.js?v=covid-cure-ui-20261205"></script>
+<script src="setup-options.js?v=evolution-feedback-20261205"></script>
+<script src="setup.js?v=evolution-feedback-20261205"></script>
 <script src="audio.js?v=safari-return-20261204"></script>
 <script src="tutorial.js?v=mobile-evolution-20261204"></script>
 <script src="challenge.js?v=clear-result-20261204"></script>
@@ -337,26 +337,26 @@
 <script src="strategy.js?v=core-loop-20261204"></script>
 <script src="strategy-ui.js?v=mobile-evolution-20261204"></script>
 <script src="map-data.js?v=clear-result-20261204"></script>
-<script src="game-research.js?v=covid-cure-ui-20261205"></script>
-<script src="demon-data.js?v=covid-cure-ui-20261205"></script>
-<script src="demon-locale.js?v=covid-cure-ui-20261205"></script>
-<script src="demon-game.js?v=covid-cure-ui-20261205"></script>
-<script src="demon-ui.js?v=covid-cure-ui-20261205"></script>
-<script src="game-evolution-feedback.js?v=covid-cure-ui-20261205"></script>
-<script src="covid-evidence.js?v=covid-cure-ui-20261205"></script>
-<script src="covid-vaccination-data.js?v=covid-cure-ui-20261205"></script>
-<script src="covid-evolution.js?v=covid-cure-ui-20261205"></script>
-<script src="covid-calibration.js?v=covid-cure-ui-20261205"></script>
-<script src="covid-calibration-report.js?v=covid-cure-ui-20261205"></script>
-<script src="covid-china-data.js?v=covid-cure-ui-20261205"></script>
-<script src="covid-china-fit.js?v=covid-cure-ui-20261205"></script>
-<script src="covid-policy-fit.js?v=covid-cure-ui-20261205"></script>
-<script src="covid-china-wave.js?v=covid-cure-ui-20261205"></script>
-<script src="covid-isolation.js?v=covid-cure-ui-20261205"></script>
-<script src="covid-sim.js?v=covid-cure-ui-20261205"></script>
-<script src="covid-china-view.js?v=covid-cure-ui-20261205"></script>
-<script src="covid-game.js?v=covid-cure-ui-20261205"></script>
-<script src="covid-ui.js?v=covid-cure-ui-20261205"></script>
-<script src="data.js?v=covid-cure-ui-20261205"></script>
+<script src="game-research.js?v=evolution-feedback-20261205"></script>
+<script src="demon-data.js?v=evolution-feedback-20261205"></script>
+<script src="demon-locale.js?v=evolution-feedback-20261205"></script>
+<script src="demon-game.js?v=evolution-feedback-20261205"></script>
+<script src="demon-ui.js?v=evolution-feedback-20261205"></script>
+<script src="game-evolution-feedback.js?v=evolution-feedback-20261205"></script>
+<script src="covid-evidence.js?v=evolution-feedback-20261205"></script>
+<script src="covid-vaccination-data.js?v=evolution-feedback-20261205"></script>
+<script src="covid-evolution.js?v=evolution-feedback-20261205"></script>
+<script src="covid-calibration.js?v=evolution-feedback-20261205"></script>
+<script src="covid-calibration-report.js?v=evolution-feedback-20261205"></script>
+<script src="covid-china-data.js?v=evolution-feedback-20261205"></script>
+<script src="covid-china-fit.js?v=evolution-feedback-20261205"></script>
+<script src="covid-policy-fit.js?v=evolution-feedback-20261205"></script>
+<script src="covid-china-wave.js?v=evolution-feedback-20261205"></script>
+<script src="covid-isolation.js?v=evolution-feedback-20261205"></script>
+<script src="covid-sim.js?v=evolution-feedback-20261205"></script>
+<script src="covid-china-view.js?v=evolution-feedback-20261205"></script>
+<script src="covid-game.js?v=evolution-feedback-20261205"></script>
+<script src="covid-ui.js?v=evolution-feedback-20261205"></script>
+<script src="data.js?v=evolution-feedback-20261205"></script>
 </body>
 </html>

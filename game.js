@@ -596,24 +596,6 @@ var PATHWAYS = {
   blood:{name:'血液传播',ic:'🩸',color:'#f28b9b',description:'有限接触网络带来早期局部增长，病例扩大后逐渐饱和，处置措施会明显削弱它。'}
 };
 function bound(value, low, high) { return Math.max(low, Math.min(high, value)); }
-function devolveCost(s) { return (s.pid === 'virus' ? 5 : 2) + (s.devolutions || 0); }
-function canDevolve(s,id) {
-  var node = NODES.find(function(n){ return n.id === id; });
-  return s.started && !s.over && node && node.cat === 'sym' && s.owned[id] && !node.raw?.cant_devolve
-    && !NODES.some(function(n){ return s.owned[n.id] && (n.req.indexOf(id)>=0||(n.reqAny||[]).includes(id)); });
-}
-function devolveNode(s,id) {
-  if (!canDevolve(s,id) || s.dna < devolveCost(s)) return false;
-  var node = NODES.find(function(n){ return n.id === id; });
-  s.dna -= devolveCost(s);s.devolutions = (s.devolutions || 0)+1;
-  delete s.owned[id];delete s.purchasedEffects[id];
-  if(s.covid)CovidGame.evolve(s,node,true);
-  if(s.demon)DemonGame.evolve(s,node,true);
-  ['inf','sev','let'].forEach(function(key){ s.mods[key] -= node[key] || 0; });
-  addNews(s,node.n+'已退化；既有病例、死亡和人类应对不会撤销。');
-  return true;
-}
-
 function countryTransmissionProfile(c) {
   var urban = bound(0.30 + (c.w || 0) * 0.13 + (c.air || 0) * 0.08, 0.25, 0.90);
   var water = bound(0.46 + (c.sea || 0) * 0.10 + (c.cl === 'hot' ? 0.12 : 0) - (c.cl === 'arid' ? 0.22 : 0), 0.18, 0.85);
@@ -1533,9 +1515,28 @@ if (typeof document !== 'undefined') (function(){
     if (!node) return;
     if (node.cat === 'sym') playSymptom(id, true);
     else if (audio) audio.play('evolve');
+    var feedback = document.getElementById('evolutionFeedback');
+    if (feedback) {
+      feedback.textContent = '进化成功：' + node.n + ' · 效果已生效';
+      feedback.hidden = false;
+      feedback.classList.remove('is-visible');
+      void feedback.offsetWidth;
+      feedback.classList.add('is-visible');
+      clearTimeout(evolutionFeedbackTimer);
+      evolutionFeedbackTimer = setTimeout(function(){ feedback.classList.remove('is-visible'); feedback.hidden = true; }, 2300);
+    }
     lastAircraftFrame = null;
     if (guide && S.started) guide.setStage('done');
     if (challenge && S.started) challenge.purchase(node.cat, S.day, Math.floor(S.dna));
+  }
+  var evolutionFeedbackTimer;
+  function animatePurchasedNode(id){
+    var node = grid.querySelector('.node[data-id="' + id + '"]');
+    if (!node) return;
+    node.classList.remove('evolution-purchased');
+    void node.offsetWidth;
+    node.classList.add('evolution-purchased');
+    node.addEventListener('animationend', function(){ node.classList.remove('evolution-purchased'); }, {once:true});
   }
 
   /* ------- 气泡 ------- */
@@ -2093,7 +2094,7 @@ if (typeof document !== 'undefined') (function(){
                 : owned ? '' : '<span class="cost">'+cost+'</span>') + '</span>'
              + '<span class="ic" aria-hidden="true">'+n.ic+'</span><span class="nm">'+n.n+'</span>'
              + (reason ? '<span class="node-lock-reason">'+reason+'</span>' : '') + '</button>'
-             + (replaySound ? '<button type="button" class="node-devolve" data-devolve="'+n.id+'" title="退化'+n.n+'，消耗'+devolveCost(S)+'点；有后续症状时需先退化后续" aria-label="退化'+n.n+'，消耗'+devolveCost(S)+'点"'+(!canDevolve(S,n.id)||S.dna<devolveCost(S)?' disabled':'')+'>↶ '+devolveCost(S)+'</button>' : '') + '</div>';
+             + '</div>';
       });
       html += '</div></section>';
     });
@@ -2102,11 +2103,6 @@ if (typeof document !== 'undefined') (function(){
     var focusedId = grid.contains(active) ? active.dataset.id : null;
     grid.innerHTML = html;
     grid.scrollTop = scrollTop;
-    grid.querySelectorAll('[data-devolve]').forEach(function(button){
-      button.addEventListener('click',function(){
-        if(devolveNode(S,this.dataset.devolve)){nodeSig='';renderNodes();updateHud();}
-      });
-    });
     var els = grid.querySelectorAll('.node');
     for (var j = 0; j < els.length; j++){
       if (els[j].dataset.id === focusedId) els[j].focus({preventScroll:true});
@@ -2123,7 +2119,7 @@ if (typeof document !== 'undefined') (function(){
         if (buyNode(S, id)) {
           evolutionPurchasedFeedback(id);
           this.classList.remove('can');
-          renderNodes(); updateHud();
+          renderNodes(); animatePurchasedNode(id); updateHud();
         }
       });
     }
