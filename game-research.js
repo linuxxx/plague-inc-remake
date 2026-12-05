@@ -2,7 +2,18 @@
  * country's living population, with 70% work loss while infected. */
 (function(root){
  const capacity=s=>{let all=0,available=0;for(const c of s.cs){const w=.25+(c.hc||.5);all+=c.pop*w;available+=Math.max(0,c.pop-c.dead-c.inf*.7)*w;}return all?available/all:0;};
- const count=(s,cat)=>Object.keys(s.owned).filter(id=>root.NODES?.find(n=>n.id===id)?.cat===cat).length;
+ // The catalogue is shared by every country; rebuild only if a preset replaces it.
+ let catalogue, categories;
+ function count(s,cat){
+   if(!root.NODES)return 0;
+   if(catalogue!==root.NODES){
+     catalogue=root.NODES;
+     categories=new Map(catalogue.map(n=>[n.id,n.cat]));
+   }
+   let total=0;
+   for(const id of Object.keys(s.owned))if(categories.get(id)===cat)total++;
+   return total;
+ }
  const abilities=s=>count(s,'abi');
  function covidRate(s){const symptoms=s.covid.owned.filter(id=>root.CovidSim.nodes.find(n=>n.id===id)?.branch==='病程').length;return (.28+.025*symptoms)*(s.rules.cureMul/1.68)*capacity(s)*Math.pow(.83,abilities(s));}
  function covidTick(s){if(!s.cureOn&&(s.uniqueInfected>=10000||s.dead>=10||s.day>=90)){s.cureOn=true;root.addNews(s,'人类开始研发解药：研究人员感染、死亡和病毒能力会影响研发速度。');}s.cureRate=s.cureOn?covidRate(s):0;if(s.cureOn)s.cure=Math.min(100,s.cure+s.cureRate);}

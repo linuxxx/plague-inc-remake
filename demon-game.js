@@ -30,6 +30,7 @@ function effects(s){
  // Common game feel requested by the player: every symptom adds current harm;
  // every ability slows research. Kept separate from the original raw deltas.
  const count=nodes.filter(n=>s.owned[n.id]&&n.cat==='sym').length;e.let+=count*.35;
+ e.symptomCount=count;
  e.researchFactor=Math.pow(.94,nodes.filter(n=>s.owned[n.id]&&n.cat==='abi').length);
  return e;
 }
@@ -40,7 +41,7 @@ function initialize(s){
  s.firstHumanCase=true;s.originType='human';s.strategy=null;s.named=true;s.name=s.pendingName||'Irratus';s.cure=0;s.cureOn=false;
  for(const c of s.cs)c.demonLocal={inf:0,sev:0,let:0,order:1,research:0,corpse:.3,allow:true,actions:[],eligibleDays:{},newCases:0};
  const c=s.cs[s.motherCountry];c.inf=1;c.everInf=true;c.firstCaseAt=0;
- root.creditDna(s,Math.max(0,8-s.dna));totals(s);
+ root.creditDna(s,Math.max(0,s.rules.openingDna-s.dna));totals(s);
  root.pushFlash(s,'A Demon Awakens','恶魔苏醒','第一个宿主听见了陌生的声音。',false,'news');
  root.addNews(s,'第一个宿主已经苏醒。',false);
 }
@@ -87,7 +88,7 @@ function rate(s,c,e,incoming=0){const q=c.demonLocal,living=Math.max(1e-9,c.pop-
  const beta=(num(D.global.global_infectiousness_bottom_value)+Math.max(0,e.inf+q.inf)*num(D.global.global_infectiousness_top_multipler))*.12*environment*Math.pow(1.06,nodes.filter(n=>s.owned[n.id]&&n.cat==='tra').length)/Math.max(.25,q.order);
  const infect=healthy*(1-Math.exp(-(c.inf*beta+incoming+(has(s,'Ghoul')?c.dead*Math.max(0,q.corpse)*.00001:0))/living));
  const fatal=Math.max(0,e.let+q.let)*num(D.global.global_lethality_top_multipler)*.01;
- const recovery=.0008*Math.pow(.65,nodes.filter(n=>s.owned[n.id]&&n.cat==='sym').length),exit=c.inf*(1-Math.exp(-fatal-recovery));
+ const recovery=.0008*Math.pow(.65,e.symptomCount),exit=c.inf*(1-Math.exp(-fatal-recovery));
  return {newCases:infect,deaths:exit*fatal/(fatal+recovery),recovered:exit*recovery/(fatal+recovery),beta,recovery,fatal};
 }
 function researchRate(s, e=effects(s)) {
@@ -135,7 +136,7 @@ function effectText(n){const names={infectiousness:'传染',severity:'严重性'
 function restore(raw){
  const saved=JSON.parse(raw),s=saved?.state,finite=x=>Number.isFinite(x)&&x>=0,d=s?.demon;
  if(saved?.version!==1||!s||s.pid!=='demon'||s.scenario!=='demon'||d?.version!==1||!root.DIFFICULTIES[s.diff]||!s.owned||!s.cs||s.cs.length!==root.MAPDATA.countries.length||!['day','dna','dnaEarned','totalPop','cure','dnaBubbleReserve'].every(k=>finite(s[k]))||s.cure>100||!Number.isInteger(d.rng)||d.rng<0||d.rng>4294967295||!finite(d.work)||!finite(d.earned)||!finite(d.remainder)||d.remainder>=1||!Array.isArray(d.events)||new Set(d.events).size!==d.events.length||!d.events.every(id=>D.events.some(e=>e.attrs.Name===id))||!Array.isArray(d.eventLog)||!d.eventEffects||Object.entries(d.eventEffects).some(([k,v])=>!['globalInfectiousnessMax','globalSeverityMax','globalLethalityMax','researchInefficiencyMultiplier'].includes(k)||!Number.isFinite(v))||Object.keys(s.owned).some(id=>!nodes.some(n=>n.id===id))||!s.cs.every((c,i)=>{const q=c.demonLocal;return c.i===i&&c.n===root.MAPDATA.countries[i].n&&c.pop===root.MAPDATA.countries[i].pop&&['pop','inf','dead','uniqueInfected'].every(k=>finite(c[k]))&&c.inf+c.dead<=c.pop+1e-4&&q&&['inf','sev','let','order','research','corpse','newCases'].every(k=>Number.isFinite(q[k]))&&typeof q.allow==='boolean'&&Array.isArray(q.actions)&&q.actions.every(id=>D.government.some(a=>a.id===id))&&q.eligibleDays&&Object.values(q.eligibleDays).every(finite);}))throw Error('恶魔场景存档损坏或版本不兼容');
- s.p=root.PATHOGENS.demon;s.rules=root.DIFFICULTIES[s.diff];s.bubbles=[];s.routeEvents=[];s.localTransmissionEvents=[];s.speed=s.over?0:1;totals(s);return s;
+ s.p=root.PATHOGENS.demon;s.rules=s.balanceVersion===1?root.campaignRules(s.pid,s.diff):root.DIFFICULTIES[s.diff];s.bubbles=[];s.routeEvents=[];s.localTransmissionEvents=[];s.speed=s.over?0:1;totals(s);return s;
 }
 root.DemonGame={effectText,KEY,nodes,byName,has,effects,stats,initialize,evaluate,events,fire,government,rate,researchRate,snapshot,tick,lock,evolve,serialize,restore};
 })(typeof window==='undefined'?globalThis:window);

@@ -13,7 +13,13 @@ export function play({diff='normal',route='hatred',seed=12,origin='中国',maxDa
  let rewardSeed=seed>>>0;
  G.testRandom=()=>((rewardSeed=(Math.imul(rewardSeed,1664525)+1013904223)>>>0)/4294967296);
  vm.runInContext('Math.random=testRandom',G);
- let s=G.newGame('demon',start,diff);s.demon.rng=seed;const requested=[...transmission,...defenses,'Demonic Influence',...routes[route]],purchases=[],trace=[],plan=[];const add=name=>{const n=G.DemonGame.byName(name);for(const id of n.req)add(G.DemonGame.nodes.find(x=>x.id===id).originalName);if(n.reqAny.length)add(G.DemonGame.nodes.find(x=>x.id===n.reqAny[0]).originalName);if(!plan.includes(name))plan.push(name);};requested.forEach(add);let resumed=false;
+ let s=G.newGame('demon',start,diff);
+ s.demon.rng=seed;
+ // Fear needs to establish its own branch before buying optional travel powers.
+ const requested = route === 'fear'
+   ? [...transmission.slice(0,5), ...defenses, 'Demonic Influence', ...routes.fear, ...transmission]
+   : [...transmission, ...defenses, 'Demonic Influence', ...routes[route]];
+ const purchases=[],trace=[],plan=[];const add=name=>{const n=G.DemonGame.byName(name);for(const id of n.req)add(G.DemonGame.nodes.find(x=>x.id===id).originalName);if(n.reqAny.length)add(G.DemonGame.nodes.find(x=>x.id===n.reqAny[0]).originalName);if(!plan.includes(name))plan.push(name);};requested.forEach(add);let resumed=false;
  for(let d=0;d<maxDays&&!s.over;d++){
   let bought=true;while(bought){while(G.canUpgradeSystem(s))G.upgradeSystem(s);bought=false;for(const name of plan){const n=G.DemonGame.byName(name);if(!s.owned[n.id]&&G.canBuy(s,n)){const cost=G.nodeCost(s,n),before=s.dna;if(!G.buyNode(s,n.id)||s.dna!==before-cost)throw Error('illegal purchase');purchases.push({day:s.day,name,cost});bought=true;break;}if(!s.owned[n.id]&&G.nodeUnlocked(s,n)&&!G.DemonGame.lock(s,n))break;}}
   G.tickSim(s,1);const due=G.advanceBubbleSchedule(s,1);for(let j=0;j<due.dna;j++){const c=G.bubbleCandidates(s)[0];if(c){const v=G.reserveDnaBubble(s,1);if(v)G.popBubble(s,{t:'dna',v,ci:c.i});}}

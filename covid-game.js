@@ -11,12 +11,13 @@
     req:root.CovidEvolution.prerequisites(n).map(id=>'cv_'+id),systemLevel:n.level||levels[n.id]||1,desc:'即时游戏效果：'+(n.branch==='传播'?'传播加速；':n.branch==='病程'?'降低康复、提高当前感染者死亡风险；':'拖慢解药研发；')+n.desc.replace(/疫苗/g,'免疫').replace(/不更改历史流行株或已有病程/g,'按当前进化立即更新游戏速率')}));
   const active=s=>s?.scenario==='covid';
   function initialize(s){
+    s.rules=root.campaignRules(s.pid,s.diff,s.covidChapter);
     s.scenario='covid';s.covid=sim.create(root.MAPDATA.countries,'pathogen',undefined,{chapter:s.covidChapter||'winter',openEnded:true,gameplay:true});
     s.covidRemainder=0;s.covidNewsKeys=[];s.strategy=null;s.firstHumanCase=true;s.originType='human';
     s.motherCountry=s.covid.origin;s.named=true;s.name=s.pendingName||'新冠肺炎';s.cureOn=false;
     // One DNA wallet: retain classic difficulty costs, bubble collection and
     // mother thresholds. Clinical calibration never depends on difficulty.
-    root.creditDna(s,Math.max(0,20-s.dna));s.covid.points=s.dna;
+    s.covid.points=s.dna;
     sync(s);news(s);
   }
   function sync(s){
@@ -120,7 +121,8 @@
       ||s.systemLevel<1||s.systemLevel>5||s.covidRemainder>=1||!Array.isArray(s.covidNewsKeys)
       ||!s.owned||!Object.keys(s.owned).every(id=>nodes.some(n=>n.id===id))
       ||JSON.stringify(Object.keys(s.owned).map(id=>id.slice(3)).sort())!==JSON.stringify(s.covid.owned.slice().sort()))throw Error('新冠存档不完整或版本不兼容');
-    s.p=root.PATHOGENS.covid;s.rules=root.DIFFICULTIES[s.diff]||root.DIFFICULTIES.normal;
+    s.diff=['easy','normal','hard'].includes(s.diff)?s.diff:'normal';
+    s.p=root.PATHOGENS.covid;s.rules=s.balanceVersion===1?root.campaignRules(s.pid,s.diff,s.covidChapter||s.covid.chapter):root.DIFFICULTIES[s.diff]||root.DIFFICULTIES.normal;
     s.cure=s.cure||0;s.cureRate=s.cureRate||0;s.bubbles=[];s.routeEvents=[];s.localTransmissionEvents=[];s.speed=s.over?0:1;
     sync(s);return s;
   }

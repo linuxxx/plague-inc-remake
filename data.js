@@ -393,7 +393,7 @@ S. Sudan|hot|0|0.38|1|0|11400000|南苏丹`;
       window.MAPDATA.ms = Date.now() - t0;
       var el = document.getElementById('boot');
       var s = document.createElement('script');
-      s.src = 'game.js?v=staged-evolution-3';
+      s.src = 'game.js?v=balance-playtest-1';
       s.onload = function(){ if (el) el.remove(); };
       s.onerror = function(){
         if (!el) return;

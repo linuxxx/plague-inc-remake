@@ -15,10 +15,28 @@ var BAL = {
 };
 
 var DIFFICULTIES = {
-  easy: { name:'简单', points:5, costMul:1, cureMul:0.72, note:'开局有 5 点基因点数，解药研发较慢。' },
+  easy: { name:'简单', points:5, costMul:1, cureMul:0.72, note:'升级花费较低，解药研发较慢。' },
   normal: { name:'普通', points:3, costMul:1.25, cureMul:1.68, latePressure:1.12, note:'病例会逐步恢复，需要建立持续传播。公开疫情扩大后，人类研发投入会增加。' },
   hard: { name:'困难', points:3, costMul:1.35, cureMul:1.90, note:'进化更贵，解药研发更快。传播不足时，病例恢复会使传播链消退。' }
 };
+// Per-preset opening wallet and opponent clock, in easy / normal / hard order.
+var CAMPAIGN_BALANCE = {
+  bacteria: {opening:[12, 17, 18], clock:[1, 0.85, 0.84]},
+  virus: {opening:[12, 16, 16], clock:[1, 1, 1]},
+  fungus: {opening:[14, 17, 18], clock:[1, 0.84, 0.815]},
+  parasite: {opening:[14, 17, 18], clock:[1, 0.84, 0.82]},
+  covid: {opening:[12, 10, 8], clock:[13, 2.4, 1.6], chronicleClock:[10.5, 2, 1.37]},
+  demon: {opening:[8, 8, 8], clock:[214, 3.3, 1.22]}
+};
+function campaignRules(pid, difficulty, chapter) {
+  var base = DIFFICULTIES[difficulty];
+  var profile = CAMPAIGN_BALANCE[pid];
+  var index = ['easy','normal','hard'].indexOf(difficulty);
+  return Object.assign({}, base, {
+    openingDna: profile.opening[index],
+    cureMul: base.cureMul * (chapter === 'chronicle' && profile.chronicleClock ? profile.chronicleClock[index] : profile.clock[index])
+  });
+}
 var WORLD_DEATH_TARGET = 0.95;
 var EVOLUTION_OBSERVATION_DAYS = 8;
 var EVOLUTION_OBSERVATION_LIMIT = 3;
@@ -130,7 +148,7 @@ function scenarioNode(s,n){return ['covid','demon'].includes(s.pid) ? n.scenario
 function newGame(pid, startIdx, diff) {
   var p = PATHOGENS[pid];
   if (diff !== 'easy' && diff !== 'hard') diff = 'normal';
-  var rules = DIFFICULTIES[diff];
+  var rules = campaignRules(pid, diff);
   var cs = MAPDATA.countries.map(function(c, i){
     return { i:i, n:c.n, pop:c.pop, cl:c.cl, w:c.w, hc:c.hc, air:c.air, sea:c.sea, x:c.c[0], y:c.c[1], nb:c.nb,
              inf:0, recovered:0, uniqueInfected:0, dead:0, everInf:false, firstCaseAt:null, reportedAt:null, responseLevel:0,
@@ -138,7 +156,7 @@ function newGame(pid, startIdx, diff) {
              airC:false, seaC:false, landC:false, storyClosure:false, mil:0 };
   });
   var s = {
-    pid:pid, p:p, day:0, dna:rules.points, dnaEarned:0, infectionRewarded:1, dnaBubbleReserve:6, lateDnaEarned:0, mortalityRewarded:0, purchasedEvolutions:0, systemLevel:1, speed:1, phase:'play',
+    pid:pid, p:p, balanceVersion:1, day:0, dna:pid === 'demon' ? rules.points : rules.openingDna, dnaEarned:0, infectionRewarded:1, dnaBubbleReserve:6, lateDnaEarned:0, mortalityRewarded:0, purchasedEvolutions:0, systemLevel:1, speed:1, phase:'play',
     started:false, over:false, win:false, resultKind:null, cure:0, cureOn:false, storyResearchPace:1, originType:'human', firstHumanCase:false,
     inf:0, recovered:0, uniqueInfected:0, reinfections:0, dead:0, cs:cs, mods:{inf:0,sev:0,let:0,cold:0,hot:0,arid:0,drug:0,harden:0,mut:0,air:0,sea:0,dna:0,immune:0},
     owned:{}, purchasedEffects:{}, evolutionPurchases:[], news:[], responseReports:[], blockedEvents:0, mapRewardIndex:0, ctryCount:0, reportedCount:0, totalPop:0,
@@ -2529,11 +2547,12 @@ if (typeof document !== 'undefined') (function(){
       diffBtns[k].classList.toggle('on', selected);
       diffBtns[k].setAttribute('aria-pressed', String(selected));
     }
-    diffNote.textContent = chosen==='covid'?'难度影响进化价格；新局从中国36例起步，跨地区扩散需要进化。临床参考中国资料，其他地区为背景模拟。':chosen==='demon'?{
+    var wallet = chosen ? '基础开局有 ' + campaignRules(chosen,diffSel).openingDna + ' 点 DNA。' : '';
+    diffNote.textContent = wallet + (chosen==='covid'?'从中国开始，留意解药进度。':chosen==='demon'?{
       easy:'附身从一名宿主开始。简单难度提供完整的扩张奖励。',
       normal:'扩张奖励为简单的 82%。留意驱魔进度，在拓展路线和干扰研发之间分配 DNA。',
       hard:'扩张奖励为简单的 65%，驱魔研发更快。提前为下一项能力留出 DNA。'
-    }[diffSel]:DIFFICULTIES[diffSel].note;
+    }[diffSel]:DIFFICULTIES[diffSel].note);
   }
 
   for (var d1 = 0; d1 < diffBtns.length; d1++){
