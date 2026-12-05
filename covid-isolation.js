@@ -89,7 +89,7 @@
    record(c,s.day,'transfers',admit,q.place==='home'?'居家病情加重，立即进入转院队列':'病情进展，转定点医院');record(c,s.day,'admitted',hIn,'完成转院，计入临床在院人数');
    // Patients clinically ready to leave remain in real beds until PCR criteria
    // are met. From Jan 6 the PCR gate is removed, never the clinical gate.
-   if(q.type==='case'&&hOut>0&&s.day<D.discharge&&q.streak<2){q.r-=hOut;q.hold+=hOut;g.r-=hOut;g.hIsolation+=hOut;g.h+=hOut;flow.symRecovered-=hOut;}
+   if(q.type==='case'&&hOut>0&&s.day<D.discharge&&q.streak<2){q.r-=hOut;q.hold+=hOut;g.r-=hOut;g.hIsolation+=hOut;g.h+=hOut;flow.symRecovered-=hOut;if(flow.recovered!==undefined)flow.recovered-=hOut;}
    for(const k of fields)q[k]=Math.max(0,q[k]);
   }
   // Recovery immunity can wane while a recovered person is still monitored.

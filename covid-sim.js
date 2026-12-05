@@ -4,7 +4,7 @@
   'use strict';
   const E=root.CovidEvidence,C=root.CovidCalibration,W=root.CovidChinaWave,I=root.CovidIsolation,X=root.CovidEvolution;
   if(!E||!C)throw new Error('新冠校准资料未加载');
-  const VERSION=7, START=Date.UTC(2019,11,31), END=1104;
+  const VERSION=8, START=Date.UTC(2019,11,31), END=1104;
   const fields=['s','e','p','a','m','hWaiting1','hWaiting2','hIsolation','hCritical','hRecover','hRecover2','hRecover3','hLong1','hLong2','hLong3','c','stepdown','r','d'];
   const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
   const dayOf=date=>Math.round((Date.parse(date+'T00:00:00Z')-START)/86400000);
@@ -73,8 +73,9 @@
       for(const c of cs){for(const g of c.g){g.s+=g.e+g.p+g.a+g.m;g.e=g.p=g.a=g.m=0;g.first=0;}c.total=c.active=0;}
       const originCountry=cs[index];for(const g of originCountry.g){g.e=36*g.pop/originCountry.pop;g.s-=g.e;g.first=g.e;}
       originCountry.total=originCountry.active=36;s.evolutionResearch=0;s.waveChanged=true;
+      for(const c of cs){c.coverage=c.vaccinated=c.severeProtection=0;for(const g of c.g){for(const k of ['vi','vh','vs','vd','v1','v2','vb'])g[k]=0;g.vax=[];}}
     }for(const c of cs)I.initialize(c,s.day);
-    addNews(s,s.gameplay?'玩家挑战开始 · 36例':'文献校准版开始',(s.gameplay?'本局传播与进化采用游戏规则，后期能力为虚构；历史数据作为独立参考。':'')+'R₀、潜伏期、临床结局和疫苗端点采用列明的研究；中国接种供给接入历史剂次。跨地区迁移和未识别参数仍是情景假设，可在校准面板核对。');
+    addNews(s,s.gameplay?'玩家挑战开始 · 36例':'文献校准版开始',s.gameplay?'本局采用进化与解药竞速规则；传播、症状、能力购买后立即影响下一日结算。没有接种流程，历史资料作为独立参考。':'R₀、潜伏期、临床结局和疫苗端点采用列明的研究；中国接种供给接入历史剂次。跨地区迁移和未识别参数仍是情景假设，可在校准面板核对。');
     s.variant=stage(s).name;aggregate(s);return s;
   }
   function addNews(s,title,text){s.news.unshift({day:s.day,title,text});s.news=s.news.slice(0,100);}
@@ -96,8 +97,9 @@
   }
   function stage(s){
     const v=s.chapter==='winter'&&W?W.phenotype(s.gameplay?s.startDay:s.day):C.phenotype(s.day>=dayOf('2021-12-01')?'omicron':s.day>=dayOf('2021-06-01')?'delta':'early');
-    if(s.gameplay){v.beta*=.55;v.r0*=.55;}
+    if(s.gameplay){v.beta*=.4;v.r0*=.4;}
     const ex=X.effects(s.owned);v.beta*=ex.beta;v.r0*=ex.beta;v.preWeight*=ex.pre;
+    if(s.gameplay){const tra=nodes.filter(n=>n.branch==='传播'&&s.owned.includes(n.id)).length,sym=nodes.filter(n=>n.branch==='病程'&&s.owned.includes(n.id)).length;v.beta*=Math.pow(1.12,tra);v.r0*=Math.pow(1.12,tra);v.asymDays*=1+.04*sym;v.mildDays*=1+.06*sym;}
     return s.owned.includes('mutation')?{...v,beta:v.beta*1.15,r0:v.r0*1.15,name:v.name+' · 玩家变异'}:v;
   }
   // National rules describe different populations. These do not supply patient
@@ -146,7 +148,7 @@
     c.education=clamp(c.education+(pol.schools?(pol.support?-.025:-.08):.07),0,100);
     c.trust=clamp(c.trust+(pol.support?.025:0)-(c.shortage?.03:0)-(pol.codes?.012:0)+.008,30,95);
   }
-  function vaccine(s,c){ C.vaccinate(s,c,stage(s)); }
+  function vaccine(s,c){if(s.gameplay){c.pol.vaccination=c.pol.booster=false;c.coverage=c.vaccinated=c.severeProtection=c.dosesToday=0;for(const g of c.g)g.vi=g.vh=g.vs=g.vd=0;return;}C.vaccinate(s,c,stage(s));}
   function advanceCountry(s,c,v,importForce){
     I.begin(s,c,v);
     const owned=id=>s.owned.includes(id),ex=X.effects(s.owned),pol=c.pol,effects=C.policyEffects(c),winter=s.chapter==='winter'&&c.china;
@@ -160,7 +162,7 @@
     const mixingPopulation=ex.sparse?Math.max(1e-9,c.pop-c.dead):c.pop;
     const force=v.beta*infectious/mixingPopulation*managed*(winter?W.policyRatio(c,s.day):effects.combined)*weightSum*(owned('indoor')?1.12:1)*ex.indoor;
     const travel=(winter&&!s.gameplay?0:importForce)*(1-(pol.testing?.5:0))*(1-(pol.remote?.3:0));
-    c.newCases=0;let newReports=0;
+    c.newCases=0;c.dailyRecovered=0;c.dailyDeaths=0;let newReports=0;
     const hospital=c.g.reduce((a,g)=>a+g.h,0),critical=c.g.reduce((a,g)=>a+g.c,0);
     c.overload=Math.max(hospital/c.beds,critical/c.icu);
     c.g.forEach((g,i)=>{
@@ -170,10 +172,10 @@
       const exposed=Math.max(0,susceptible-I.susceptible(c,i,s.day))*(1-Math.exp(-hazard));
       const before={m:g.m,h:g.h+g.c-g.hIsolation};
       const first=exposed*clamp((g.pop-g.first)/Math.max(1,susceptible));g.first+=first;
-      const result=C.progress(g,v,{exposed,lost,older:i>0,overload:c.overload,ppe:c.medicalPPE,owned:s.owned,infectionProtection:protection,clinical:winter?W.clinical(g,s.day):null});
+      const result=C.progress(g,v,{exposed,lost,older:i>0,overload:c.overload,ppe:c.medicalPPE,owned:s.owned,infectionProtection:protection,liveRisks:s.gameplay,clinical:winter?W.clinical(g,s.day):null});
       I.afterGroup(s,c,g,i,before,result,v,hazard);
       for(const k in clinicalFlows)clinicalFlows[k]+=result[k]||0;
-      c.newCases+=exposed;newReports+=winter?(result.symptoms+result.asymptomatic):(result.symptoms*detection+result.asymptomatic*(pol.testing?.18:.01));
+      c.newCases+=exposed;c.dailyRecovered+=result.recovered||0;c.dailyDeaths+=result.deaths;newReports+=winter?(result.symptoms+result.asymptomatic):(result.symptoms*detection+result.asymptomatic*(pol.testing?.18:.01));
     });
     c.gameExposurePressure=0;
     c.total+=c.newCases;c.detected=C.report(c,newReports,winter?2:effects.delay);
@@ -199,7 +201,7 @@
   function step(s){
     if(s.phase!=='playing')return s;
     s.day++;s.vaccineReady=s.day>=dayOf('2020-12-15');const v=stage(s);s.variant=v.name;
-    for(const event of milestones){if(event.day===s.day){s.events.push(event.day);addNews(s,event.title,event.text);}}
+    for(const event of milestones){if(event.day===s.day){s.events.push(event.day);if(!s.gameplay||!event.title.includes('接种')&&!event.title.includes('疫苗'))addNews(s,event.title,event.text);}}
     const ex=X.effects(s.owned);
     const prevalence=s.cs.map(c=>c.g.reduce((a,g)=>a+g.p+g.a+g.m,0)/(ex.sparse?Math.max(1e-9,c.pop-c.dead):c.pop));
     const airWeight=s.cs.reduce((a,c)=>a+c.air,0)||1;
@@ -231,6 +233,7 @@
   function migrate(s){
     if(s?.version===5){s.version=6;s.waveChanged=true;for(const c of s.cs||[]){for(const g of c.g||[])g.hIsolation=0;I.initialize(c,s.day);}}
     if(s?.version===6){s.version=7;s.gameplay=true;s.evolutionResearch=0;s.waveChanged=true;}
+    if(s?.version===7){s.version=8;for(const c of s.cs||[])if(s.gameplay){c.coverage=c.vaccinated=c.severeProtection=0;for(const g of c.g){g.vi=g.vh=g.vs=g.vd=g.v1=g.v2=g.vb=0;g.vax=[];}}}
     return s;
   }
   function valid(s){

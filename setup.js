@@ -4,9 +4,9 @@
   const cards=document.getElementById('pathoCards'), difficulties=document.getElementById('diffRow');
   const pick=document.getElementById('btnPick');
   const state={chosen:null,difficulty:'normal'};
-  const order=['covid','bacteria','virus','fungus','parasite'];
+  const order=['demon','covid','bacteria','virus','fungus','parasite'];
   cards.innerHTML=order.map(function(id,index){
-    const p=options.pathogens[id], unlocked=id==='covid'||(progress?progress.isUnlocked(id):id==='bacteria');
+    const p=options.pathogens[id], unlocked=id==='demon'||id==='covid'||(progress?progress.isUnlocked(id):id==='bacteria');
     const cleared=progress&&progress.isCleared(id);
     return '<button type="button" class="card'+(unlocked?'':' pathogen-locked')+'" data-k="'+id+'" aria-pressed="false" aria-disabled="'+!unlocked+'"'+(unlocked?'':' disabled')+'><span class="ci" aria-hidden="true">'+p.ic+'</span><span class="cm"><b>'+p.name+(cleared?' 🏆':'')+'</b><span>'+p.desc+'</span>'+(unlocked?'':'<span class="pathogen-requirement">先通关'+options.pathogens[order[index-1]].name+'</span>')+'</span></button>';
   }).join('');

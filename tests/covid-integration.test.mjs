@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
 const context=vm.createContext({console});context.window=context;
-for(const f of ['map-data','covid-evidence','covid-vaccination-data','covid-evolution','covid-calibration','covid-china-data','covid-china-fit','covid-policy-fit','covid-china-wave','covid-isolation','covid-sim','covid-game'])vm.runInContext(read(f+'.js'),context);
+for(const f of ['game-research','map-data','covid-evidence','covid-vaccination-data','covid-evolution','covid-calibration','covid-china-data','covid-china-fit','covid-policy-fit','covid-china-wave','covid-isolation','covid-sim','covid-game'])vm.runInContext(read(f+'.js'),context);
 vm.runInContext(read('game.js').match(/\/\/<SIM>([\s\S]*?)\/\/<\/SIM>/)[1],context);
 const G=context,plain=x=>JSON.parse(JSON.stringify(x));
 const create=()=>G.newGame('covid',0,'normal');
@@ -117,7 +117,7 @@ test('old historical-window endings resume with original DNA and evolution progr
 test('v5 integrated saves migrate all regions, preserve DNA, and do not invent old PCR samples',()=>{
  const s=run(create(),107),saved=JSON.parse(G.CovidGame.serialize(s));saved.state.covid.version=5;saved.state.over=true;saved.state.resultKind='scenario';saved.state.covid.phase='ended';
  for(const c of saved.state.covid.cs){delete c.isolation;for(const g of c.g){assert(g.hIsolation<1e-9);delete g.hIsolation;}}
- const restored=G.CovidGame.restore(JSON.stringify(saved));assert.equal(restored.dna,s.dna);assert.equal(restored.covid.version,7);assert(restored.covid.waveChanged);assert(!restored.over);
+ const restored=G.CovidGame.restore(JSON.stringify(saved));assert.equal(restored.dna,s.dna);assert.equal(restored.covid.version,8);assert(restored.covid.waveChanged);assert(!restored.over);
  assert.equal(restored.covid.cs[restored.motherCountry].isolation.cohorts.length,0);G.tickSim(restored,1);assert(G.CovidSim.valid(restored.covid));
 });
 test('continued scenario keeps population, hospital queues and save size valid after the reference window',()=>{

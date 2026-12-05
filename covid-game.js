@@ -8,7 +8,7 @@
   const icons={mutation:'🧬',pre:'💨',indoor:'🏠',silent:'🫥',household:'🏘️',fever:'🌡️',lung:'🫁',critical:'🏥',persistence:'⏳',waning:'🛡️',escape:'🧬'};
   const nodes=sim.nodes.map(n=>({id:'cv_'+n.id,covidId:n.id,scenario:'covid',n:n.name,ic:icons[n.id]||({'传播':'💨','病程':'🩺','适应':'🧬'}[n.branch]),c:n.cost,
     cat:{'传播':'tra','病程':'sym','适应':'abi'}[n.branch],group:n.group||({mutation:'传播变异',escape:'免疫逃逸',pre:'隐匿传播',silent:'隐匿传播',indoor:'室内与聚集',household:'家庭与接触',fever:'上呼吸道',lung:'肺部损伤',critical:'肺部损伤'}[n.id]||'免疫与病程适应'),
-    req:root.CovidEvolution.prerequisites(n).map(id=>'cv_'+id),systemLevel:n.level||levels[n.id]||1,desc:'游戏进化修正：'+n.desc}));
+    req:root.CovidEvolution.prerequisites(n).map(id=>'cv_'+id),systemLevel:n.level||levels[n.id]||1,desc:'即时游戏效果：'+(n.branch==='传播'?'传播加速；':n.branch==='病程'?'降低康复、提高当前感染者死亡风险；':'拖慢解药研发；')+n.desc.replace(/疫苗/g,'免疫').replace(/不更改历史流行株或已有病程/g,'按当前进化立即更新游戏速率')}));
   const active=s=>s?.scenario==='covid';
   function initialize(s){
     s.scenario='covid';s.covid=sim.create(root.MAPDATA.countries,'pathogen',undefined,{chapter:s.covidChapter||'winter',openEnded:true,gameplay:true});
@@ -38,7 +38,7 @@
       // Pulse actual new cases; do not invent a China-to-every-country route.
       if(q.newCases>=1)s.localTransmissionEvents.push({pathway:'air',country:i});
     });
-    s.cure=0;s.cureRate=0;s.peakShare=Math.max(s.peakShare,s.inf/s.totalPop);s.covid.points=s.dna;
+    s.cure=s.cure||0;s.cureRate=s.cureRate||0;s.peakShare=Math.max(s.peakShare,s.inf/s.totalPop);s.covid.points=s.dna;
   }
   function news(s){
     for(const n of s.covid.news.slice().reverse()){
@@ -54,22 +54,23 @@
       const before=s.covid.earned;sim.step(s.covid);
       root.creditDna(s,Math.max(0,s.covid.earned-before));
       s.dnaBubbleReserve+=Math.max(0,s.covid.earned-before)*.4;
-      sync(s);news(s);
+      sync(s);news(s);root.GameResearch.covidTick(s);
       checkEnd(s);
     }
   }
   function checkEnd(s){
-    if(s.totalPop-s.dead<1){root.endGame(s,true,'全球剩余存活人口不足1人，人类灭绝。','人类灭绝');s.covid.phase='ended';}
+    if(s.cure>=100){root.endGame(s,false,'人类完成解药研发，疫情被控制。','解药完成');s.covid.phase='ended';}
+    else if(s.totalPop-s.dead<1){root.endGame(s,true,'全球剩余存活人口不足1人，人类灭绝。','人类灭绝');s.covid.phase='ended';}
     else if(s.inf<1e-6&&s.day>0){root.endGame(s,false,'所有传播链均已消退，仍有人类存活。','传播链消退');s.covid.phase='ended';}
   }
   function evolve(s,node,remove=false){
     if(remove)s.covid.owned=s.covid.owned.filter(id=>id!==node.covidId);
     else if(!s.covid.owned.includes(node.covidId))s.covid.owned.push(node.covidId);
-    s.covid.waveChanged=true;s.covid.points=s.dna;
+    s.covid.waveChanged=true;s.covid.points=s.dna;if(s.cureOn)s.cureRate=root.GameResearch.covidRate(s);
   }
   function snapshot(s,c){
     const q=s.covid.cs[c.i],parts=q.transmission;
-    return {dailyNew:q.newCases,dailyRecovered:0,dailyDeaths:0,dailyReinfection:0,
+    return {dailyNew:q.newCases,dailyRecovered:q.dailyRecovered||0,dailyDeaths:q.dailyDeaths||0,dailyReinfection:0,
       components:[{id:'air',daily:parts.air},{id:'close',daily:parts.close},{id:'surface',daily:parts.surface}]};
   }
   function exposure(s,c,n){
@@ -91,7 +92,7 @@
       ||!s.owned||!Object.keys(s.owned).every(id=>nodes.some(n=>n.id===id))
       ||JSON.stringify(Object.keys(s.owned).map(id=>id.slice(3)).sort())!==JSON.stringify(s.covid.owned.slice().sort()))throw Error('新冠存档不完整或版本不兼容');
     s.p=root.PATHOGENS.covid;s.rules=root.DIFFICULTIES[s.diff]||root.DIFFICULTIES.normal;
-    s.bubbles=[];s.routeEvents=[];s.localTransmissionEvents=[];s.speed=s.over?0:1;
+    s.cure=s.cure||0;s.cureRate=s.cureRate||0;s.bubbles=[];s.routeEvents=[];s.localTransmissionEvents=[];s.speed=s.over?0:1;
     sync(s);return s;
   }
   root.CovidGame={active,nodes,initialize,sync,tick,checkEnd,evolve,snapshot,exposure,serialize,restore,KEY};

@@ -79,16 +79,23 @@
     return {...v,latent:v.incubation-v.pre,asym,asymDays,mildDays,preWeight,asymRelative,infectiousIntegral,beta:v.r0/infectiousIntegral};
   }
   function conditionalRR(outer,inner){return clamp((1-outer)/Math.max(1e-9,1-inner));}
-  function progress(g,v,{exposed=0,lost=0,older=false,overload=0,ppe=1,owned=[],infectionProtection=g.vi,clinical=null}={}){
+  function progress(g,v,{exposed=0,lost=0,older=false,overload=0,ppe=1,owned=[],infectionProtection=g.vi,clinical=null,liveRisks=false}={}){
     const ex=root.CovidEvolution.effects(owned);
+    const symptoms=liveRisks?root.CovidSim.nodes.filter(n=>n.branch==='病程'&&owned.includes(n.id)).length:0;
+    if(liveRisks&&clinical)clinical={...clinical,dischargeRate:(clinical.dischargeRate??1)/(1+.05*symptoms)};
     const has=id=>owned.includes(id),a=clamp(v.asym+(has('silent')?.08:0));
     const admissionRisk=clinical?.hospital??(older?.14:.018),criticalRisk=clinical?clinical.critical/admissionRisk:(older?.35:.25);
-    const hospital=Math.min(1-a,Math.max(admissionRisk*ex.hospital*(has('lung')?1.15:1)*(has('fever')?1.08:1),ex.risk[0])*conditionalRR(g.vh*ex.clinicalProtection,infectionProtection));
-    const critical=Math.min(hospital,Math.max(admissionRisk*criticalRisk*ex.critical*(has('critical')?1.12:1),ex.risk[1])*conditionalRR(g.vs*ex.clinicalProtection,infectionProtection));
-    const fatal=Math.min(critical,Math.max((clinical?.fatal??(1-Math.pow(1-E.value(older?'ifrOlder':'ifrYoung'),v.ifrScale)))*ex.fatal,ex.risk[2])*conditionalRR(g.vd*ex.clinicalProtection,infectionProtection));
+    const hospital=Math.min(1-a,Math.max(admissionRisk*ex.hospital*(has('lung')?1.15:1)*(has('fever')?1.08:1),ex.risk[0],.015*symptoms)*conditionalRR(g.vh*ex.clinicalProtection,infectionProtection));
+    const critical=Math.min(hospital,Math.max(admissionRisk*criticalRisk*ex.critical*(has('critical')?1.12:1),ex.risk[1],.008*symptoms)*conditionalRR(g.vs*ex.clinicalProtection,infectionProtection));
+    let fatal=Math.min(critical,Math.max((clinical?.fatal??(1-Math.pow(1-E.value(older?'ifrOlder':'ifrYoung'),v.ifrScale)))*ex.fatal,ex.risk[2],.004*symptoms)*conditionalRR(g.vd*ex.clinicalProtection,infectionProtection));
+    // Gameplay uses a monotone conditional critical-care fatality response.
+    // Increasing admissions must not accidentally dilute the risk of current
+    // critical patients. Historical calibration keeps its original IFR formula.
+    if(liveRisks){const baseline=(clinical?.fatal??(1-Math.pow(1-E.value(older?'ifrOlder':'ifrYoung'),v.ifrScale)))/Math.max(1e-9,clinical?.critical??admissionRisk*criticalRisk);const fraction=Math.min(1,Math.max(ex.risk[2]/Math.max(1e-9,1-a),1-Math.pow(1-Math.min(1,baseline),ex.fatal)*Math.pow(.88,symptoms)));fatal=critical*fraction;}
     // Risk-weighted tracers travel with infected cohorts. They are subsets, not
     // additional people. Vaccinating today cannot retroactively cure yesterday's cases.
     const risks={Hospital:hospital,Critical:critical,Fatal:fatal};
+    if(liveRisks&&g.riskInitialized){for(const [key,risk] of Object.entries(risks)){g['e'+key]=g.e*risk;g['p'+key]=g.p*Math.min(1,risk/Math.max(1e-9,1-a));g['m'+key]=g.m*Math.min(1,risk/Math.max(1e-9,1-a));}const ratio=critical?fatal/critical:0;g.hFatal=Math.max(g.hFatal,g.hCritical*ratio);g.cFatal=Math.max(g.cFatal,g.c*ratio);}
     if(!g.riskInitialized){
       for(const [key,risk] of Object.entries(risks)){g['e'+key]=g.e*risk;g['p'+key]=g.p*risk/(1-v.asym);g['m'+key]=g.m*risk/(1-v.asym);}
       g.hFatal=g.hCritical*(critical?fatal/critical:0);g.cFatal=g.c*(critical?fatal/critical:0);g.riskInitialized=true;
@@ -121,7 +128,7 @@
       // one real hospital day. Calendar changes alter the discharge hazard,
       // never the recorded age or an observed target number of beds.
       hospitalRecovered=0;
-      for(const [field,total,share,speed] of [['wardCohorts','hRecover',1-longShare,clinical.dischargeRate??1],['longWardCohorts','hLong1',longShare,1]]){
+      for(const [field,total,share,speed] of [['wardCohorts','hRecover',1-longShare,clinical.dischargeRate??1],['longWardCohorts','hLong1',longShare,liveRisks?1/(1+.05*symptoms):1]]){
         const queue=g[field]||[],next=[];
         for(let age=0;age<queue.length;age++){
           const remain=queue[age]*Math.min(1,Math.pow(clinical.wardSurvival(age+1)/clinical.wardSurvival(age),speed));
@@ -136,7 +143,7 @@
     g.c+=hCriticalOut-criticalOut;g.stepdown+=criticalOut-deaths-stepdownOut;
     g.h=(g.hIsolation||0)+g.hCritical+g.hRecover+g.hRecover2+g.hRecover3+g.hLong1+g.hLong2+g.hLong3+g.stepdown;
     g.d+=deaths;g.r+=asymOut+mildOut-admissions+hospitalRecovered+stepdownOut-lost;
-    return {wardAdmissions:hospitalIn-criticalIn,symptoms:preOut,asymptomatic:latentOut*a,deaths,admissions,severe:hCriticalOut,symRecovered:mildOut-admissions+hospitalRecovered+stepdownOut,hospitalDischarges:hospitalRecovered+stepdownOut};
+    return {recovered:asymOut+mildOut-admissions+hospitalRecovered+stepdownOut,wardAdmissions:hospitalIn-criticalIn,symptoms:preOut,asymptomatic:latentOut*a,deaths,admissions,severe:hCriticalOut,symRecovered:mildOut-admissions+hospitalRecovered+stepdownOut,hospitalDischarges:hospitalRecovered+stepdownOut};
   }
   function policyEffects(c){
     const p=c.pol,compliance=clamp(.5+c.trust/200),supply=c.maskSupply;

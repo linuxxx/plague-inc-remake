@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const ctx={window:{}};vm.createContext(ctx);
-for(const file of ['map-data','covid-evidence','covid-vaccination-data','covid-evolution','covid-calibration','covid-china-data','covid-china-fit','covid-policy-fit','covid-china-wave','covid-isolation','covid-sim'])vm.runInContext(readFileSync(new URL('../'+file+'.js',import.meta.url),'utf8'),ctx);
+for(const file of ['game-research','map-data','covid-evidence','covid-vaccination-data','covid-evolution','covid-calibration','covid-china-data','covid-china-fit','covid-policy-fit','covid-china-wave','covid-isolation','covid-sim'])vm.runInContext(readFileSync(new URL('../'+file+'.js',import.meta.url),'utf8'),ctx);
 const {CovidSim:S,CovidChinaFit:F,CovidChinaData:D,CovidChinaWave:W}=ctx.window;
 const P=ctx.window.CovidPolicyFit;
 const map=ctx.window.MAPDATA.countries,copy=x=>JSON.parse(JSON.stringify(x));

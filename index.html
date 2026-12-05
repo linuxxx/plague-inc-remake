@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>瘟疫公司2（末日）</title>
 <link rel="preload" href="map-data.js?v=clear-result-20261204" as="script">
-<link rel="preload" href="game.js?v=evolution-final-20261205" as="script">
+<link rel="preload" href="game.js?v=demon-20261205" as="script">
 <link rel="stylesheet" href="style.css?v=core-loop-20261204">
-<link rel="stylesheet" href="covid.css?v=evolution-final-20261205">
+<link rel="stylesheet" href="covid.css?v=demon-20261205">
 <style>
 #boot{margin:6px 0;color:#b8bbc6;font-size:12px;text-align:center;cursor:default}
 </style>
@@ -160,6 +160,7 @@
     </div>
     <div class="grid" id="grid"></div>
     <div class="dataview" id="dataview" style="display:none">
+      <section id="demonData" hidden></section>
       <section id="covidData" hidden aria-label="新冠场景数据"></section>
       <div class="drow"><span>病原体</span><b id="dPatho">待定性</b></div>
       <div class="drow"><span>阶段</span><b id="dStoryStage">待开局</b></div>
@@ -233,10 +234,11 @@
         <p id="challengeProgress"></p>
         <p id="challengeMedals">挑战徽章 0 / 2</p>
       </section>
+      <dl id="demonHelp" hidden><dt>恶魔苏醒</dt><dd>原作 R34LM / Indiana Scones。建立心灵链接，选择恐惧、痛苦或憎恨；阻碍人类的驱魔解药研发。原场景的进化基础数值、显式前置和事件数值已导入，网页每日速率为兼容映射。</dd><dt>三条路线，同一胜负规则</dt><dd>恐惧、痛苦、憎恨各有进化与事件；全部路线都须使人类灭绝。支配恐惧是过程事件，不会提前结算胜利。解药完成或宿主消失时失败。</dd><dt>即时进化</dt><dd>购买即改变传播、死亡和研发速率；顶部展示进化前后预估变化。病例和死亡随游戏时钟结算。金泡只在存在宿主的地区出现。</dd></dl>
       <dl id="covidHelp" hidden>
         <dt>新冠场景</dt><dd>沿用原地图、DNA、母体升级和传播／症状／能力面板。从中国自动开始，使用顶部暂停和倍速按钮控制时间；双击地图上的国家查看疫情。</dd>
         <dt>进化与气泡</dt><dd>进化消耗DNA，改变后续传播和病程；既有住院患者继续按其入院病程结算。金泡补充DNA；红泡是游戏聚集事件，暴露进入次日病程计算。母体升级要求沿用原游戏。进化后的病例与住院变化持续跟踪至本局结束，不设统一观察天数，也不是医学隔离或住院期限。</dd>
-        <dt>自动防控</dt><dd>口罩供需、居家隔离、学校停课、居家办公、接种与健康码随历史阶段和疫情联动。中国临床参数参考校准数据；玩家传播与进化是游戏规则，境外是背景模拟。场景没有虚构的“解药完成即消灭新冠”。</dd>
+        <dt>自动防控</dt><dd>口罩供需、居家隔离、学校停课、居家办公与健康码随历史阶段和疫情联动。本局统一采用虚构的解药研发竞速，不进行接种。中国临床参数参考校准数据；玩家进化会立即影响传播、康复、死亡与研发。</dd>
         <dt>胜负目标</dt><dd>新冠同样要消灭人类才获胜；全球剩余存活人口不足1人时胜利，传播链消退但仍有人类存活时失败。年末资料覆盖至2023年2月6日，此后继续游戏推演，不会因为日期结束而结算。传播变异、免疫逃逸、致病变异各分三级；陆路、航空和海运需要对应进化。后期高致死分支为虚构游戏机制。</dd>
         <dt>数据与存档</dt><dd>在原“数据”页切换地区、查看病程与历史曲线、回看进化通报和校准资料。每五秒自动保存，可使用“保存返回”及首页“继续新冠存档”。旧独立模式存档保留，新版需另开一局。</dd>
       </dl>
@@ -282,6 +284,7 @@
         </label>
         <div class="cards" id="pathoCards"></div>
         <div id="covidScenarioOptions" hidden><label>新冠篇章 <select id="covidChapter"><option value="winter">中国年末挑战 · 2022</option><option value="chronicle">完整纪事起步 · 2019</option></select></label><p>从36例起步，用40项进化建立传播与后期病程；社会自动防控。临床参考真实资料，后期高致死能力为虚构规则。</p></div>
+        <button id="demonResume" type="button" hidden>继续恶魔场景存档</button>
         <button id="covidResume" type="button" hidden>继续新冠存档</button><p id="covidBoot" role="status"></p>
         <div class="setup-options">
           <div class="diffs" id="diffRow" role="group" aria-label="游戏难度">
@@ -324,8 +327,8 @@
 
 
 <script src="pathogen-progress.js?v=mobile-evolution-20261204"></script>
-<script src="setup-options.js?v=evolution-final-20261205"></script>
-<script src="setup.js?v=evolution-final-20261205"></script>
+<script src="setup-options.js?v=demon-20261205"></script>
+<script src="setup.js?v=demon-20261205"></script>
 <script src="audio.js?v=safari-return-20261204"></script>
 <script src="tutorial.js?v=mobile-evolution-20261204"></script>
 <script src="challenge.js?v=clear-result-20261204"></script>
@@ -334,20 +337,26 @@
 <script src="strategy.js?v=core-loop-20261204"></script>
 <script src="strategy-ui.js?v=mobile-evolution-20261204"></script>
 <script src="map-data.js?v=clear-result-20261204"></script>
-<script src="covid-evidence.js?v=evolution-final-20261205"></script>
-<script src="covid-vaccination-data.js?v=evolution-final-20261205"></script>
-<script src="covid-evolution.js?v=evolution-final-20261205"></script>
-<script src="covid-calibration.js?v=evolution-final-20261205"></script>
-<script src="covid-calibration-report.js?v=evolution-final-20261205"></script>
-<script src="covid-china-data.js?v=evolution-final-20261205"></script>
-<script src="covid-china-fit.js?v=evolution-final-20261205"></script>
-<script src="covid-policy-fit.js?v=evolution-final-20261205"></script>
-<script src="covid-china-wave.js?v=evolution-final-20261205"></script>
-<script src="covid-isolation.js?v=evolution-final-20261205"></script>
-<script src="covid-sim.js?v=evolution-final-20261205"></script>
-<script src="covid-china-view.js?v=evolution-final-20261205"></script>
-<script src="covid-game.js?v=evolution-final-20261205"></script>
-<script src="covid-ui.js?v=evolution-final-20261205"></script>
-<script src="data.js?v=evolution-final-20261205"></script>
+<script src="game-research.js?v=demon-20261205"></script>
+<script src="demon-data.js?v=demon-20261205"></script>
+<script src="demon-locale.js?v=demon-20261205"></script>
+<script src="demon-game.js?v=demon-20261205"></script>
+<script src="demon-ui.js?v=demon-20261205"></script>
+<script src="game-evolution-feedback.js?v=demon-20261205"></script>
+<script src="covid-evidence.js?v=demon-20261205"></script>
+<script src="covid-vaccination-data.js?v=demon-20261205"></script>
+<script src="covid-evolution.js?v=demon-20261205"></script>
+<script src="covid-calibration.js?v=demon-20261205"></script>
+<script src="covid-calibration-report.js?v=demon-20261205"></script>
+<script src="covid-china-data.js?v=demon-20261205"></script>
+<script src="covid-china-fit.js?v=demon-20261205"></script>
+<script src="covid-policy-fit.js?v=demon-20261205"></script>
+<script src="covid-china-wave.js?v=demon-20261205"></script>
+<script src="covid-isolation.js?v=demon-20261205"></script>
+<script src="covid-sim.js?v=demon-20261205"></script>
+<script src="covid-china-view.js?v=demon-20261205"></script>
+<script src="covid-game.js?v=demon-20261205"></script>
+<script src="covid-ui.js?v=demon-20261205"></script>
+<script src="data.js?v=demon-20261205"></script>
 </body>
 </html>

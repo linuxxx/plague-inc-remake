@@ -1,0 +1,7 @@
+import {writeFileSync} from 'node:fs';
+import {play as demon} from './demon-playthrough.mjs';
+import {play as covid} from './covid-playthrough.mjs';
+const demonRuns=[];for(const diff of ['normal','hard'])for(const route of ['fear','pain','hatred']){const run=demon({diff,route});if(!run.win)throw Error(JSON.stringify(run.trace.at(-1)));demonRuns.push(run);console.log('demon',diff,route,run.day,run.living);}
+writeFileSync(new URL('../data/demon/campaign-playthrough.json',import.meta.url),JSON.stringify({method:'Original tickSim, legal purchases in listed order, finite scheduled DNA bubbles, save/resume day 200, deterministic scenario RNG seed 12. No population, infection, death or DNA overrides. Fictional browser conversion, not a validation of the original proprietary engine.',runs:demonRuns},null,2)+'\n');
+const covidRuns=[];for(const diff of ['normal','hard']){const run=covid({diff});if(!run.win)throw Error(JSON.stringify(run.trace.at(-1)));covidRuns.push(run);console.log('covid',diff,run.day,run.living);}
+writeFileSync(new URL('../data/covid/campaign-playthrough.json',import.meta.url),JSON.stringify({method:'Version 8: original tickSim; legal purchases and mother upgrades; finite scheduled DNA bubbles; save/resume day 200. Cure research enabled, no vaccination in player mode. No case, death, DNA or population overrides. Fictional game rules, not a COVID forecast.',runs:covidRuns},null,2)+'\n');

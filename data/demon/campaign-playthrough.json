@@ -1,0 +1,1857 @@
+{
+  "method": "Original tickSim, legal purchases in listed order, finite scheduled DNA bubbles, save/resume day 200, deterministic scenario RNG seed 12. No population, infection, death or DNA overrides. Fictional browser conversion, not a validation of the original proprietary engine.",
+  "runs": [
+    {
+      "route": "fear",
+      "diff": "normal",
+      "seed": 12,
+      "win": true,
+      "over": true,
+      "day": 586,
+      "living": 0.9892959594726562,
+      "countries": 175,
+      "cure": 0.8901524895479863,
+      "dna": 370,
+      "resumed": true,
+      "owned": 56,
+      "purchases": [
+        {
+          "day": 0,
+          "name": "Possession",
+          "cost": 2
+        },
+        {
+          "day": 0,
+          "name": "Enhanced Possession",
+          "cost": 4
+        },
+        {
+          "day": 4,
+          "name": "Supreme Possession",
+          "cost": 15
+        },
+        {
+          "day": 7,
+          "name": "Head In The Clouds",
+          "cost": 9
+        },
+        {
+          "day": 11,
+          "name": "Aviator",
+          "cost": 14
+        },
+        {
+          "day": 12,
+          "name": "Seafaring",
+          "cost": 9
+        },
+        {
+          "day": 14,
+          "name": "Naval Mind",
+          "cost": 14
+        },
+        {
+          "day": 16,
+          "name": "Total Control",
+          "cost": 18
+        },
+        {
+          "day": 16,
+          "name": "Additive Focus",
+          "cost": 4
+        },
+        {
+          "day": 17,
+          "name": "Multiplicative Focus",
+          "cost": 9
+        },
+        {
+          "day": 17,
+          "name": "Exponential Focus",
+          "cost": 14
+        },
+        {
+          "day": 18,
+          "name": "Shrewd Gaze",
+          "cost": 4
+        },
+        {
+          "day": 18,
+          "name": "Farsighted",
+          "cost": 9
+        },
+        {
+          "day": 18,
+          "name": "Visionary Grasp",
+          "cost": 14
+        },
+        {
+          "day": 18,
+          "name": "Alter Memory",
+          "cost": 7
+        },
+        {
+          "day": 19,
+          "name": "Selective Ambiguity",
+          "cost": 13
+        },
+        {
+          "day": 19,
+          "name": "Selective Amnesia",
+          "cost": 22
+        },
+        {
+          "day": 19,
+          "name": "Sins",
+          "cost": 17
+        },
+        {
+          "day": 19,
+          "name": "Sins II",
+          "cost": 21
+        },
+        {
+          "day": 19,
+          "name": "Sins III",
+          "cost": 25
+        },
+        {
+          "day": 20,
+          "name": "Increased Host Understanding",
+          "cost": 5
+        },
+        {
+          "day": 20,
+          "name": "Moderate Host Understanding",
+          "cost": 10
+        },
+        {
+          "day": 20,
+          "name": "Total Host Understanding",
+          "cost": 15
+        },
+        {
+          "day": 20,
+          "name": "Demonic Influence",
+          "cost": 2
+        },
+        {
+          "day": 20,
+          "name": "Fear",
+          "cost": 3
+        },
+        {
+          "day": 20,
+          "name": "Whispers",
+          "cost": 4
+        },
+        {
+          "day": 20,
+          "name": "Feeding On Fear",
+          "cost": 7
+        },
+        {
+          "day": 20,
+          "name": "Flash Image",
+          "cost": 8
+        },
+        {
+          "day": 20,
+          "name": "Phantoms",
+          "cost": 12
+        },
+        {
+          "day": 20,
+          "name": "Hoarding Horror",
+          "cost": 14
+        },
+        {
+          "day": 20,
+          "name": "Gluttony of Terror",
+          "cost": 28
+        },
+        {
+          "day": 20,
+          "name": "Night-Terrors",
+          "cost": 10
+        },
+        {
+          "day": 20,
+          "name": "Altered Reality",
+          "cost": 15
+        },
+        {
+          "day": 20,
+          "name": "Hell",
+          "cost": 18
+        },
+        {
+          "day": 21,
+          "name": "Mindless Terror",
+          "cost": 25
+        }
+      ],
+      "events": [
+        "Null 2",
+        "Cure Started",
+        "Win Fear",
+        "Disarray",
+        "Provoked",
+        "Infected All",
+        "Ghoul Attack",
+        "Spew"
+      ],
+      "trace": [
+        {
+          "day": 1,
+          "inf": 1.1125221077375353,
+          "dead": 0,
+          "living": 7611230094,
+          "countries": 1,
+          "cure": 0,
+          "dna": 12,
+          "owned": 2
+        },
+        {
+          "day": 51,
+          "inf": 7151442140.913385,
+          "dead": 459774187.85837936,
+          "living": 7151455906.141621,
+          "countries": 175,
+          "cure": 0.19591628320112117,
+          "dna": 153,
+          "owned": 37
+        },
+        {
+          "day": 101,
+          "inf": 6053614486.7846575,
+          "dead": 1557607994.9647534,
+          "living": 6053622099.035247,
+          "countries": 175,
+          "cure": 0.47388005917482634,
+          "dna": 193,
+          "owned": 38
+        },
+        {
+          "day": 151,
+          "inf": 2318021604.0668535,
+          "dead": 5293207684.847689,
+          "living": 2318022409.1523113,
+          "countries": 175,
+          "cure": 0.7516580728820758,
+          "dna": 253,
+          "owned": 41
+        },
+        {
+          "day": 201,
+          "inf": 685708944.8872857,
+          "dead": 6925520994.249775,
+          "living": 685709099.7502251,
+          "countries": 175,
+          "cure": 0.8584663926689251,
+          "dna": 297,
+          "owned": 42
+        },
+        {
+          "day": 251,
+          "inf": 180173694.34230813,
+          "dead": 7431056373.175275,
+          "living": 180173720.82472515,
+          "countries": 175,
+          "cure": 0.8837195387617482,
+          "dna": 333,
+          "owned": 43
+        },
+        {
+          "day": 301,
+          "inf": 46585465.16181924,
+          "dead": 7564644625.943999,
+          "living": 46585468.05600071,
+          "countries": 175,
+          "cure": 0.8894408688234183,
+          "dna": 365,
+          "owned": 45
+        },
+        {
+          "day": 351,
+          "inf": 10852731.152755994,
+          "dead": 7600377362.66119,
+          "living": 10852731.338809967,
+          "countries": 175,
+          "cure": 0.8900228528380667,
+          "dna": 368,
+          "owned": 48
+        },
+        {
+          "day": 401,
+          "inf": 821703.6857501768,
+          "dead": 7610408390.310328,
+          "living": 821703.6896724701,
+          "countries": 175,
+          "cure": 0.89014474504511,
+          "dna": 370,
+          "owned": 51
+        },
+        {
+          "day": 451,
+          "inf": 33844.509073574256,
+          "dead": 7611196249.490764,
+          "living": 33844.509236335754,
+          "countries": 175,
+          "cure": 0.8901521859866752,
+          "dna": 370,
+          "owned": 51
+        },
+        {
+          "day": 501,
+          "inf": 1343.257347347771,
+          "dead": 7611228750.742649,
+          "living": 1343.2573509216309,
+          "countries": 175,
+          "cure": 0.8901524795921988,
+          "dna": 370,
+          "owned": 52
+        },
+        {
+          "day": 551,
+          "inf": 29.059467369625814,
+          "dead": 7611230064.940535,
+          "living": 29.059465408325195,
+          "countries": 175,
+          "cure": 0.8901524893737376,
+          "dna": 370,
+          "owned": 53
+        },
+        {
+          "day": 586,
+          "inf": 0.989295354345494,
+          "dead": 7611230093.010704,
+          "living": 0.9892959594726562,
+          "countries": 175,
+          "cure": 0.8901524895479863,
+          "dna": 370,
+          "owned": 56
+        }
+      ]
+    },
+    {
+      "route": "pain",
+      "diff": "normal",
+      "seed": 12,
+      "win": true,
+      "over": true,
+      "day": 458,
+      "living": 0.9843912124633789,
+      "countries": 175,
+      "cure": 0.507708277137201,
+      "dna": 382,
+      "resumed": true,
+      "owned": 35,
+      "purchases": [
+        {
+          "day": 0,
+          "name": "Possession",
+          "cost": 2
+        },
+        {
+          "day": 0,
+          "name": "Enhanced Possession",
+          "cost": 4
+        },
+        {
+          "day": 4,
+          "name": "Supreme Possession",
+          "cost": 15
+        },
+        {
+          "day": 7,
+          "name": "Head In The Clouds",
+          "cost": 9
+        },
+        {
+          "day": 11,
+          "name": "Aviator",
+          "cost": 14
+        },
+        {
+          "day": 12,
+          "name": "Seafaring",
+          "cost": 9
+        },
+        {
+          "day": 14,
+          "name": "Naval Mind",
+          "cost": 14
+        },
+        {
+          "day": 16,
+          "name": "Total Control",
+          "cost": 18
+        },
+        {
+          "day": 16,
+          "name": "Additive Focus",
+          "cost": 4
+        },
+        {
+          "day": 17,
+          "name": "Multiplicative Focus",
+          "cost": 9
+        },
+        {
+          "day": 17,
+          "name": "Exponential Focus",
+          "cost": 14
+        },
+        {
+          "day": 18,
+          "name": "Shrewd Gaze",
+          "cost": 4
+        },
+        {
+          "day": 18,
+          "name": "Farsighted",
+          "cost": 9
+        },
+        {
+          "day": 18,
+          "name": "Visionary Grasp",
+          "cost": 14
+        },
+        {
+          "day": 18,
+          "name": "Alter Memory",
+          "cost": 7
+        },
+        {
+          "day": 19,
+          "name": "Selective Ambiguity",
+          "cost": 13
+        },
+        {
+          "day": 19,
+          "name": "Selective Amnesia",
+          "cost": 22
+        },
+        {
+          "day": 19,
+          "name": "Sins",
+          "cost": 17
+        },
+        {
+          "day": 19,
+          "name": "Sins II",
+          "cost": 21
+        },
+        {
+          "day": 19,
+          "name": "Sins III",
+          "cost": 25
+        },
+        {
+          "day": 20,
+          "name": "Increased Host Understanding",
+          "cost": 5
+        },
+        {
+          "day": 20,
+          "name": "Moderate Host Understanding",
+          "cost": 10
+        },
+        {
+          "day": 20,
+          "name": "Total Host Understanding",
+          "cost": 15
+        },
+        {
+          "day": 20,
+          "name": "Demonic Influence",
+          "cost": 2
+        },
+        {
+          "day": 20,
+          "name": "Pain",
+          "cost": 3
+        },
+        {
+          "day": 20,
+          "name": "Sensitive",
+          "cost": 7
+        },
+        {
+          "day": 20,
+          "name": "Headache",
+          "cost": 5
+        },
+        {
+          "day": 20,
+          "name": "Painful Nostalgia",
+          "cost": 10
+        },
+        {
+          "day": 20,
+          "name": "Impaired Movement",
+          "cost": 7
+        },
+        {
+          "day": 20,
+          "name": "Clot",
+          "cost": 10
+        },
+        {
+          "day": 20,
+          "name": "Impalement",
+          "cost": 20
+        },
+        {
+          "day": 20,
+          "name": "Suffocate",
+          "cost": 15
+        },
+        {
+          "day": 20,
+          "name": "Despair",
+          "cost": 15
+        },
+        {
+          "day": 20,
+          "name": "Heart Break",
+          "cost": 20
+        },
+        {
+          "day": 21,
+          "name": "Suicidal",
+          "cost": 20
+        }
+      ],
+      "events": [
+        "Null 2",
+        "Cure Started",
+        "Win Pain",
+        "Infected All"
+      ],
+      "trace": [
+        {
+          "day": 1,
+          "inf": 1.1125221077375353,
+          "dead": 0,
+          "living": 7611230094,
+          "countries": 1,
+          "cure": 0,
+          "dna": 12,
+          "owned": 2
+        },
+        {
+          "day": 51,
+          "inf": 2094279957.4636464,
+          "dead": 5516940368.019018,
+          "living": 2094289725.9809818,
+          "countries": 175,
+          "cure": 0.41434944234215904,
+          "dna": 205,
+          "owned": 35
+        },
+        {
+          "day": 101,
+          "inf": 167274815.87259308,
+          "dead": 7443954497.218512,
+          "living": 167275596.78148842,
+          "countries": 175,
+          "cure": 0.5002518794518415,
+          "dna": 251,
+          "owned": 35
+        },
+        {
+          "day": 151,
+          "inf": 12843272.044494597,
+          "dead": 7598386761.985325,
+          "living": 12843332.01467514,
+          "countries": 175,
+          "cure": 0.5071319735894125,
+          "dna": 283,
+          "owned": 35
+        },
+        {
+          "day": 201,
+          "inf": 978278.5262520411,
+          "dead": 7610251810.905262,
+          "living": 978283.0947380066,
+          "countries": 175,
+          "cure": 0.5076665486969588,
+          "dna": 315,
+          "owned": 35
+        },
+        {
+          "day": 251,
+          "inf": 73865.18853632695,
+          "dead": 7611156228.4659395,
+          "living": 73865.53406047821,
+          "countries": 175,
+          "cure": 0.5077056988210297,
+          "dna": 344,
+          "owned": 35
+        },
+        {
+          "day": 301,
+          "inf": 4648.9681784467175,
+          "dead": 7611225445.0100765,
+          "living": 4648.989923477173,
+          "countries": 175,
+          "cure": 0.5077081089780938,
+          "dna": 368,
+          "owned": 35
+        },
+        {
+          "day": 351,
+          "inf": 299.89380801249655,
+          "dead": 7611229794.1047945,
+          "living": 299.8952054977417,
+          "countries": 175,
+          "cure": 0.5077082655173986,
+          "dna": 382,
+          "owned": 35
+        },
+        {
+          "day": 401,
+          "inf": 20.231920884266106,
+          "dead": 7611230073.767979,
+          "living": 20.23202133178711,
+          "countries": 175,
+          "cure": 0.5077082763419608,
+          "dna": 382,
+          "owned": 35
+        },
+        {
+          "day": 451,
+          "inf": 1.426131163962668,
+          "dead": 7611230092.573864,
+          "living": 1.4261360168457031,
+          "countries": 175,
+          "cure": 0.5077082771184365,
+          "dna": 382,
+          "owned": 35
+        },
+        {
+          "day": 458,
+          "inf": 0.9843821063629916,
+          "dead": 7611230093.015609,
+          "living": 0.9843912124633789,
+          "countries": 175,
+          "cure": 0.507708277137201,
+          "dna": 382,
+          "owned": 35
+        }
+      ]
+    },
+    {
+      "route": "hatred",
+      "diff": "normal",
+      "seed": 12,
+      "win": true,
+      "over": true,
+      "day": 350,
+      "living": 0.9998188018798828,
+      "countries": 175,
+      "cure": 0.326655826032776,
+      "dna": 343,
+      "resumed": true,
+      "owned": 35,
+      "purchases": [
+        {
+          "day": 0,
+          "name": "Possession",
+          "cost": 2
+        },
+        {
+          "day": 0,
+          "name": "Enhanced Possession",
+          "cost": 4
+        },
+        {
+          "day": 4,
+          "name": "Supreme Possession",
+          "cost": 15
+        },
+        {
+          "day": 7,
+          "name": "Head In The Clouds",
+          "cost": 9
+        },
+        {
+          "day": 11,
+          "name": "Aviator",
+          "cost": 14
+        },
+        {
+          "day": 12,
+          "name": "Seafaring",
+          "cost": 9
+        },
+        {
+          "day": 14,
+          "name": "Naval Mind",
+          "cost": 14
+        },
+        {
+          "day": 16,
+          "name": "Total Control",
+          "cost": 18
+        },
+        {
+          "day": 16,
+          "name": "Additive Focus",
+          "cost": 4
+        },
+        {
+          "day": 17,
+          "name": "Multiplicative Focus",
+          "cost": 9
+        },
+        {
+          "day": 17,
+          "name": "Exponential Focus",
+          "cost": 14
+        },
+        {
+          "day": 18,
+          "name": "Shrewd Gaze",
+          "cost": 4
+        },
+        {
+          "day": 18,
+          "name": "Farsighted",
+          "cost": 9
+        },
+        {
+          "day": 18,
+          "name": "Visionary Grasp",
+          "cost": 14
+        },
+        {
+          "day": 18,
+          "name": "Alter Memory",
+          "cost": 7
+        },
+        {
+          "day": 19,
+          "name": "Selective Ambiguity",
+          "cost": 13
+        },
+        {
+          "day": 19,
+          "name": "Selective Amnesia",
+          "cost": 22
+        },
+        {
+          "day": 19,
+          "name": "Sins",
+          "cost": 17
+        },
+        {
+          "day": 19,
+          "name": "Sins II",
+          "cost": 21
+        },
+        {
+          "day": 19,
+          "name": "Sins III",
+          "cost": 25
+        },
+        {
+          "day": 20,
+          "name": "Increased Host Understanding",
+          "cost": 5
+        },
+        {
+          "day": 20,
+          "name": "Moderate Host Understanding",
+          "cost": 10
+        },
+        {
+          "day": 20,
+          "name": "Total Host Understanding",
+          "cost": 15
+        },
+        {
+          "day": 20,
+          "name": "Demonic Influence",
+          "cost": 2
+        },
+        {
+          "day": 20,
+          "name": "Hatred",
+          "cost": 3
+        },
+        {
+          "day": 20,
+          "name": "Hateful Brooding",
+          "cost": 5
+        },
+        {
+          "day": 20,
+          "name": "Hot Temper",
+          "cost": 8
+        },
+        {
+          "day": 20,
+          "name": "Malice",
+          "cost": 10
+        },
+        {
+          "day": 20,
+          "name": "Adrenaline Rage",
+          "cost": 8
+        },
+        {
+          "day": 20,
+          "name": "Murderous",
+          "cost": 18
+        },
+        {
+          "day": 20,
+          "name": "Malicious Cunning",
+          "cost": 20
+        },
+        {
+          "day": 20,
+          "name": "Ghoul",
+          "cost": 25
+        },
+        {
+          "day": 20,
+          "name": "Bladed Arm",
+          "cost": 18
+        },
+        {
+          "day": 21,
+          "name": "Enemy Priority",
+          "cost": 18
+        },
+        {
+          "day": 21,
+          "name": "Explosive Rage",
+          "cost": 15
+        }
+      ],
+      "events": [
+        "Null 2",
+        "Ghoul Attack",
+        "Holding Back",
+        "Take Back",
+        "Cure Started",
+        "Malice News",
+        "War",
+        "Win",
+        "Infected All"
+      ],
+      "trace": [
+        {
+          "day": 1,
+          "inf": 1.1125221077375353,
+          "dead": 0,
+          "living": 7611230094,
+          "countries": 1,
+          "cure": 0,
+          "dna": 12,
+          "owned": 2
+        },
+        {
+          "day": 51,
+          "inf": 1210639215.006578,
+          "dead": 6400585177.455859,
+          "living": 1210644916.5441408,
+          "countries": 175,
+          "cure": 0.29223168833194507,
+          "dna": 196,
+          "owned": 35
+        },
+        {
+          "day": 101,
+          "inf": 36858681.91615246,
+          "dead": 7574371238.230027,
+          "living": 36858855.7699728,
+          "countries": 175,
+          "cure": 0.32572907090896674,
+          "dna": 236,
+          "owned": 35
+        },
+        {
+          "day": 151,
+          "inf": 1044473.0436599473,
+          "dead": 7610185616.0310135,
+          "living": 1044477.9689865112,
+          "countries": 175,
+          "cure": 0.32662481746494537,
+          "dna": 268,
+          "owned": 35
+        },
+        {
+          "day": 201,
+          "inf": 30662.616624995644,
+          "dead": 7611199431.238814,
+          "living": 30662.761185646057,
+          "countries": 175,
+          "cure": 0.3266547532261012,
+          "dna": 296,
+          "owned": 35
+        },
+        {
+          "day": 251,
+          "inf": 926.4382450481688,
+          "dead": 7611229167.557394,
+          "living": 926.44260597229,
+          "countries": 175,
+          "cure": 0.3266557900212172,
+          "dna": 318,
+          "owned": 35
+        },
+        {
+          "day": 301,
+          "inf": 29.010049203765192,
+          "dead": 7611230064.989814,
+          "living": 29.010186195373535,
+          "countries": 175,
+          "cure": 0.3266558249076921,
+          "dna": 335,
+          "owned": 35
+        },
+        {
+          "day": 350,
+          "inf": 0.9998154712375606,
+          "dead": 7611230093.000181,
+          "living": 0.9998188018798828,
+          "countries": 175,
+          "cure": 0.326655826032776,
+          "dna": 343,
+          "owned": 35
+        }
+      ]
+    },
+    {
+      "route": "fear",
+      "diff": "hard",
+      "seed": 12,
+      "win": true,
+      "over": true,
+      "day": 586,
+      "living": 0.9892959594726562,
+      "countries": 175,
+      "cure": 1.0067200774649858,
+      "dna": 370,
+      "resumed": true,
+      "owned": 56,
+      "purchases": [
+        {
+          "day": 0,
+          "name": "Possession",
+          "cost": 2
+        },
+        {
+          "day": 0,
+          "name": "Enhanced Possession",
+          "cost": 4
+        },
+        {
+          "day": 4,
+          "name": "Supreme Possession",
+          "cost": 15
+        },
+        {
+          "day": 7,
+          "name": "Head In The Clouds",
+          "cost": 9
+        },
+        {
+          "day": 11,
+          "name": "Aviator",
+          "cost": 14
+        },
+        {
+          "day": 12,
+          "name": "Seafaring",
+          "cost": 9
+        },
+        {
+          "day": 14,
+          "name": "Naval Mind",
+          "cost": 14
+        },
+        {
+          "day": 16,
+          "name": "Total Control",
+          "cost": 18
+        },
+        {
+          "day": 16,
+          "name": "Additive Focus",
+          "cost": 4
+        },
+        {
+          "day": 17,
+          "name": "Multiplicative Focus",
+          "cost": 9
+        },
+        {
+          "day": 17,
+          "name": "Exponential Focus",
+          "cost": 14
+        },
+        {
+          "day": 18,
+          "name": "Shrewd Gaze",
+          "cost": 4
+        },
+        {
+          "day": 18,
+          "name": "Farsighted",
+          "cost": 9
+        },
+        {
+          "day": 18,
+          "name": "Visionary Grasp",
+          "cost": 14
+        },
+        {
+          "day": 18,
+          "name": "Alter Memory",
+          "cost": 7
+        },
+        {
+          "day": 19,
+          "name": "Selective Ambiguity",
+          "cost": 13
+        },
+        {
+          "day": 19,
+          "name": "Selective Amnesia",
+          "cost": 22
+        },
+        {
+          "day": 19,
+          "name": "Sins",
+          "cost": 17
+        },
+        {
+          "day": 19,
+          "name": "Sins II",
+          "cost": 21
+        },
+        {
+          "day": 19,
+          "name": "Sins III",
+          "cost": 25
+        },
+        {
+          "day": 20,
+          "name": "Increased Host Understanding",
+          "cost": 5
+        },
+        {
+          "day": 20,
+          "name": "Moderate Host Understanding",
+          "cost": 10
+        },
+        {
+          "day": 20,
+          "name": "Total Host Understanding",
+          "cost": 15
+        },
+        {
+          "day": 20,
+          "name": "Demonic Influence",
+          "cost": 2
+        },
+        {
+          "day": 20,
+          "name": "Fear",
+          "cost": 3
+        },
+        {
+          "day": 20,
+          "name": "Whispers",
+          "cost": 4
+        },
+        {
+          "day": 20,
+          "name": "Feeding On Fear",
+          "cost": 7
+        },
+        {
+          "day": 20,
+          "name": "Flash Image",
+          "cost": 8
+        },
+        {
+          "day": 20,
+          "name": "Phantoms",
+          "cost": 12
+        },
+        {
+          "day": 20,
+          "name": "Hoarding Horror",
+          "cost": 14
+        },
+        {
+          "day": 20,
+          "name": "Gluttony of Terror",
+          "cost": 28
+        },
+        {
+          "day": 20,
+          "name": "Night-Terrors",
+          "cost": 10
+        },
+        {
+          "day": 20,
+          "name": "Altered Reality",
+          "cost": 15
+        },
+        {
+          "day": 20,
+          "name": "Hell",
+          "cost": 18
+        },
+        {
+          "day": 21,
+          "name": "Mindless Terror",
+          "cost": 25
+        }
+      ],
+      "events": [
+        "Null 2",
+        "Cure Started",
+        "Win Fear",
+        "Disarray",
+        "Provoked",
+        "Infected All",
+        "Ghoul Attack",
+        "Spew"
+      ],
+      "trace": [
+        {
+          "day": 1,
+          "inf": 1.1125221077375353,
+          "dead": 0,
+          "living": 7611230094,
+          "countries": 1,
+          "cure": 0,
+          "dna": 12,
+          "owned": 2
+        },
+        {
+          "day": 51,
+          "inf": 7151442140.913385,
+          "dead": 459774187.85837936,
+          "living": 7151455906.141621,
+          "countries": 175,
+          "cure": 0.22157198695364894,
+          "dna": 153,
+          "owned": 37
+        },
+        {
+          "day": 101,
+          "inf": 6053614486.7846575,
+          "dead": 1557607994.9647534,
+          "living": 6053622099.035247,
+          "countries": 175,
+          "cure": 0.5359357812096252,
+          "dna": 193,
+          "owned": 38
+        },
+        {
+          "day": 151,
+          "inf": 2318021604.0668535,
+          "dead": 5293207684.847689,
+          "living": 2318022409.1523113,
+          "countries": 175,
+          "cure": 0.850089487188062,
+          "dna": 253,
+          "owned": 41
+        },
+        {
+          "day": 201,
+          "inf": 685708944.8872857,
+          "dead": 6925520994.249775,
+          "living": 685709099.7502251,
+          "countries": 175,
+          "cure": 0.970884610756522,
+          "dna": 297,
+          "owned": 42
+        },
+        {
+          "day": 251,
+          "inf": 180173694.34230813,
+          "dead": 7431056373.175275,
+          "living": 180173720.82472515,
+          "countries": 175,
+          "cure": 0.9994447164567382,
+          "dna": 333,
+          "owned": 43
+        },
+        {
+          "day": 301,
+          "inf": 46585465.16181924,
+          "dead": 7564644625.943999,
+          "living": 46585468.05600071,
+          "countries": 175,
+          "cure": 1.005915268312198,
+          "dna": 365,
+          "owned": 45
+        },
+        {
+          "day": 351,
+          "inf": 10852731.152755994,
+          "dead": 7600377362.66119,
+          "living": 10852731.338809967,
+          "countries": 175,
+          "cure": 1.0065734645192417,
+          "dna": 368,
+          "owned": 48
+        },
+        {
+          "day": 401,
+          "inf": 821703.6857501768,
+          "dead": 7610408390.310328,
+          "living": 821703.6896724701,
+          "countries": 175,
+          "cure": 1.0067113188010173,
+          "dna": 370,
+          "owned": 51
+        },
+        {
+          "day": 451,
+          "inf": 33844.509073574256,
+          "dead": 7611196249.490764,
+          "living": 33844.509236335754,
+          "countries": 175,
+          "cure": 1.0067197341515972,
+          "dna": 370,
+          "owned": 51
+        },
+        {
+          "day": 501,
+          "inf": 1343.257347347771,
+          "dead": 7611228750.742649,
+          "living": 1343.2573509216309,
+          "countries": 175,
+          "cure": 1.0067200662054638,
+          "dna": 370,
+          "owned": 52
+        },
+        {
+          "day": 551,
+          "inf": 29.059467369625814,
+          "dead": 7611230064.940535,
+          "living": 29.059465408325195,
+          "countries": 175,
+          "cure": 1.0067200772679192,
+          "dna": 370,
+          "owned": 53
+        },
+        {
+          "day": 586,
+          "inf": 0.989295354345494,
+          "dead": 7611230093.010704,
+          "living": 0.9892959594726562,
+          "countries": 175,
+          "cure": 1.0067200774649858,
+          "dna": 370,
+          "owned": 56
+        }
+      ]
+    },
+    {
+      "route": "pain",
+      "diff": "hard",
+      "seed": 12,
+      "win": true,
+      "over": true,
+      "day": 458,
+      "living": 0.9843912124633789,
+      "countries": 175,
+      "cure": 0.5741938848575501,
+      "dna": 382,
+      "resumed": true,
+      "owned": 35,
+      "purchases": [
+        {
+          "day": 0,
+          "name": "Possession",
+          "cost": 2
+        },
+        {
+          "day": 0,
+          "name": "Enhanced Possession",
+          "cost": 4
+        },
+        {
+          "day": 4,
+          "name": "Supreme Possession",
+          "cost": 15
+        },
+        {
+          "day": 7,
+          "name": "Head In The Clouds",
+          "cost": 9
+        },
+        {
+          "day": 11,
+          "name": "Aviator",
+          "cost": 14
+        },
+        {
+          "day": 12,
+          "name": "Seafaring",
+          "cost": 9
+        },
+        {
+          "day": 14,
+          "name": "Naval Mind",
+          "cost": 14
+        },
+        {
+          "day": 16,
+          "name": "Total Control",
+          "cost": 18
+        },
+        {
+          "day": 16,
+          "name": "Additive Focus",
+          "cost": 4
+        },
+        {
+          "day": 17,
+          "name": "Multiplicative Focus",
+          "cost": 9
+        },
+        {
+          "day": 17,
+          "name": "Exponential Focus",
+          "cost": 14
+        },
+        {
+          "day": 18,
+          "name": "Shrewd Gaze",
+          "cost": 4
+        },
+        {
+          "day": 18,
+          "name": "Farsighted",
+          "cost": 9
+        },
+        {
+          "day": 18,
+          "name": "Visionary Grasp",
+          "cost": 14
+        },
+        {
+          "day": 18,
+          "name": "Alter Memory",
+          "cost": 7
+        },
+        {
+          "day": 19,
+          "name": "Selective Ambiguity",
+          "cost": 13
+        },
+        {
+          "day": 19,
+          "name": "Selective Amnesia",
+          "cost": 22
+        },
+        {
+          "day": 19,
+          "name": "Sins",
+          "cost": 17
+        },
+        {
+          "day": 19,
+          "name": "Sins II",
+          "cost": 21
+        },
+        {
+          "day": 19,
+          "name": "Sins III",
+          "cost": 25
+        },
+        {
+          "day": 20,
+          "name": "Increased Host Understanding",
+          "cost": 5
+        },
+        {
+          "day": 20,
+          "name": "Moderate Host Understanding",
+          "cost": 10
+        },
+        {
+          "day": 20,
+          "name": "Total Host Understanding",
+          "cost": 15
+        },
+        {
+          "day": 20,
+          "name": "Demonic Influence",
+          "cost": 2
+        },
+        {
+          "day": 20,
+          "name": "Pain",
+          "cost": 3
+        },
+        {
+          "day": 20,
+          "name": "Sensitive",
+          "cost": 7
+        },
+        {
+          "day": 20,
+          "name": "Headache",
+          "cost": 5
+        },
+        {
+          "day": 20,
+          "name": "Painful Nostalgia",
+          "cost": 10
+        },
+        {
+          "day": 20,
+          "name": "Impaired Movement",
+          "cost": 7
+        },
+        {
+          "day": 20,
+          "name": "Clot",
+          "cost": 10
+        },
+        {
+          "day": 20,
+          "name": "Impalement",
+          "cost": 20
+        },
+        {
+          "day": 20,
+          "name": "Suffocate",
+          "cost": 15
+        },
+        {
+          "day": 20,
+          "name": "Despair",
+          "cost": 15
+        },
+        {
+          "day": 20,
+          "name": "Heart Break",
+          "cost": 20
+        },
+        {
+          "day": 21,
+          "name": "Suicidal",
+          "cost": 20
+        }
+      ],
+      "events": [
+        "Null 2",
+        "Cure Started",
+        "Win Pain",
+        "Infected All"
+      ],
+      "trace": [
+        {
+          "day": 1,
+          "inf": 1.1125221077375353,
+          "dead": 0,
+          "living": 7611230094,
+          "countries": 1,
+          "cure": 0,
+          "dna": 12,
+          "owned": 2
+        },
+        {
+          "day": 51,
+          "inf": 2094279957.4636464,
+          "dead": 5516940368.019018,
+          "living": 2094289725.9809818,
+          "countries": 175,
+          "cure": 0.4686094883631561,
+          "dna": 205,
+          "owned": 35
+        },
+        {
+          "day": 101,
+          "inf": 167274815.87259308,
+          "dead": 7443954497.218512,
+          "living": 167275596.78148842,
+          "countries": 175,
+          "cure": 0.5657610541419639,
+          "dna": 251,
+          "owned": 35
+        },
+        {
+          "day": 151,
+          "inf": 12843272.044494597,
+          "dead": 7598386761.985325,
+          "living": 12843332.01467514,
+          "countries": 175,
+          "cure": 0.5735421129880265,
+          "dna": 283,
+          "owned": 35
+        },
+        {
+          "day": 201,
+          "inf": 978278.5262520411,
+          "dead": 7610251810.905262,
+          "living": 978283.0947380066,
+          "countries": 175,
+          "cure": 0.574146691978704,
+          "dna": 315,
+          "owned": 35
+        },
+        {
+          "day": 251,
+          "inf": 73865.18853632695,
+          "dead": 7611156228.4659395,
+          "living": 73865.53406047821,
+          "countries": 175,
+          "cure": 0.5741909689047366,
+          "dna": 344,
+          "owned": 35
+        },
+        {
+          "day": 301,
+          "inf": 4648.9681784467175,
+          "dead": 7611225445.0100765,
+          "living": 4648.989923477173,
+          "countries": 175,
+          "cure": 0.5741936946776072,
+          "dna": 368,
+          "owned": 35
+        },
+        {
+          "day": 351,
+          "inf": 299.89380801249655,
+          "dead": 7611229794.1047945,
+          "living": 299.8952054977417,
+          "countries": 175,
+          "cure": 0.5741938717161071,
+          "dna": 382,
+          "owned": 35
+        },
+        {
+          "day": 401,
+          "inf": 20.231920884266106,
+          "dead": 7611230073.767979,
+          "living": 20.23202133178711,
+          "countries": 175,
+          "cure": 0.5741938839581714,
+          "dna": 382,
+          "owned": 35
+        },
+        {
+          "day": 451,
+          "inf": 1.426131163962668,
+          "dead": 7611230092.573864,
+          "living": 1.4261360168457031,
+          "countries": 175,
+          "cure": 0.5741938848363283,
+          "dna": 382,
+          "owned": 35
+        },
+        {
+          "day": 458,
+          "inf": 0.9843821063629916,
+          "dead": 7611230093.015609,
+          "living": 0.9843912124633789,
+          "countries": 175,
+          "cure": 0.5741938848575501,
+          "dna": 382,
+          "owned": 35
+        }
+      ]
+    },
+    {
+      "route": "hatred",
+      "diff": "hard",
+      "seed": 12,
+      "win": true,
+      "over": true,
+      "day": 350,
+      "living": 0.9998188018798828,
+      "countries": 175,
+      "cure": 0.3694321842037346,
+      "dna": 343,
+      "resumed": true,
+      "owned": 35,
+      "purchases": [
+        {
+          "day": 0,
+          "name": "Possession",
+          "cost": 2
+        },
+        {
+          "day": 0,
+          "name": "Enhanced Possession",
+          "cost": 4
+        },
+        {
+          "day": 4,
+          "name": "Supreme Possession",
+          "cost": 15
+        },
+        {
+          "day": 7,
+          "name": "Head In The Clouds",
+          "cost": 9
+        },
+        {
+          "day": 11,
+          "name": "Aviator",
+          "cost": 14
+        },
+        {
+          "day": 12,
+          "name": "Seafaring",
+          "cost": 9
+        },
+        {
+          "day": 14,
+          "name": "Naval Mind",
+          "cost": 14
+        },
+        {
+          "day": 16,
+          "name": "Total Control",
+          "cost": 18
+        },
+        {
+          "day": 16,
+          "name": "Additive Focus",
+          "cost": 4
+        },
+        {
+          "day": 17,
+          "name": "Multiplicative Focus",
+          "cost": 9
+        },
+        {
+          "day": 17,
+          "name": "Exponential Focus",
+          "cost": 14
+        },
+        {
+          "day": 18,
+          "name": "Shrewd Gaze",
+          "cost": 4
+        },
+        {
+          "day": 18,
+          "name": "Farsighted",
+          "cost": 9
+        },
+        {
+          "day": 18,
+          "name": "Visionary Grasp",
+          "cost": 14
+        },
+        {
+          "day": 18,
+          "name": "Alter Memory",
+          "cost": 7
+        },
+        {
+          "day": 19,
+          "name": "Selective Ambiguity",
+          "cost": 13
+        },
+        {
+          "day": 19,
+          "name": "Selective Amnesia",
+          "cost": 22
+        },
+        {
+          "day": 19,
+          "name": "Sins",
+          "cost": 17
+        },
+        {
+          "day": 19,
+          "name": "Sins II",
+          "cost": 21
+        },
+        {
+          "day": 19,
+          "name": "Sins III",
+          "cost": 25
+        },
+        {
+          "day": 20,
+          "name": "Increased Host Understanding",
+          "cost": 5
+        },
+        {
+          "day": 20,
+          "name": "Moderate Host Understanding",
+          "cost": 10
+        },
+        {
+          "day": 20,
+          "name": "Total Host Understanding",
+          "cost": 15
+        },
+        {
+          "day": 20,
+          "name": "Demonic Influence",
+          "cost": 2
+        },
+        {
+          "day": 20,
+          "name": "Hatred",
+          "cost": 3
+        },
+        {
+          "day": 20,
+          "name": "Hateful Brooding",
+          "cost": 5
+        },
+        {
+          "day": 20,
+          "name": "Hot Temper",
+          "cost": 8
+        },
+        {
+          "day": 20,
+          "name": "Malice",
+          "cost": 10
+        },
+        {
+          "day": 20,
+          "name": "Adrenaline Rage",
+          "cost": 8
+        },
+        {
+          "day": 20,
+          "name": "Murderous",
+          "cost": 18
+        },
+        {
+          "day": 20,
+          "name": "Malicious Cunning",
+          "cost": 20
+        },
+        {
+          "day": 20,
+          "name": "Ghoul",
+          "cost": 25
+        },
+        {
+          "day": 20,
+          "name": "Bladed Arm",
+          "cost": 18
+        },
+        {
+          "day": 21,
+          "name": "Enemy Priority",
+          "cost": 18
+        },
+        {
+          "day": 21,
+          "name": "Explosive Rage",
+          "cost": 15
+        }
+      ],
+      "events": [
+        "Null 2",
+        "Ghoul Attack",
+        "Holding Back",
+        "Take Back",
+        "Cure Started",
+        "Malice News",
+        "War",
+        "Win",
+        "Infected All"
+      ],
+      "trace": [
+        {
+          "day": 1,
+          "inf": 1.1125221077375353,
+          "dead": 0,
+          "living": 7611230094,
+          "countries": 1,
+          "cure": 0,
+          "dna": 12,
+          "owned": 2
+        },
+        {
+          "day": 51,
+          "inf": 1210639215.006578,
+          "dead": 6400585177.455859,
+          "living": 1210644916.5441408,
+          "countries": 175,
+          "cure": 0.3305001237087473,
+          "dna": 196,
+          "owned": 35
+        },
+        {
+          "day": 101,
+          "inf": 36858681.91615246,
+          "dead": 7574371238.230027,
+          "living": 36858855.7699728,
+          "countries": 175,
+          "cure": 0.368384068289903,
+          "dna": 236,
+          "owned": 35
+        },
+        {
+          "day": 151,
+          "inf": 1044473.0436599473,
+          "dead": 7610185616.0310135,
+          "living": 1044477.9689865112,
+          "countries": 175,
+          "cure": 0.36939711499011707,
+          "dna": 268,
+          "owned": 35
+        },
+        {
+          "day": 201,
+          "inf": 30662.616624995644,
+          "dead": 7611199431.238814,
+          "living": 30662.761185646057,
+          "countries": 175,
+          "cure": 0.36943097091047195,
+          "dna": 296,
+          "owned": 35
+        },
+        {
+          "day": 251,
+          "inf": 926.4382450481688,
+          "dead": 7611229167.557394,
+          "living": 926.44260597229,
+          "countries": 175,
+          "cure": 0.36943214347637676,
+          "dna": 318,
+          "owned": 35
+        },
+        {
+          "day": 301,
+          "inf": 29.010049203765192,
+          "dead": 7611230064.989814,
+          "living": 29.010186195373535,
+          "countries": 175,
+          "cure": 0.36943218293131846,
+          "dna": 335,
+          "owned": 35
+        },
+        {
+          "day": 350,
+          "inf": 0.9998154712375606,
+          "dead": 7611230093.000181,
+          "living": 0.9998188018798828,
+          "countries": 175,
+          "cure": 0.3694321842037346,
+          "dna": 343,
+          "owned": 35
+        }
+      ]
+    }
+  ]
+}

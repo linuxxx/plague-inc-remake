@@ -27,7 +27,7 @@ test('route gates, all mutation stages and late symptoms change future engine ef
 test('v6 saves preserve cases, population, DNA and old evolutions while adding the new tree',()=>{
  const s=G.newGame('covid',0,'normal');G.buyNode(s,'cv_pre');G.tickSim(s,1);
  const raw=JSON.parse(G.CovidGame.serialize(s));raw.state.covid.version=6;delete raw.state.covid.gameplay;delete raw.state.covid.evolutionResearch;
- const restored=G.CovidGame.restore(JSON.stringify(raw));assert.equal(restored.covid.version,7);assert.equal(restored.inf,s.inf);assert.equal(restored.dead,s.dead);assert.equal(restored.dna,s.dna);assert(restored.owned.cv_pre);assert(G.CovidSim.valid(restored.covid));
+ const restored=G.CovidGame.restore(JSON.stringify(raw));assert.equal(restored.covid.version,8);assert.equal(restored.inf,s.inf);assert.equal(restored.dead,s.dead);assert.equal(restored.dna,s.dna);assert(restored.owned.cv_pre);assert(G.CovidSim.valid(restored.covid));
 });
 
 test('long-running voluntary care merges equivalent cohorts without erasing patients or inventing PCR',()=>{
@@ -42,5 +42,5 @@ test('long-running voluntary care merges equivalent cohorts without erasing pati
 });
 
 test('normal campaign earns and spends its own DNA, resumes a save and reaches extinction through clinical flows',()=>{
- const r=play();assert(r.resumed);assert(r.win&&r.over,JSON.stringify(r.trace.at(-1)));assert(r.living<1);assert.equal(r.countries,175);assert.equal(r.owned,33);assert(r.collected>0);assert(r.purchases.every(p=>p.cost>0));assert(r.dna>=0);
+ const r=play({maxDays:2600});assert(r.resumed);assert(r.win&&r.over,JSON.stringify(r.trace.at(-1)));assert(r.living<1);assert.equal(r.countries,175);assert.equal(r.owned,33);assert(r.collected>0);assert(r.purchases.every(p=>p.cost>0));assert(r.dna>=0);
 });

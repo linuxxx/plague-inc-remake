@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 export function engine(){
  const G=vm.createContext({console});G.window=G;
- for(const f of ['map-data','covid-evidence','covid-vaccination-data','covid-evolution','covid-calibration','covid-china-data','covid-china-fit','covid-policy-fit','covid-china-wave','covid-isolation','covid-sim','covid-game'])vm.runInContext(readFileSync(new URL('../'+f+'.js',import.meta.url),'utf8'),G);
+ for(const f of ['game-research','map-data','covid-evidence','covid-vaccination-data','covid-evolution','covid-calibration','covid-china-data','covid-china-fit','covid-policy-fit','covid-china-wave','covid-isolation','covid-sim','covid-game'])vm.runInContext(readFileSync(new URL('../'+f+'.js',import.meta.url),'utf8'),G);
  vm.runInContext(readFileSync(new URL('../game.js',import.meta.url),'utf8').match(/\/\/<SIM>([\s\S]*?)\/\/<\/SIM>/)[1],G);return G;
 }
 export const order=['pre','indoor','pre2','aerosol2','household','household2','commute','gathering','mutation','land_routes','air_routes','sea_routes','sparse','spread2','spread3','waning','escape','escape2','escape3','fever','lung','critical','breathless','hypoxemia','resp_failure','clotting','cardiac','organ_failure','lethal1','lethal2','lethal3','shock','terminal'];

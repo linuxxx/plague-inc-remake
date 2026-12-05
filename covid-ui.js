@@ -36,18 +36,18 @@
     const c=s.covid.cs[index],hospital=c.g.reduce((a,g)=>a+g.h+g.c,0),critical=c.g.reduce((a,g)=>a+g.c,0);
     const rule=sim.isolationPolicy(s.covid.day,c.china);
     const policies=sim.policies.filter(p=>c.pol[p.id]).map(p=>p.id==='isolation'?rule.label:p.name).join('、')||'常规响应';
-    return `<h4>${e(c.name)} · 新冠疫情</h4><div class="g"><span>当前感染 <b>${num(c.active)}</b></span><span>累计死亡（模型） <b>${num(c.dead)}</b></span><span>在院 <b>${num(hospital)}</b> · 重症 <b>${num(critical)}</b></span><span>今日感染 <b>${num(c.newCases)}</b> · 有效 R 约 <b>${c.rEffective.toFixed(2)}</b></span><span>基础接种 <b>${pct(c.coverage)}</b></span><span>口罩库存 <b>${num(c.stock)}</b> · 需求满足 <b>${pct(c.maskSupply)}</b></span><span>${c.shortage?'口罩短缺，防护受供应限制':'口罩按日产量与需求结算'}</span><span>${e(rule.label)}人数（模型） <b>${num(c.iso)}</b></span><span>停课 ${c.schoolDays} 天 · 居家办公 ${c.remoteDays} 天</span><span>健康码 ${c.pol.codes?'查验中 · 红 '+num(c.red)+' / 黄 '+num(c.yellow):'不查验'}</span><span class="country-condition">当前措施：${e(policies)}</span></div>`;
+    return `<h4>${e(c.name)} · 新冠疫情</h4><div class="g"><span>当前感染 <b>${num(c.active)}</b></span><span>累计死亡（模型） <b>${num(c.dead)}</b></span><span>在院 <b>${num(hospital)}</b> · 重症 <b>${num(critical)}</b></span><span>今日感染 <b>${num(c.newCases)}</b> · 有效 R 约 <b>${c.rEffective.toFixed(2)}</b></span><span>口罩库存 <b>${num(c.stock)}</b> · 需求满足 <b>${pct(c.maskSupply)}</b></span><span>${c.shortage?'口罩短缺，防护受供应限制':'口罩按日产量与需求结算'}</span><span>${e(rule.label)}人数（模型） <b>${num(c.iso)}</b></span><span>停课 ${c.schoolDays} 天 · 居家办公 ${c.remoteDays} 天</span><span>健康码 ${c.pol.codes?'查验中 · 红 '+num(c.red)+' / 黄 '+num(c.yellow):'不查验'}</span><span class="country-condition">当前措施：${e(policies)}</span></div>`;
   }
   function hud(s){
     const v=s.covid,c=v.cs[v.origin],hospital=c.g.reduce((a,g)=>a+g.h+g.c,0);
     const values=[c.rEffective.toFixed(2),pct(hospital/Math.max(1,c.active)),pct(c.dead/Math.max(1,c.total))];
     const labels=['中国有效 R（模型）','中国当前感染中在院占比','中国累计感染人次死亡占比（模型）'];
-    const notes=['含易感、疫苗与自动防控的模型近似；不是通报反演。','当日在院存量除以当前感染，既不是感染住院风险，也不是重症率。','本局累计全感染死亡除以累计感染人次；不是通报病例病死率。'];
+    const notes=['含易感与自动防控的游戏模型近似；不是通报反演。','当日在院存量除以当前感染，既不是感染住院风险，也不是重症率。','本局累计全感染死亡除以累计感染人次；不是通报病例病死率。'];
     ['I','S','L'].forEach((k,i)=>{$('v'+k).textContent=values[i];const b=$('v'+k).closest('button');b.dataset.description=notes[i];b.querySelector('.sr-only').textContent=labels[i];b.setAttribute('aria-label',labels[i]+' '+values[i]);});
     $('pI').style.width=Math.min(100,c.rEffective*10)+'%';$('pS').style.width=Math.min(100,100*hospital/Math.max(1,c.active))+'%';$('pL').style.width=Math.min(100,100*c.dead/Math.max(1,c.total))+'%';
     $('covidHelp').hidden=false;$('classicHelp').hidden=true;
-    $('cureLabel').textContent='社会响应';$('motherHealth').hidden=true;$('openingPressure').hidden=true;
-    $('cureBar').style.width=Math.min(100,c.coverage*100)+'%';$('curePct').textContent='接种 '+pct(c.coverage);
+    $('cureLabel').textContent='解药研发';$('motherHealth').hidden=true;$('openingPressure').hidden=true;
+    $('cureBar').style.width=s.cure+'%';$('curePct').textContent=s.cure.toFixed(1)+'%';$('demonHelp').hidden=true;
   }
   function render(s,index){
     current=s;const v=s.covid;v.selected=index;
@@ -55,7 +55,7 @@
     Array.from($('dataview').children).forEach(el=>{if(el!==section&&el.id!=='upgradeObservations')el.hidden=true;});
     if(!section.dataset.mounted){
       section.dataset.mounted='1';
-      section.innerHTML=`<h2>新冠场景 · 本局数据</h2><p id="cvGameDate"></p><p class="cv-muted">40项进化：15项传播、14项症状、11项能力。传播变异、免疫逃逸、致病变异均分三阶段；跨地区传播需要陆路、航空或海运进化。进化消耗同一份 DNA，社会自动采取措施。后期高致死能力为虚构游戏规则，不代表真实新冠。</p><label>查看地区 <select id="cvGameRegion" aria-label="查看新冠地区">${v.cs.map(c=>`<option value="${c.id}">${e(c.name)}</option>`).join('')}</select></label><div id="cvGameCountry" class="cv-card"></div><div id="cvGameDisease" class="cv-card"></div><div id="cvIsolationRules" class="cv-card"></div>${window.CovidChinaView.panel()}<details class="compact-details"><summary>本局进化与疫情通报</summary><ol id="cvGameNews"></ol></details><details class="compact-details"><summary>校准参数与真实资料</summary>${references()}</details>`;
+      section.innerHTML=`<h2>新冠场景 · 本局数据</h2><p id="cvGameDate"></p><p class="cv-muted">40项进化：15项传播、14项症状、11项能力。传播变异、免疫逃逸、致病变异均分三阶段；跨地区传播需要陆路、航空或海运进化。进化消耗同一份 DNA，社会自动采取措施。后期高致死能力为虚构游戏规则，不代表真实新冠。</p><label>查看地区 <select id="cvGameRegion" aria-label="查看新冠地区">${v.cs.map(c=>`<option value="${c.id}">${e(c.name)}</option>`).join('')}</select></label><div id="cvGameCountry" class="cv-card"></div><div id="cvGameDisease" class="cv-card"></div><div id="cvIsolationRules" class="cv-card"></div>${window.CovidChinaView.panel()}<details class="compact-details"><summary>本局进化与疫情通报</summary><ol id="cvGameNews"></ol></details><details class="compact-details"><summary>历史参考档案（不驱动本局接种）</summary><p>本局按游戏进化与解药竞速运行；下列疫苗与历史曲线只用于查阅原始校准背景，不是当前对局的拟合目标。</p>${references()}</details>`;
       $('cvGameRegion').addEventListener('change',()=>{current.covid.selected=Number($('cvGameRegion').value);signature='';render(current,current.covid.selected);});
       $('cvChinaMetric').addEventListener('change',()=>window.CovidChinaView.render(current.covid));
     }
@@ -64,7 +64,7 @@
     $('cvGameDate').textContent=sim.dateOf(v.day)+' · '+v.variant+' · '+(v.gameplay?'玩家挑战情景 · 36例开局／进化驱动传播':v.waveChanged?'已进化／有玩家事件，本局偏离参考情景':'未进化参考情景')+' · '+(v.day>v.endDay?'已超出历史资料窗口 · 游戏推演，继续至人类灭绝或传播消退':v.chapter==='winter'?'临床参考中国资料 · 传播与进化为游戏规则':'全球背景模拟');
     $('cvGameCountry').innerHTML=country(s,index);
     const c=v.cs[index],sum=k=>c.g.reduce((a,g)=>a+g[k],0);
-    $('cvGameDisease').innerHTML=`<h3>传播与病程</h3><p>潜伏 ${num(sum('e'))} → 症状前 ${num(sum('p'))} / 无症状 ${num(sum('a'))} → 有症状 ${num(sum('m'))} → 住院与重症 ${num(sum('h')+sum('c'))} → 康复 ${num(sum('r'))} / 死亡 ${num(sum('d'))}</p><p>今日呼吸颗粒传播 ${num(c.transmission.air)} · 近距离 ${num(c.transmission.close)} · 接触表面 ${num(c.transmission.surface)}。途径分配仍为模型假设。</p><p>接种 ${num(c.dosesToday)} 剂/日 · 医护防护用品供给 ${pct(c.medicalPPE)} · 医疗负荷 ${c.overload.toFixed(2)} 倍 · 社会产出 ${c.economy.toFixed(0)} / 教育 ${c.education.toFixed(0)}</p>`;
+    $('cvGameDisease').innerHTML=`<h3>传播与病程</h3><p>潜伏 ${num(sum('e'))} → 症状前 ${num(sum('p'))} / 无症状 ${num(sum('a'))} → 有症状 ${num(sum('m'))} → 住院与重症 ${num(sum('h')+sum('c'))} → 康复 ${num(sum('r'))} / 死亡 ${num(sum('d'))}</p><p>今日呼吸颗粒传播 ${num(c.transmission.air)} · 近距离 ${num(c.transmission.close)} · 接触表面 ${num(c.transmission.surface)}。途径分配仍为模型假设。</p><p>解药研发 ${s.cure.toFixed(1)}% · 每天 ${(s.cureRate||0).toFixed(3)} 个百分点 · 医护防护用品供给 ${pct(c.medicalPPE)} · 医疗负荷 ${c.overload.toFixed(2)} 倍 · 社会产出 ${c.economy.toFixed(0)} / 教育 ${c.education.toFixed(0)}</p>`;
     const rule=sim.isolationPolicy(v.day,c.china);
     const isolationOpen=$('cvIsolationRules').querySelector('details')?.open;
     const iso=c.isolation,tot=q=>window.CovidIsolation.fields.reduce((n,k)=>n+q[k],0)-(q.voluntary?q.r:0);
