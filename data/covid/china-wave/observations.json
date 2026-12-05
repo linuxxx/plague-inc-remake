@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "reviewed": "2026-12-05",
   "revision": "7c3291f515b1c042e0dfb404789f916c9d198924",
   "paper": "https://doi.org/10.1038/s41467-023-39638-4",
@@ -12,7 +12,8 @@
       "tests": 219204312.1150005,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-10",
@@ -22,7 +23,8 @@
       "tests": 125882844.68860206,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-11",
@@ -32,7 +34,8 @@
       "tests": 89114675.42308718,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-12",
@@ -42,7 +45,8 @@
       "tests": 106707501.89441834,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-13",
@@ -52,7 +56,8 @@
       "tests": 107425983.02726117,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-14",
@@ -62,7 +67,8 @@
       "tests": 78163676.67808962,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-15",
@@ -72,7 +78,8 @@
       "tests": 83460892.91708654,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-16",
@@ -82,7 +89,8 @@
       "tests": 72070334.20016587,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-17",
@@ -92,7 +100,8 @@
       "tests": 62371340.89365695,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-18",
@@ -102,7 +111,8 @@
       "tests": 45841037.45669127,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-19",
@@ -112,7 +122,8 @@
       "tests": 44210257.68512394,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-20",
@@ -122,7 +133,8 @@
       "tests": 43827758.76286349,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-21",
@@ -132,7 +144,8 @@
       "tests": 34859793.42030901,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-22",
@@ -142,7 +155,8 @@
       "tests": 30884734.999556378,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-23",
@@ -152,7 +166,8 @@
       "tests": 24092882.86226607,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-24",
@@ -162,7 +177,8 @@
       "tests": 20487004.464314315,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-25",
@@ -172,7 +188,8 @@
       "tests": 16199791.327052325,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-26",
@@ -182,7 +199,8 @@
       "tests": 15627362.829150438,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-27",
@@ -192,7 +210,8 @@
       "tests": 15486676.851505805,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-28",
@@ -202,7 +221,8 @@
       "tests": 13080897.030582847,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-29",
@@ -212,7 +232,8 @@
       "tests": 12133902.595042827,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-30",
@@ -222,7 +243,8 @@
       "tests": 10807808.38262958,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-31",
@@ -232,7 +254,8 @@
       "tests": 9950829.31085167,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2023-01-01",
@@ -242,7 +265,8 @@
       "tests": 7458342.254592805,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2023-01-02",
@@ -252,7 +276,8 @@
       "tests": 6506391.263861878,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2023-01-03",
@@ -262,7 +287,8 @@
       "tests": 7656325.358962913,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2023-01-04",
@@ -272,7 +298,8 @@
       "tests": 7697529.441106888,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2023-01-05",
@@ -282,7 +309,8 @@
       "tests": 6685262.800181225,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2023-01-06",
@@ -292,7 +320,8 @@
       "tests": 6398623.490468914,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2023-01-07",
@@ -302,7 +331,8 @@
       "tests": 5565928.541858531,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2023-01-08",
@@ -312,7 +342,8 @@
       "tests": 3815584.0546659627,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2023-01-09",
@@ -322,7 +353,8 @@
       "tests": 3039062.849793024,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-10",
@@ -332,7 +364,8 @@
       "tests": 3515164.2480904227,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-11",
@@ -342,7 +375,8 @@
       "tests": 2340418.501682769,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-12",
@@ -352,7 +386,8 @@
       "tests": 2698753.184072937,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-13",
@@ -362,7 +397,8 @@
       "tests": 2064626.6586925795,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-14",
@@ -372,7 +408,8 @@
       "tests": 2067956.5610737982,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-15",
@@ -382,7 +419,8 @@
       "tests": 1167968.771003478,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-16",
@@ -392,7 +430,8 @@
       "tests": 1147140.63703916,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-17",
@@ -402,7 +441,8 @@
       "tests": 1592953.628937488,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-18",
@@ -412,7 +452,8 @@
       "tests": 1430636.3677080674,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-19",
@@ -422,7 +463,8 @@
       "tests": 1395156.7645408239,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-20",
@@ -432,7 +474,8 @@
       "tests": 1123024.7345004505,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-21",
@@ -442,7 +485,8 @@
       "tests": 861991.9826109847,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-22",
@@ -452,7 +496,8 @@
       "tests": 347795.7887568145,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_pcr.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2022-12-09",
@@ -462,7 +507,8 @@
       "tests": 1386666.666666669,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-10",
@@ -472,7 +518,8 @@
       "tests": 1405405.4054054015,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-11",
@@ -482,7 +529,8 @@
       "tests": 1201320.1320132038,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-12",
@@ -492,7 +540,8 @@
       "tests": 1469964.6643109545,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-13",
@@ -502,7 +551,8 @@
       "tests": 1444164.5675902623,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-14",
@@ -512,7 +562,8 @@
       "tests": 1755234.8613469135,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-15",
@@ -522,7 +573,8 @@
       "tests": 1448916.4086687316,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-16",
@@ -532,7 +584,8 @@
       "tests": 1414167.4728582164,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-17",
@@ -542,7 +595,8 @@
       "tests": 1294265.9105229988,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-18",
@@ -552,7 +606,8 @@
       "tests": 1251424.952501584,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-19",
@@ -562,7 +617,8 @@
       "tests": 1879606.4699016183,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-20",
@@ -572,7 +628,8 @@
       "tests": 1555867.2276764873,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-21",
@@ -582,7 +639,8 @@
       "tests": 1579652.7887710459,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-22",
@@ -592,7 +650,8 @@
       "tests": 1588985.0218624938,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "train"
+      "split": "train",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-23",
@@ -602,7 +661,8 @@
       "tests": 1510345.5103455132,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "train",
+      "previousSplit": "holdout"
     },
     {
       "date": "2022-12-24",
@@ -612,7 +672,8 @@
       "tests": 1342433.234421364,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "train",
+      "previousSplit": "holdout"
     },
     {
       "date": "2022-12-25",
@@ -622,7 +683,8 @@
       "tests": 1190308.71434154,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "train",
+      "previousSplit": "holdout"
     },
     {
       "date": "2022-12-26",
@@ -632,7 +694,8 @@
       "tests": 1375024.1266164838,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "train",
+      "previousSplit": "holdout"
     },
     {
       "date": "2022-12-27",
@@ -642,7 +705,8 @@
       "tests": 1242225.6890275597,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "train",
+      "previousSplit": "holdout"
     },
     {
       "date": "2022-12-28",
@@ -652,7 +716,8 @@
       "tests": 1072688.172043009,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "train",
+      "previousSplit": "holdout"
     },
     {
       "date": "2022-12-29",
@@ -662,7 +727,8 @@
       "tests": 1013096.1205831512,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "train",
+      "previousSplit": "holdout"
     },
     {
       "date": "2022-12-30",
@@ -672,7 +738,8 @@
       "tests": 979712.7202724755,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "train",
+      "previousSplit": "holdout"
     },
     {
       "date": "2022-12-31",
@@ -682,7 +749,8 @@
       "tests": 853764.4065259665,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "train",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-01",
@@ -692,7 +760,8 @@
       "tests": 709499.1364421393,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "train",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-02",
@@ -702,7 +771,8 @@
       "tests": 690317.8122690282,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "train",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-03",
@@ -712,7 +782,8 @@
       "tests": 882617.5869120654,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "train",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-04",
@@ -722,7 +793,8 @@
       "tests": 769130.998702982,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "train",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-05",
@@ -732,7 +804,8 @@
       "tests": 968040.6892886995,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "train",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-06",
@@ -742,7 +815,8 @@
       "tests": 604829.6095689456,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "train",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-07",
@@ -752,7 +826,8 @@
       "tests": 495256.41025641,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "train",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-08",
@@ -762,7 +837,8 @@
       "tests": 423667.6565443682,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "train",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-09",
@@ -772,7 +848,8 @@
       "tests": 497938.66264454444,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-10",
@@ -782,7 +859,8 @@
       "tests": 439436.6197183099,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-11",
@@ -792,7 +870,8 @@
       "tests": 440579.71014492755,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-12",
@@ -802,7 +881,8 @@
       "tests": 393300.91842247377,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-13",
@@ -812,7 +892,8 @@
       "tests": 340382.67875125917,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-14",
@@ -822,7 +903,8 @@
       "tests": 269071.7775272462,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-15",
@@ -832,7 +914,8 @@
       "tests": 242950.63180433708,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-16",
@@ -842,7 +925,8 @@
       "tests": 272852.80309306824,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-17",
@@ -852,7 +936,8 @@
       "tests": 242666.6666666673,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-18",
@@ -862,7 +947,8 @@
       "tests": 214939.4744611755,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-19",
@@ -872,7 +958,8 @@
       "tests": 207872.07872078675,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-20",
@@ -882,7 +969,8 @@
       "tests": 177860.69651741322,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-21",
@@ -892,7 +980,8 @@
       "tests": 140794.22382671476,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-22",
@@ -902,7 +991,8 @@
       "tests": 128606.76009892824,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-23",
@@ -912,7 +1002,8 @@
       "tests": 107660.4554865428,
       "kind": "digitized",
       "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/national_ant.csv",
-      "split": "holdout"
+      "split": "holdout",
+      "previousSplit": "holdout"
     },
     {
       "date": "2022-11-01",
@@ -920,7 +1011,8 @@
       "value": 2755.0,
       "kind": "reported",
       "split": "train",
-      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/cases.csv"
+      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/cases.csv",
+      "previousSplit": "train"
     },
     {
       "date": "2022-11-02",
@@ -928,7 +1020,8 @@
       "value": 3200.0,
       "kind": "reported",
       "split": "train",
-      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/cases.csv"
+      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/cases.csv",
+      "previousSplit": "train"
     },
     {
       "date": "2022-11-03",
@@ -936,7 +1029,8 @@
       "value": 3871.0,
       "kind": "reported",
       "split": "train",
-      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/cases.csv"
+      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/cases.csv",
+      "previousSplit": "train"
     },
     {
       "date": "2022-11-04",
@@ -944,7 +1038,8 @@
       "value": 3659.0,
       "kind": "reported",
       "split": "train",
-      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/cases.csv"
+      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/cases.csv",
+      "previousSplit": "train"
     },
     {
       "date": "2022-11-05",
@@ -952,7 +1047,8 @@
       "value": 4420.0,
       "kind": "reported",
       "split": "train",
-      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/cases.csv"
+      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/cases.csv",
+      "previousSplit": "train"
     },
     {
       "date": "2022-11-06",
@@ -960,7 +1056,8 @@
       "value": 5496.0,
       "kind": "reported",
       "split": "train",
-      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/cases.csv"
+      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/cases.csv",
+      "previousSplit": "train"
     },
     {
       "date": "2022-11-07",
@@ -968,7 +1065,8 @@
       "value": 7475.0,
       "kind": "reported",
       "split": "train",
-      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/cases.csv"
+      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/cases.csv",
+      "previousSplit": "train"
     },
     {
       "date": "2022-11-08",
@@ -976,7 +1074,8 @@
       "value": 8176.0,
       "kind": "reported",
       "split": "train",
-      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/cases.csv"
+      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/cases.csv",
+      "previousSplit": "train"
     },
     {
       "date": "2022-11-09",
@@ -984,7 +1083,8 @@
       "value": 8824.0,
       "kind": "reported",
       "split": "train",
-      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/cases.csv"
+      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/cases.csv",
+      "previousSplit": "train"
     },
     {
       "date": "2022-11-10",
@@ -992,7 +1092,8 @@
       "value": 10535.0,
       "kind": "reported",
       "split": "train",
-      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/cases.csv"
+      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/cases.csv",
+      "previousSplit": "train"
     },
     {
       "date": "2022-11-11",
@@ -1000,7 +1101,8 @@
       "value": 11803.0,
       "kind": "reported",
       "split": "train",
-      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/cases.csv"
+      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/cases.csv",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-26",
@@ -1008,7 +1110,8 @@
       "value": 0.4244853584128852,
       "kind": "online-survey",
       "split": "train",
-      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/survey.csv"
+      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/survey.csv",
+      "previousSplit": "train"
     },
     {
       "date": "2022-12-26",
@@ -1016,7 +1119,8 @@
       "value": 0.291741380167119,
       "kind": "online-survey",
       "split": "train",
-      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/survey.csv"
+      "source": "https://github.com/eeg-lanl/cov2-china2022/blob/7c3291f515b1c042e0dfb404789f916c9d198924/survey.csv",
+      "previousSplit": "train"
     },
     {
       "date": "2023-01-05",
@@ -1024,7 +1128,8 @@
       "value": 1625000,
       "kind": "reported-anchor",
       "split": "train",
-      "source": "https://www.chinacdc.cn/jksj/xgbdyq/202411/t20241112_302573.html"
+      "source": "https://www.chinacdc.cn/jksj/xgbdyq/202411/t20241112_302573.html",
+      "previousSplit": "train"
     },
     {
       "date": "2023-01-05",
@@ -1032,7 +1137,8 @@
       "value": 128000,
       "kind": "reported-anchor",
       "split": "train",
-      "source": "https://www.chinacdc.cn/jksj/xgbdyq/202411/t20241112_302573.html"
+      "source": "https://www.chinacdc.cn/jksj/xgbdyq/202411/t20241112_302573.html",
+      "previousSplit": "train"
     },
     {
       "date": "2023-01-04",
@@ -1040,7 +1146,8 @@
       "value": 4273,
       "kind": "reported-anchor",
       "split": "train",
-      "source": "https://www.chinacdc.cn/jksj/xgbdyq/202411/t20241112_302573.html"
+      "source": "https://www.chinacdc.cn/jksj/xgbdyq/202411/t20241112_302573.html",
+      "previousSplit": "train"
     },
     {
       "date": "2023-01-23",
@@ -1048,7 +1155,8 @@
       "value": 248000,
       "kind": "reported-anchor",
       "split": "train",
-      "source": "https://sccdc.cn/Article/View?id=26707"
+      "source": "https://sccdc.cn/Article/View?id=26707",
+      "previousSplit": "train"
     },
     {
       "date": "2023-01-23",
@@ -1056,7 +1164,8 @@
       "value": 36000,
       "kind": "reported-anchor",
       "split": "train",
-      "source": "https://sccdc.cn/Article/View?id=26707"
+      "source": "https://sccdc.cn/Article/View?id=26707",
+      "previousSplit": "train"
     },
     {
       "date": "2023-01-23",
@@ -1064,7 +1173,8 @@
       "value": 896,
       "kind": "reported-anchor",
       "split": "train",
-      "source": "https://sccdc.cn/Article/View?id=26707"
+      "source": "https://sccdc.cn/Article/View?id=26707",
+      "previousSplit": "train"
     },
     {
       "date": "2023-01-30",
@@ -1072,7 +1182,8 @@
       "value": 144000,
       "kind": "reported-anchor",
       "split": "holdout",
-      "source": "https://www.chinacdc.cn/jksj/xgbdyq/202411/t20241112_302573.html"
+      "source": "https://www.chinacdc.cn/jksj/xgbdyq/202411/t20241112_302573.html",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-30",
@@ -1080,7 +1191,8 @@
       "value": 14000,
       "kind": "reported-anchor",
       "split": "holdout",
-      "source": "https://www.chinacdc.cn/jksj/xgbdyq/202411/t20241112_302573.html"
+      "source": "https://www.chinacdc.cn/jksj/xgbdyq/202411/t20241112_302573.html",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-30",
@@ -1088,7 +1200,8 @@
       "value": 434,
       "kind": "reported-anchor",
       "split": "holdout",
-      "source": "https://www.chinacdc.cn/jksj/xgbdyq/202411/t20241112_302573.html"
+      "source": "https://www.chinacdc.cn/jksj/xgbdyq/202411/t20241112_302573.html",
+      "previousSplit": "holdout"
     },
     {
       "date": "2023-01-12",
@@ -1096,7 +1209,8 @@
       "value": 1270000,
       "kind": "reported-anchor",
       "split": "train",
-      "source": "https://www.sccdc.cn/Article/View?id=26641"
+      "source": "https://www.sccdc.cn/Article/View?id=26641",
+      "previousSplit": "train"
     },
     {
       "date": "2023-01-12",
@@ -1104,7 +1218,8 @@
       "value": 104018,
       "kind": "reported-anchor",
       "split": "train",
-      "source": "https://www.sccdc.cn/Article/View?id=26641"
+      "source": "https://www.sccdc.cn/Article/View?id=26641",
+      "previousSplit": "train"
     },
     {
       "date": "2023-01-12",
@@ -1112,7 +1227,55 @@
       "value": 59938,
       "kind": "reported-anchor",
       "split": "train",
-      "source": "https://www.sccdc.cn/Article/View?id=26641"
+      "source": "https://www.sccdc.cn/Article/View?id=26641",
+      "previousSplit": "train"
+    },
+    {
+      "date": "2023-01-19",
+      "metric": "hospital",
+      "value": 471739,
+      "kind": "reported-anchor",
+      "split": "train",
+      "source": "https://www.chinacdc.cn/jksj/xgbdyq/202411/t20241112_302570.html",
+      "previousSplit": null
+    },
+    {
+      "date": "2023-01-19",
+      "metric": "severe",
+      "value": 51683,
+      "kind": "reported-anchor",
+      "split": "holdout",
+      "source": "https://www.chinacdc.cn/jksj/xgbdyq/202411/t20241112_302570.html",
+      "previousSplit": null
+    },
+    {
+      "date": "2023-01-26",
+      "metric": "hospital",
+      "value": 215958,
+      "kind": "reported-anchor",
+      "split": "train",
+      "source": "https://www.chinacdc.cn/jksj/xgbdyq/202411/t20241112_302572.html",
+      "previousSplit": null
+    },
+    {
+      "date": "2023-01-26",
+      "metric": "severe",
+      "value": 26156,
+      "kind": "reported-anchor",
+      "split": "holdout",
+      "source": "https://www.chinacdc.cn/jksj/xgbdyq/202411/t20241112_302572.html",
+      "previousSplit": null
+    },
+    {
+      "date": "2023-01-30",
+      "metric": "antigen",
+      "value": 0.022,
+      "positive": 2848,
+      "tests": 132000,
+      "kind": "reported-anchor",
+      "split": "holdout",
+      "source": "https://www.chinacdc.cn/jksj/xgbdyq/202411/t20241112_302573.html",
+      "previousSplit": null
     }
   ],
   "surveyPopulation": 1409778724,
@@ -1120,7 +1283,7 @@
     "核酸/抗原曲线由论文作者从中疾控图中数字化，存在读图误差；不当作逐例登记。",
     "在线调查有选择与自报偏倚；恢复指症状消失，不是实验室确认免疫。",
     "住院和重症是当日在院存量，死亡是在院每日流量；均不等于全国所有感染或死亡。",
-    "保留 1 月 9 日以后 PCR、12 月 23 日以后抗原和 1 月 30 日临床点作为留出检验。"
+    "本版抗原训练延长至 1 月 8 日，原 12 月 23 日至 1 月 8 日留出点改为训练并保留 previousSplit；1 月 9 日后抗原/PCR 及 1 月 30 日临床指标留出；新增 1 月 19/26 日真实在院人数用于拟合尾部，同期重症仅用于核对。数据已用于结构选择，属于回顾检验。"
   ],
   "sha256": {
     "cases.csv": "29e4204af196516c67d19ad5e03323f69c7e471f53b460635ddbd880b6d2f68b",

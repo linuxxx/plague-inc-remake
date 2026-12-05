@@ -20,9 +20,15 @@ test('actual 175-region game reproduces fitted China baseline through Jan 31',()
  assert(JSON.stringify(s).length<3500000);
 });
 
-test('historical observations do not force infection or clinical state',()=>{
- const base=run(create('pathogen')),records=D.records;D.records=[];
- try{const alternate=run(create('pathogen'));assert.deepEqual(copy(alternate.cs),copy(base.cs).map(c=>{if(c.wave)c.wave.reported=0;return c;}));}
+test('observed positive rates and hospital counts never force the simulated game',()=>{
+ const base=run(create('pathogen')),records=D.records;D.records=records.map(r=>({...r,value:0,positive:0}));
+ try{const alternate=run(create('pathogen'));assert.deepEqual(copy(alternate.cs),copy(base.cs));assert.deepEqual(copy(alternate.chinaHistory),copy(base.chinaHistory));}
+ finally{D.records=records;}
+});
+
+test('known sampling volumes affect antigen observation, not disease compartments',()=>{
+ const baseline=run(create('pathogen')),records=D.records;D.records=records.map(r=>r.metric==='antigen'?{...r,tests:r.tests*2}:r);
+ try{const changed=run(create('pathogen'));const c=changed.cs[changed.origin],b=baseline.cs[baseline.origin];assert.deepEqual(copy(c.g),copy(b.g));assert(c.wave.antigen<b.wave.antigen);assert.equal(c.dead,b.dead);}
  finally{D.records=records;}
 });
 
@@ -48,10 +54,14 @@ test('winter checkpoint survives save/resume and rejects malformed wave data',()
 test('fitting report recomputes errors and clearly separates endpoints and holdouts',()=>{
  const byDay=new Map(F.baseline.map(r=>[r.day,r]));
  for(const metric of F.metrics){const rows=D.records.filter(r=>r.metric===metric.metric&&r.split===metric.split);assert.equal(rows.length,metric.n);close(Math.sqrt(rows.reduce((sum,r)=>sum+(byDay.get(S.dayOf(r.date))[r.metric]-r.value)**2,0)/rows.length),metric.rmse);}
- assert.equal(D.records.length,116);assert.equal(D.records.filter(r=>r.split==='holdout').length,49);
+ assert.equal(D.records.length,121);assert.equal(D.records.filter(r=>r.split==='holdout').length,35);
  assert(D.records.every(r=>/^https:\/\//.test(r.source)));
  const p=F.peaks.find(r=>r.metric==='pcr');assert.equal(p.errorDays,0);
- assert(F.metrics.find(r=>r.metric==='antigen'&&r.split==='holdout').rmse>.05,'poorly identified antigen endpoint must remain disclosed');
+ assert(F.metrics.find(r=>r.metric==='antigen'&&r.split==='holdout').rmse<.03);
+ assert(F.metrics.find(r=>r.metric==='hospital'&&r.split==='holdout').relativeRMSE<.08);
+ for(const comparison of F.comparison.metrics.filter(r=>['antigen','hospital'].includes(r.metric)))assert(comparison.currentRMSE<comparison.previousRMSE*.5);
+ assert.equal(D.records.filter(r=>r.previousSplit==='holdout'&&r.split==='train').length,17,'reused holdouts must be disclosed');
+ assert(F.bounds.some(r=>r.parameter==='hospitalLongStay'&&r.atBoundary),'long-stay identification limit must be disclosed');
 });
 
 test('no-intervention response role follows same China calibration before any decision',()=>{
@@ -59,4 +69,22 @@ test('no-intervention response role follows same China calibration before any de
  assert.deepEqual(copy(a.chinaHistory),copy(b.chinaHistory));assert(b.budget>0);
  const pre=W.phenotype(S.dayOf('2022-11-10')),post=W.phenotype(S.dayOf('2022-12-07'));
  assert(post.beta>pre.beta);assert.equal(b.cs[b.origin].pol.codes,false);
+});
+
+test('short and long hospital cohorts conserve people through discharge changes',()=>{
+ const {CovidCalibration:C}=ctx.window,s=create('pathogen'),g=copy(s.cs[s.origin].g[0]);
+ for(const k of S.fields)g[k]=0;g.h=0;g.pop=1000;g.hRecover=g.hLong1=500;g.h=1000;
+ g.riskInitialized=false;g.vi=g.vh=g.vs=g.vd=0;
+ const clinical=W.clinical(g,S.dayOf('2023-01-13')),v=W.phenotype(S.dayOf('2023-01-13'));
+ assert(clinical.dischargeRate>W.clinical(g,S.dayOf('2023-01-05')).dischargeRate);
+ for(let i=0;i<100;i++){C.progress(g,v,{clinical});close(S.fields.reduce((a,k)=>a+g[k],0),1000);assert(S.fields.every(k=>g[k]>=0));}
+ assert(g.r>900);assert(g.hLong1+g.hLong2+g.hLong3>g.hRecover+g.hRecover2+g.hRecover3);
+ assert.equal(g.d,0,'recovery-only ward cohorts cannot spontaneously die');
+});
+
+test('current antigen rates do not read future sampling volumes',()=>{
+ const a=create('pathogen'),records=D.records;for(let i=0;i<75;i++)S.step(a);
+ D.records=records.map(r=>S.dayOf(r.date)>a.day?{...r,tests:1}:r);
+ try{const b=create('pathogen');for(let i=0;i<75;i++)S.step(b);assert.deepEqual(copy(b.chinaHistory),copy(a.chinaHistory));}
+ finally{D.records=records;}
 });
