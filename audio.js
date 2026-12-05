@@ -138,6 +138,17 @@
     ane: [...heartbeats([0, 0.47], 0.095, 72), breath(0.16, 0.35, 0.97)],
     imm: [breath(0, 0.30, 1.04), ...heartbeats([0.28, 0.87], 0.115, 84)]
   };
+  const SYMPTOM_ALIASES = {cough:'cou',cough2:'cou',sneeze:'sne',fever:'fev',throat:'cou',fatigue:'mus',lung:'pne',breathless:'pne',hypoxemia:'pne',resp_failure:'pne',terminal:'pne',cardiac:'hea',critical:'hea'};
+  const EVOLUTION_CUES = {
+    air:[{shape:'noise',filter:['bandpass',1450,0.8],level:0.16,attack:0.015,duration:0.23},{shape:'triangle',pitch:350,endPitch:780,level:0.10,duration:0.24,delay:0.04}],
+    water:[{shape:'sine',pitch:720,endPitch:520,level:0.10,duration:0.11},{shape:'sine',pitch:930,endPitch:760,level:0.09,duration:0.13,delay:0.11},{shape:'sine',pitch:1180,endPitch:950,level:0.08,duration:0.16,delay:0.22}],
+    livestock:[{shape:'triangle',pitch:110,endPitch:78,filter:['lowpass',260,0.7],level:0.14,duration:0.15},{shape:'triangle',pitch:145,endPitch:96,filter:['lowpass',320,0.7],level:0.12,duration:0.16,delay:0.14}],
+    rodent:[{shape:'noise',filter:['bandpass',620,1.2],level:0.11,duration:0.09},{shape:'triangle',pitch:250,endPitch:180,level:0.09,duration:0.13,delay:0.08}],
+    insect:[{shape:'sawtooth',pitch:1450,endPitch:2050,filter:['bandpass',1900,1.2],level:0.07,duration:0.22},{shape:'sine',pitch:1100,endPitch:700,level:0.07,duration:0.17,delay:0.16}],
+    blood:heartbeats([0,0.24],0.11,76),
+    ability:[{shape:'triangle',pitch:280,endPitch:440,level:0.09,duration:0.16},{shape:'sine',pitch:680,endPitch:1180,level:0.08,duration:0.23,delay:0.08},{pitch:1380,endPitch:1120,level:0.045,duration:0.19,delay:0.16}],
+    demon:[{shape:'triangle',pitch:146,endPitch:102,level:0.12,duration:0.38},{shape:'sawtooth',pitch:233,endPitch:196,filter:['lowpass',420,0.8],level:0.07,duration:0.48,delay:0.1},{shape:'sine',pitch:311,endPitch:294,level:0.045,duration:0.52,delay:0.19}]
+  };
 
   const musicVoices = new Set();
   const symptomVoices = new Set();
@@ -581,7 +592,8 @@
   window.GameAudio = {
     unlock: unlock,
     play: function (name) { playCue(CUES[name], false); },
-    playSymptom: function (nodeId, manual) { playCue(SYMPTOM_CUES[nodeId], true, manual); },
+    playEvolution: function (kind) { playCue(EVOLUTION_CUES[kind]||CUES.evolve,false); },
+    playSymptom: function (nodeId, manual) { var cue=nodeId.indexOf('dm_')===0?EVOLUTION_CUES.demon:SYMPTOM_CUES[nodeId]||SYMPTOM_CUES[SYMPTOM_ALIASES[nodeId]]||SYMPTOM_CUES.imm;playCue(cue,true,manual); },
     setMuted: function (value) {
       muted = Boolean(value);
       if (muted) {

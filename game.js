@@ -537,7 +537,7 @@ function closeEvolutionObservations(s) {
       var deaths = observation.after[2] - observation.before[2];
       var elapsed = Math.max(0,(s.covid||s.demon) ? s.day-observation.start : Math.min(EVOLUTION_OBSERVATION_DAYS,s.day-observation.start));
       addNews(s,observation.name + '：' + Math.floor(elapsed) + '天' + (observation.pathway ? '新增 ' + transmissionRateText(observation.pathwayAdded) + '，' : s.covid ? '进化后记录（含同期防控与其他变化），' : '观察，')
-        + '当前感染 ' + (change >= 0 ? '+' : '−') + transmissionRateText(Math.abs(change)) + (deaths > 0 ? '，死亡 +' + transmissionRateText(deaths) : '') + '。');
+        + '当前感染 ' + (change >= 0 ? '+' : '−') + transmissionRateText(Math.abs(change)) + (deaths > 0 ? '，死亡 +' + transmissionRateText(deaths) : '') + '。', false);
     }
   });
   var completed = 0;
@@ -581,7 +581,9 @@ function buyNode(s, id) {
   if (node.pathway === 'water') feedback = '：水源积累加快，新增将逐步提速。';
   else if (node.pathway) feedback = '：新增速率 ' + transmissionRateText(speedBefore) + '→' + transmissionRateText(speedAfter) + '/天。';
   if (observe && !s.firstHumanCase) feedback = '：动物传播已增强，人群传播在首例出现后生效。';
-  addNews(s,node.n + feedback);
+  // Keep evolution notes in the data log, while the direct response is the
+  // matched sound and map animation rather than an interrupting news toast.
+  addNews(s,node.n + feedback, false);
   if(beforeImpact)GameEvolution.record(s,node,beforeImpact);
   return true;
 }
@@ -1514,22 +1516,51 @@ if (typeof document !== 'undefined') (function(){
     var node = NODES.find(function(n){ return n.id === id; });
     if (!node) return;
     if (node.cat === 'sym') playSymptom(id, true);
+    else if (audio && audio.playEvolution) audio.playEvolution(node.cat==='tra'?(node.pathway||'air'):'ability');
     else if (audio) audio.play('evolve');
-    var feedback = document.getElementById('evolutionFeedback');
-    if (feedback) {
-      feedback.textContent = '进化成功：' + node.n + ' · 效果已生效';
-      feedback.hidden = false;
-      feedback.classList.remove('is-visible');
-      void feedback.offsetWidth;
-      feedback.classList.add('is-visible');
-      clearTimeout(evolutionFeedbackTimer);
-      evolutionFeedbackTimer = setTimeout(function(){ feedback.classList.remove('is-visible'); feedback.hidden = true; }, 2300);
-    }
+    showEvolutionMapEffect(node);
     lastAircraftFrame = null;
     if (guide && S.started) guide.setStage('done');
     if (challenge && S.started) challenge.purchase(node.cat, S.day, Math.floor(S.dna));
   }
-  var evolutionFeedbackTimer;
+  var symptomScenes = {
+    cou:{face:'😷',pose:'cough'},sne:{face:'🤧',pose:'sneeze'},
+    fev:{face:'🥵',pose:'fever'},pne:{face:'😮‍💨',pose:'breath'},
+    vom:{face:'🤢',pose:'sick'},dia:{face:'😣',pose:'sick'},
+    throat:{face:'😷',pose:'cough'},cough2:{face:'😷',pose:'cough'},
+    breathless:{face:'😮‍💨',pose:'breath'},hypoxemia:{face:'😮‍💨',pose:'breath'},
+    resp_failure:{face:'😮‍💨',pose:'breath'},terminal:{face:'😵',pose:'sick'},
+    fatigue:{face:'😫',pose:'sick'},cardiac:{face:'💔',pose:'sick'},
+    lung:{face:'😮‍💨',pose:'breath'},critical:{face:'😵',pose:'sick'}
+  };
+  var sceneAliases={cough:'cou',sneeze:'sne',fever:'fev',lung:'pne',breathless:'pne',hypoxemia:'pne',resp_failure:'pne',terminal:'pne'};
+  function evolutionScene(node){
+    if(node.cat==='sym'){
+      if(S.demon)return {kind:'symptom',icon:'😈',call:'',pose:'demon'};
+      var key=node.id.replace(/^cv_/,''),scene=symptomScenes[key]||symptomScenes[sceneAliases[key]];
+      return {kind:'symptom',icon:scene?scene.face:node.ic,pose:scene?scene.pose:'sick'};
+    }
+    if(node.cat==='tra')return {kind:'route',icon:node.ic,call:'',pose:'route'};
+    return {kind:'ability',icon:node.ic,call:'',pose:'ability'};
+  }
+  function showEvolutionMapEffect(node){
+    var layer=document.getElementById('evolutionEffects');
+    if(!layer||!W||!S.started)return;
+    var infected=S.cs.filter(function(country){return country.inf>0;});
+    var choices=infected.length?infected:(S.motherCountry>=0?[S.cs[S.motherCountry]]:[]);
+    if(!choices.length)return;
+    var index=Math.max(0,(S.evolutionPurchases||[]).length-1)%choices.length;
+    var country=choices[index],point=project(country.x,country.y),scene=evolutionScene(node);
+    var effect=document.createElement('div');effect.className='map-evolution-fx fx-'+scene.kind+' fx-'+scene.pose;
+    effect.style.left=point[0]+'px';effect.style.top=point[1]+'px';
+    var aura=document.createElement('span');aura.className='map-evolution-aura';
+    var figure=document.createElement('span');figure.className='map-evolution-figure';
+    if(scene.kind==='symptom')figure.innerHTML='<svg viewBox="0 0 56 76" role="presentation"><ellipse cx="30" cy="72" rx="16" ry="3" fill="#071018" opacity=".46"/><path d="M25 43 20 52l-2 16h9l5-15 4 15h9l-2-19-7-10Z" fill="#344b5d" stroke="#172635" stroke-width="2" stroke-linejoin="round"/><path d="M21 28q-7 3-6 12l4 9q9 4 19-1l4-14q-3-7-10-7Z" fill="#a84f49" stroke="#582f35" stroke-width="2" stroke-linejoin="round"/><circle cx="29" cy="17" r="10" fill="#edbd98" stroke="#725049" stroke-width="1.5"/><path d="M19 17q1-12 11-12 8 0 10 9l-5-2-4-4-5 5Z" fill="#45353b"/><path d="M37 31q5-3 8-8l5 2-7 11q-4 4-9 1l-7-7 3-4Z" fill="#edbd98" stroke="#725049" stroke-width="1.4" stroke-linejoin="round"/><path d="M24 17h.1m9 0h.1M30 18l-2 3 3 1" fill="none" stroke="#47343a" stroke-width="1.5" stroke-linecap="round"/><path d="M34 24q3 2 5 0" fill="none" stroke="#9f554e" stroke-width="1.5" stroke-linecap="round"/><path d="M42 17q5-3 7 0m-5 4q5-2 7 1" fill="none" stroke="#dff4ff" stroke-width="2" stroke-linecap="round"/></svg>';
+    else figure.textContent=scene.icon;
+    var face=document.createElement('span');face.className='map-evolution-face';face.textContent=scene.kind==='symptom'?scene.icon:'';
+    effect.append(aura,figure,face);layer.appendChild(effect);
+    window.setTimeout(function(){effect.remove();},2400);
+  }
   function animatePurchasedNode(id){
     var node = grid.querySelector('.node[data-id="' + id + '"]');
     if (!node) return;
@@ -2555,6 +2586,7 @@ if (typeof document !== 'undefined') (function(){
   });
   var demonResume=document.getElementById('demonResume');
   try{demonResume.hidden=!localStorage.getItem(DemonGame.KEY);}catch(_){}
+  document.getElementById('resumeSaves').hidden=covidResume.hidden&&demonResume.hidden;
   demonResume.addEventListener('click',function(){
     try{S=DemonGame.restore(localStorage.getItem(DemonGame.KEY));}catch(error){document.getElementById('covidBoot').textContent=error.message;return;}
     setMobilePanel(false);lastOver=false;nodeSig='';availabilitySig='';cat='tra';picked=S.motherCountry;showInfo=-1;bubbleClock=0;lastT=0;
