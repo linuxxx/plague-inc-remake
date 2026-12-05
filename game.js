@@ -1515,13 +1515,19 @@ if (typeof document !== 'undefined') (function(){
   function evolutionPurchasedFeedback(id){
     var node = NODES.find(function(n){ return n.id === id; });
     if (!node) return;
-    if (node.cat === 'sym') playSymptom(id, true);
-    else if (audio && audio.playEvolution) audio.playEvolution(node.cat==='tra'?(node.pathway||'air'):'ability');
-    else if (audio) audio.play('evolve');
-    showEvolutionMapEffect(node);
+    playEvolutionScene(node);
     lastAircraftFrame = null;
     if (guide && S.started) guide.setStage('done');
     if (challenge && S.started) challenge.purchase(node.cat, S.day, Math.floor(S.dna));
+  }
+
+  function playEvolutionScene(node){
+    var pose = EvolutionScenes.forNode(node);
+    if ((pose === 'whisper' || pose === 'possession') && audio) audio.playEvolution(pose);
+    else if (node.cat === 'sym') playSymptom(node.id, true);
+    else if (audio && audio.playEvolution) audio.playEvolution(node.cat==='tra'?(node.pathway||'air'):'ability');
+    else if (audio) audio.play('evolve');
+    showEvolutionMapEffect(node, pose);
   }
   var symptomScenes = {
     cou:{face:'😷',pose:'cough'},sne:{face:'🤧',pose:'sneeze'},
@@ -1543,7 +1549,7 @@ if (typeof document !== 'undefined') (function(){
     if(node.cat==='tra')return {kind:'route',icon:node.ic,call:'',pose:'route'};
     return {kind:'ability',icon:node.ic,call:'',pose:'ability'};
   }
-  function showEvolutionMapEffect(node){
+  function showEvolutionMapEffect(node, pose){
     var layer=document.getElementById('evolutionEffects');
     if(!layer||!W||!S.started)return;
     var infected=S.cs.filter(function(country){return country.inf>0;});
@@ -1552,13 +1558,22 @@ if (typeof document !== 'undefined') (function(){
     var index=Math.max(0,(S.evolutionPurchases||[]).length-1)%choices.length;
     var country=choices[index],point=project(country.x,country.y),scene=evolutionScene(node);
     var effect=document.createElement('div');effect.className='map-evolution-fx fx-'+scene.kind+' fx-'+scene.pose;
-    effect.style.left=point[0]+'px';effect.style.top=point[1]+'px';
+    effect.style.left=Math.min(layer.clientWidth-45,Math.max(45,point[0]))+'px';
+    effect.style.top=Math.min(layer.clientHeight-15,Math.max(78,point[1]))+'px';
     var aura=document.createElement('span');aura.className='map-evolution-aura';
     var figure=document.createElement('span');figure.className='map-evolution-figure';
-    if(scene.kind==='symptom')figure.innerHTML='<svg viewBox="0 0 56 76" role="presentation"><ellipse cx="30" cy="72" rx="16" ry="3" fill="#071018" opacity=".46"/><path d="M25 43 20 52l-2 16h9l5-15 4 15h9l-2-19-7-10Z" fill="#344b5d" stroke="#172635" stroke-width="2" stroke-linejoin="round"/><path d="M21 28q-7 3-6 12l4 9q9 4 19-1l4-14q-3-7-10-7Z" fill="#a84f49" stroke="#582f35" stroke-width="2" stroke-linejoin="round"/><circle cx="29" cy="17" r="10" fill="#edbd98" stroke="#725049" stroke-width="1.5"/><path d="M19 17q1-12 11-12 8 0 10 9l-5-2-4-4-5 5Z" fill="#45353b"/><path d="M37 31q5-3 8-8l5 2-7 11q-4 4-9 1l-7-7 3-4Z" fill="#edbd98" stroke="#725049" stroke-width="1.4" stroke-linejoin="round"/><path d="M24 17h.1m9 0h.1M30 18l-2 3 3 1" fill="none" stroke="#47343a" stroke-width="1.5" stroke-linecap="round"/><path d="M34 24q3 2 5 0" fill="none" stroke="#9f554e" stroke-width="1.5" stroke-linecap="round"/><path d="M42 17q5-3 7 0m-5 4q5-2 7 1" fill="none" stroke="#dff4ff" stroke-width="2" stroke-linecap="round"/></svg>';
+    if(pose){
+      effect.className = 'map-evolution-fx acted fx-' + pose;
+      figure.innerHTML = EvolutionScenes.art(pose);
+    } else if(scene.kind==='symptom')figure.innerHTML='<svg viewBox="0 0 56 76" role="presentation"><ellipse cx="30" cy="72" rx="16" ry="3" fill="#071018" opacity=".46"/><path d="M25 43 20 52l-2 16h9l5-15 4 15h9l-2-19-7-10Z" fill="#344b5d" stroke="#172635" stroke-width="2" stroke-linejoin="round"/><path d="M21 28q-7 3-6 12l4 9q9 4 19-1l4-14q-3-7-10-7Z" fill="#a84f49" stroke="#582f35" stroke-width="2" stroke-linejoin="round"/><circle cx="29" cy="17" r="10" fill="#edbd98" stroke="#725049" stroke-width="1.5"/><path d="M19 17q1-12 11-12 8 0 10 9l-5-2-4-4-5 5Z" fill="#45353b"/><path d="M37 31q5-3 8-8l5 2-7 11q-4 4-9 1l-7-7 3-4Z" fill="#edbd98" stroke="#725049" stroke-width="1.4" stroke-linejoin="round"/><path d="M24 17h.1m9 0h.1M30 18l-2 3 3 1" fill="none" stroke="#47343a" stroke-width="1.5" stroke-linecap="round"/><path d="M34 24q3 2 5 0" fill="none" stroke="#9f554e" stroke-width="1.5" stroke-linecap="round"/><path d="M42 17q5-3 7 0m-5 4q5-2 7 1" fill="none" stroke="#dff4ff" stroke-width="2" stroke-linecap="round"/></svg>';
     else figure.textContent=scene.icon;
-    var face=document.createElement('span');face.className='map-evolution-face';face.textContent=scene.kind==='symptom'?scene.icon:'';
-    effect.append(aura,figure,face);layer.appendChild(effect);
+    var face=document.createElement('span');face.className='map-evolution-face';face.textContent=!pose && scene.kind==='symptom'?scene.icon:'';
+    effect.append(aura,figure,face);layer.replaceChildren(effect);
+    if (pose && mobilePanelOpen && mobilePanelQuery.matches) {
+      var copy = effect.cloneNode(true);
+      document.getElementById('mobileScene').replaceChildren(copy);
+      window.setTimeout(function(){copy.remove();},2400);
+    }
     window.setTimeout(function(){effect.remove();},2400);
   }
   function animatePurchasedNode(id){
@@ -2078,7 +2093,7 @@ if (typeof document !== 'undefined') (function(){
            + '<div class="upgrade-group-cards">';
       nodes.forEach(function(n){
         var owned = ownedNode(S, n.id);
-        var replaySound = owned && n.cat === 'sym' && !S.over;
+        var replaySound = owned && (n.cat === 'sym' || EvolutionScenes.forNode(n)) && !S.over;
         var cost = nodeCost(S, n);
         var lock = owned ? '' : nodeLockReason(S, n, cost);
         var unlocked = nodeUnlocked(S, n);
@@ -2113,7 +2128,7 @@ if (typeof document !== 'undefined') (function(){
           explanation = '等级已解锁，还缺 ' + missing + ' 点基因点数';
         }
         if (S.over && !owned && unlocked) { reason = '本局结束'; explanation = '本局已结束，无法继续升级'; }
-        if (replaySound) explanation = '播放' + n.n + '音效';
+        if (replaySound) explanation = '重播' + n.n + '动作和音效';
         var effect = evolutionEffectText(n, S);
         var label = n.n + '，' + state + (effect ? '，' + effect : '') + (explanation ? '，' + explanation : '') + (owned ? '' : '，需要 ' + cost + ' 点');
         html += '<div class="node-wrap"><button type="button" class="node '+cls+'" data-id="'+n.id+'" data-unlocked="'+unlocked+'"'
@@ -2141,8 +2156,8 @@ if (typeof document !== 'undefined') (function(){
         if (S.over) return;
         var id = this.dataset.id;
         var selectedNode = NODES.find(function(n){ return n.id === id; });
-        if (selectedNode && selectedNode.cat === 'sym' && ownedNode(S, id)) {
-          playSymptom(id, true);
+        if (selectedNode && (selectedNode.cat === 'sym' || EvolutionScenes.forNode(selectedNode)) && ownedNode(S, id)) {
+          playEvolutionScene(selectedNode);
           return;
         }
         var trackChallenge = challenge && S.started;
@@ -2525,7 +2540,11 @@ if (typeof document !== 'undefined') (function(){
       diffBtns[k].classList.toggle('on', selected);
       diffBtns[k].setAttribute('aria-pressed', String(selected));
     }
-    diffNote.textContent = chosen==='covid'?'难度影响进化价格；新局从中国36例起步，跨地区扩散需要进化。临床参考中国资料，其他地区为背景模拟。':DIFFICULTIES[diffSel].note;
+    diffNote.textContent = chosen==='covid'?'难度影响进化价格；新局从中国36例起步，跨地区扩散需要进化。临床参考中国资料，其他地区为背景模拟。':chosen==='demon'?{
+      easy:'附身从一名宿主开始。简单难度提供完整的扩张奖励。',
+      normal:'扩张奖励为简单的 82%。留意驱魔进度，在拓展路线和干扰研发之间分配 DNA。',
+      hard:'扩张奖励为简单的 65%，驱魔研发更快。提前为下一项能力留出 DNA。'
+    }[diffSel]:DIFFICULTIES[diffSel].note;
   }
 
   for (var d1 = 0; d1 < diffBtns.length; d1++){

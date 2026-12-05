@@ -4,6 +4,12 @@
 (function(root){
 'use strict';
 const D=root.DemonData,L=root.DemonLocale,KEY='plague-inc-demon-v1',num=x=>Number(x)||0,split=x=>typeof x==='string'?x.split(',').filter(Boolean):[];
+// Campaign pacing is fixed when a new save starts. Earlier saves use original pacing.
+const pacing = {
+ easy: {income: 1, research: 1},
+ normal: {income: .82, research: 30},
+ hard: {income: .65, research: 65}
+};
 const prefix=id=>'dm_'+id;
 const nodes=D.nodes.map(n=>({id:prefix(n.id),demonId:n.id,scenario:'demon',n:L.names[n.name][0],originalName:n.name,cat:{transmission:'tra',symptom:'sym',ability:'abi'}[n.grid_type],group:L.names[n.name][1],ic:{transmission:'👁️',symptom:'👹',ability:'⛧'}[n.grid_type],c:Math.abs(n.cost),systemLevel:1,req:split(n.tech_requirement_and).map(prefix),reqAny:split(n.tech_requirement_or).map(prefix),desc:'即时效果：'+({transmission:'加强宿主链接与传播。',symptom:'降低宿主康复速度并增加致死风险。',ability:'减慢驱魔解药研发。'}[n.grid_type])+'原文：'+n.description,raw:n}));
 const byName=name=>nodes.find(n=>n.originalName===name),has=(s,name)=>!!s.owned[byName(name)?.id];
@@ -23,7 +29,7 @@ function effects(s){
 function stats(s){const e=effects(s);return {inf:Math.max(0,e.inf),sev:Math.max(0,e.sev),let:Math.max(0,e.let),mut:Math.max(0,e.mutation)/100};}
 function totals(s){s.inf=0;s.dead=0;s.recovered=0;s.ctryCount=0;s.uniqueInfected=0;s.reportedCount=0;s.dailyNew=0;for(const c of s.cs){s.inf+=c.inf;s.dead+=c.dead;s.ctryCount+=+c.everInf;s.uniqueInfected+=Math.max(c.uniqueInfected||0,c.inf+c.dead);s.dailyNew+=c.demonLocal.newCases||0;if(c.reportedAt!==null)s.reportedCount++;}s.peakShare=Math.max(s.peakShare,s.inf/s.totalPop);}
 function initialize(s){
- s.scenario='demon';s.demon={version:1,rng:(Math.random()*4294967296)>>>0,remainder:0,earned:0,work:0,eventEffects:{},events:[],eventLog:[],ending:null};
+ s.scenario='demon';s.demon={version:1,campaignPacing:1,rng:(Math.random()*4294967296)>>>0,remainder:0,earned:0,work:0,eventEffects:{},events:[],eventLog:[],ending:null};
  s.firstHumanCase=true;s.originType='human';s.strategy=null;s.named=true;s.name=s.pendingName||'Irratus';s.cure=0;s.cureOn=false;
  for(const c of s.cs)c.demonLocal={inf:0,sev:0,let:0,order:1,research:0,corpse:.3,allow:true,actions:[],eligibleDays:{},newCases:0};
  const c=s.cs[s.motherCountry];c.inf=1;c.everInf=true;c.firstCaseAt=0;
@@ -77,7 +83,14 @@ function rate(s,c,e,incoming=0){const q=c.demonLocal,living=Math.max(1e-9,c.pop-
  const recovery=.0008*Math.pow(.65,nodes.filter(n=>s.owned[n.id]&&n.cat==='sym').length),exit=c.inf*(1-Math.exp(-fatal-recovery));
  return {newCases:infect,deaths:exit*fatal/(fatal+recovery),recovered:exit*recovery/(fatal+recovery),beta,recovery,fatal};
 }
-function researchRate(s,e=effects(s)){const living=root.GameResearch.capacity(s),allocation=s.cs.reduce((a,c)=>a+c.pop*(.1+Math.max(0,c.demonLocal.research))*Math.max(0,Math.min(1,c.demonLocal.order)),0)/s.totalPop;return (.12+Math.max(0,e.sev)*.004)*(s.rules.cureMul/1.68)*living*(.5+allocation)*e.researchFactor/Math.max(1,1+e.inefficiency)/Math.max(.1,e.requirement);}
+function researchRate(s, e=effects(s)) {
+ const staff = root.GameResearch.capacity(s);
+ const allocation = s.cs.reduce((sum,c) => sum + c.pop * (.1 + Math.max(0,c.demonLocal.research))
+   * Math.max(0,Math.min(1,c.demonLocal.order)), 0) / s.totalPop;
+ const pace = s.demon.campaignPacing ? pacing[s.diff].research : 1;
+ return pace * (.12 + Math.max(0,e.sev)*.004) * (s.rules.cureMul/1.68) * staff
+   * (.5+allocation) * e.researchFactor / Math.max(1,1+e.inefficiency) / Math.max(.1,e.requirement);
+}
 function incoming(s,c,e){const weight=k=>Math.max(1,s.cs.reduce((n,x)=>n+x[k],0)),travel=k=>s.cs.reduce((n,x)=>n+(!x[k+'C']?x.inf/Math.max(1e-9,x.pop-x.dead)*x[k]:0),0)/weight(k);const land=c.nb.filter(i=>s.cs[i]&&!s.cs[i].landC).reduce((a,i)=>a+s.cs[i].inf/Math.max(1e-9,s.cs[i].pop-s.cs[i].dead),0)/Math.max(1,c.nb.length);return ((!c.airC?travel('air')*c.air*Math.max(0,e.air)*.00002:0)+(!c.seaC?travel('sea')*c.sea*Math.max(0,e.sea)*.00002:0)+(!c.landC?land*Math.max(0,e.land)*.00004:0))*c.pop;}
 function snapshot(s,c){const e=effects(s),r=rate(s,c,e,incoming(s,c,e));return {dailyNew:r.newCases,dailyDeaths:r.deaths,dailyRecovered:r.recovered,netDaily:r.newCases-r.deaths-r.recovered,components:[{id:'air',daily:r.newCases}]};}
 function step(s){s.day++;let e=effects(s);totals(s);
@@ -91,7 +104,15 @@ function step(s){s.day++;let e=effects(s);totals(s);
  if(c.inf>=1&&!c.everInf){c.everInf=true;c.firstCaseAt=s.day;}if(s.cureOn&&c.inf>=100){c.reportedAt=c.reportedAt??s.day;c.responseLevel=1;}
  if(r.newCases>=1)s.localTransmissionEvents.push({pathway:'air',country:c.i});
  }
- totals(s);const earned=Math.floor(num(D.global.infected_points_pot_change)*Math.log2(1+s.uniqueInfected)+Math.max(0,s.ctryCount-1)*1.2+60*s.dead/s.totalPop),reward=Math.max(0,earned-s.demon.earned);s.demon.earned=Math.max(earned,s.demon.earned);root.creditDna(s,reward);s.dnaBubbleReserve+=reward*.3;
+ totals(s);
+ const income = s.demon.campaignPacing ? pacing[s.diff].income : 1;
+ const expansion = num(D.global.infected_points_pot_change)*Math.log2(1+s.uniqueInfected)
+   + Math.max(0,s.ctryCount-1)*1.2 + 60*s.dead/s.totalPop;
+ const earned = Math.floor(income * expansion);
+ const reward = Math.max(0, earned - s.demon.earned);
+ s.demon.earned += reward;
+ root.creditDna(s,reward);
+ s.dnaBubbleReserve += reward*.3;
  if(e.mutation>0&&random(s)<Math.min(.3,e.mutation*.002)){const available=nodes.filter(n=>n.cat==='sym'&&!s.owned[n.id]&&!lock(s,n));if(available.length){const n=available[Math.floor(random(s)*available.length)];s.owned[n.id]=1;root.addNews(s,'恐惧引发突变：'+n.n+' 已自动进化。');}}
  e=effects(s);s.cureRate=s.cureOn?researchRate(s,e):0;s.demon.work+=s.cureRate*Math.max(.1,e.requirement);s.cure=Math.min(100,s.demon.work/Math.max(.1,e.requirement));events(s);
  const healthy=Math.max(0,s.totalPop-s.inf-s.dead);

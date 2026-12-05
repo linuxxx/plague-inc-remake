@@ -1,0 +1,45 @@
+/* Each movement has a distinct silhouette even with sound muted. */
+.map-evolution-fx.acted { width:92px; height:96px; animation:scene-enter .15s ease-out both, scene-exit .36s ease-in 2s forwards }
+.acted .map-evolution-figure { bottom:3px; animation:none }
+.acted .map-evolution-figure svg { width:88px; height:92px }
+.actor-torso { transform-origin:38px 50px }
+.actor-arm { transform-origin:40px 34px }
+.actor-eye { opacity:0 }
+.fx-cough.acted .map-evolution-figure,.fx-fever.acted .map-evolution-figure { animation:none }
+.fx-cough .actor-torso { animation:cough-bow 1.55s ease-in-out both }
+.fx-cough .actor-arm { animation:cover-mouth 1.55s ease both }
+.fx-cough .breath-lines { transform-origin:51px 26px; animation:cough-air .45s ease-out .23s 2 both }
+.fx-fever .actor-torso { animation:fever-chills .18s ease-in-out .22s 10 alternate both }
+.fx-fever .actor-arm { animation:hold-forehead .36s ease-out both }
+.fx-whisper .spirit { animation:lean-close 1.85s ease both }
+.fx-whisper .actor-head { transform-origin:39px 28px; animation:listen 1.85s ease both }
+.fx-whisper .whisper-lines { animation:whisper-wave .55s ease .3s 3 both }
+.fx-possession .spirit { animation:enter-host 1.05s ease-in both }
+.fx-possession .actor-body { transform-origin:40px 75px; animation:host-seized 2s ease both }
+.fx-possession .actor-arm { animation:arm-seized 2s ease both }
+.fx-possession .actor-eye { animation:eye-wakes 2s ease both }
+.fx-possession .map-evolution-aura,.fx-whisper .map-evolution-aura { border-color:#d6a6ee; background:#af70e329 }
+@keyframes scene-enter { from { opacity:0 } to { opacity:1 } }
+@keyframes scene-exit { to { opacity:0 } }
+@keyframes cough-bow { 0%,100% {transform:rotate(4deg)} 23%,55% {transform:rotate(42deg)} 36%,72% {transform:rotate(19deg)} }
+@keyframes cover-mouth { 0%,100% {transform:rotate(42deg)} 17%,77% {transform:rotate(0)} }
+@keyframes cough-air { from {opacity:0;transform:translate(-3px,12px) scale(.65)} 25% {opacity:.9} to {opacity:0;transform:translate(10px,14px)} }
+@keyframes hold-forehead { from {transform:rotate(38deg)} to {transform:rotate(0)} }
+@keyframes fever-chills { from {transform:translateX(-1px) rotate(-3deg)} to {transform:translateX(1px) rotate(3deg)} }
+@keyframes lean-close { 0%,100% {opacity:0;transform:translate(-9px,-4px)} 30%,76% {opacity:1;transform:translate(9px,1px)} }
+@keyframes listen { 0%,100% {transform:rotate(0)} 35%,76% {transform:rotate(-17deg)} }
+@keyframes whisper-wave { from {opacity:0;transform:translateX(-2px)} 35% {opacity:.9} to {opacity:0;transform:translateX(6px)} }
+@keyframes enter-host { from {opacity:0;transform:translate(-8px,-12px)} 40% {opacity:1} 100% {opacity:0;transform:translate(33px,28px) scale(.45)} }
+@keyframes host-seized { 0%,34%,100% {transform:none} 46% {transform:translateY(-9px) rotate(-11deg)} 56%,83% {transform:translateY(-6px) rotate(-5deg)} }
+@keyframes arm-seized { 0%,35% {transform:rotate(53deg)} 48%,86% {transform:rotate(-17deg)} 100% {transform:rotate(32deg)} }
+@keyframes eye-wakes { 0%,42%,100% {opacity:0} 52%,85% {opacity:1} }
+.mobile-scene { position:relative; height:40px; width:45px; pointer-events:none }
+.mobile-scene:empty {display:none}
+.mobile-scene .acted {left:50%!important;top:50%!important;transform:translate(-50%,-50%) scale(.52);transform-origin:center}
+@media(prefers-reduced-motion:reduce) {
+  .map-evolution-fx.acted {opacity:1}
+  .acted,.acted * {animation:none!important}
+  .fx-cough .actor-torso {transform:rotate(30deg)}
+  .fx-whisper .actor-head {transform:rotate(-14deg)}
+  .fx-possession .actor-eye {opacity:1}
+}

@@ -140,6 +140,16 @@
   };
   const SYMPTOM_ALIASES = {cough:'cou',cough2:'cou',sneeze:'sne',fever:'fev',throat:'cou',fatigue:'mus',lung:'pne',breathless:'pne',hypoxemia:'pne',resp_failure:'pne',terminal:'pne',cardiac:'hea',critical:'hea'};
   const EVOLUTION_CUES = {
+    whisper: [
+      breath(0, .25, 1.23),
+      ...rubs([.09, .28, .52], .14, 1800),
+      {shape:'noise', filter:['bandpass', 2850, 1.6], level:.09, attack:.12, duration:.36, delay:.66}
+    ],
+    possession: [
+      {shape:'sawtooth',pitch:64,endPitch:260,filter:['lowpass',470,.8],level:.15,attack:.26,duration:.64},
+      ...heartbeats([.62, .96], .26, 115),
+      {shape:'triangle',pitch:118,endPitch:47,level:.19,attack:.02,duration:.86,delay:.62}
+    ],
     air:[{shape:'noise',filter:['bandpass',1450,0.8],level:0.16,attack:0.015,duration:0.23},{shape:'triangle',pitch:350,endPitch:780,level:0.10,duration:0.24,delay:0.04}],
     water:[{shape:'sine',pitch:720,endPitch:520,level:0.10,duration:0.11},{shape:'sine',pitch:930,endPitch:760,level:0.09,duration:0.13,delay:0.11},{shape:'sine',pitch:1180,endPitch:950,level:0.08,duration:0.16,delay:0.22}],
     livestock:[{shape:'triangle',pitch:110,endPitch:78,filter:['lowpass',260,0.7],level:0.14,duration:0.15},{shape:'triangle',pitch:145,endPitch:96,filter:['lowpass',320,0.7],level:0.12,duration:0.16,delay:0.14}],
@@ -592,8 +602,8 @@
   window.GameAudio = {
     unlock: unlock,
     play: function (name) { playCue(CUES[name], false); },
-    playEvolution: function (kind) { playCue(EVOLUTION_CUES[kind]||CUES.evolve,false); },
-    playSymptom: function (nodeId, manual) { var cue=nodeId.indexOf('dm_')===0?EVOLUTION_CUES.demon:SYMPTOM_CUES[nodeId]||SYMPTOM_CUES[SYMPTOM_ALIASES[nodeId]]||SYMPTOM_CUES.imm;playCue(cue,true,manual); },
+    playEvolution: function (kind) { playCue(EVOLUTION_CUES[kind]||CUES.evolve, kind==='whisper'||kind==='possession', true); },
+    playSymptom: function (nodeId, manual) { var cue=nodeId.indexOf('dm_')===0?EVOLUTION_CUES.demon:SYMPTOM_CUES[nodeId]||SYMPTOM_CUES[SYMPTOM_ALIASES[nodeId.replace(/^cv_/, '')]]||SYMPTOM_CUES.imm;playCue(cue,true,manual); },
     setMuted: function (value) {
       muted = Boolean(value);
       if (muted) {
