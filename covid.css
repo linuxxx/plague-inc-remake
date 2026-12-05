@@ -12,3 +12,5 @@
 @media(prefers-reduced-motion:reduce){#covidRoot *{scroll-behavior:auto!important}}
 
 .cv-preset label+label{margin-top:8px}#cvPanel-sources .cv-card{margin-bottom:18px}#cvPanel-sources .cv-table td{vertical-align:top}#cvPanel-sources li{margin-bottom:8px}
+
+.cv-preset label{margin:7px 0}.cv-wave-chart{display:block;width:100%;height:auto;min-height:160px}.cv-wave-chart text{fill:#b0c2be;font:10px sans-serif}#cvChinaMetric{min-width:0;max-width:55%;padding:7px;background:#15272e;color:#eef6f3;border:1px solid #456364;border-radius:5px}.cv-wave-chart+div{margin-top:8px}@media(max-width:600px){#cvChinaCompare{padding:12px}.cv-wave-chart{min-height:135px}#cvChinaMetric{font-size:11px!important}.cv-head-actions{flex-wrap:wrap}}

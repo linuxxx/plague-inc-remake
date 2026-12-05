@@ -25,7 +25,7 @@
     isolation:{title:'Bi et al., Lancet Infectious Diseases 2020 · 深圳追踪',url:'https://doi.org/10.1016/S1473-3099(20)30287-5',design:'391 例及 1,286 名密接者的回顾性队列',population:'深圳，2020-01—02；接触追踪缩短隔离延迟，非健康码独立效应'},
     ventilation:{title:'Gettings et al., CDC MMWR 2021 · 学校通风',url:'https://www.cdc.gov/mmwr/volumes/70/wr/mm7021e1.htm',design:'169 所小学的观察性调查',population:'美国佐治亚州，2020-11—12；关联不能证明独立因果'},
     census:{title:'国家统计局 · 第七次人口普查第五号公报',url:'https://www.stats.gov.cn/sj/zxfb/202302/t20230203_1901085.html',design:'2020 年全国人口普查',population:'中国大陆人口及 60 岁以上占比'},
-    rollout:{title:'OWID 中国接种数据 · 行内保留官方通报来源',url:'https://github.com/owid/covid-19-data/blob/master/public/data/vaccinations/country_data/China.csv',design:'官方通报整理；已随游戏冻结快照',population:'2020-12—2023-01-08；累计剂次含不同疫苗程序，不能直接当作接种人数'}
+    rollout:{title:'OWID 中国接种数据 · 行内保留官方通报来源',url:'https://github.com/owid/covid-19-data/blob/master/public/data/vaccinations/country_data/China.csv',design:'官方通报整理；已随游戏冻结快照',population:'2020-12—2023-01-26；累计剂次含不同疫苗程序，不能直接当作接种人数'}
   };
   const parameters=[
     ['earlyR','早期参考 R₀',2.2,[1.4,3.9],'人/感染者','li','转换为模型单位感染者的终身二代感染数；不直接把 R₀ 当每日增幅。'],
@@ -68,13 +68,13 @@
   };
   const residual=[
     'R₀、潜伏期和部分结局来自不同研究人群，组合模型仍需外部验证；这不是对 175 个地区病例曲线的逐地拟合。',
-    '住院与 ICU 基础比例（<60 岁 1.8% / 住院的 25%，≥60 岁 14% / 35%）、跨境输入、医疗超载惩罚、资源价格与政策阈值尚未拟合。Delta 沿用早期 IFR，Omicron 使用英格兰危险比迁移，不等于中国实测 IFR。',
+    '纪事篇章及非中国地区：住院与 ICU 基础比例（<60 岁 1.8% / 住院的 25%，≥60 岁 14% / 35%）、跨境输入、医疗超载惩罚、资源价格与政策阈值尚未拟合。Delta 沿用早期 IFR，Omicron 使用英格兰危险比迁移，不等于中国实测 IFR。中国年末篇章改用上海 BA.2 年龄风险并拟合全国在院指标，详见上方专项报告。',
     '非中国地区的年龄结构、疫苗品种和接种速度为代理；中国真实接种剂次约束供给，混合疫苗程序无法精确还原为统一两剂程序。',
     '单项居家办公缺少可独立迁移的因果效果，保留情景参数；综合接触限制改用实测接触下降，二者不重复相乘。',
     '疫苗防感染随时间使用有观测端点的曲线；超过研究随访上限固定为最后端点，不继续编造指数衰减。防重症时间衰减暂不另设未经核对的常数。',
-    '症状前分舱平均 2.3 / 2 / 1.5 天、无症状传染期 6 天及相对传染性 0.7、康复免疫平均 240 天（Omicron 加速 1.5 倍）均为尚未识别的形状参数。其余病程分配只约束平均时长，未拟合完整分布。',
+    '症状前分舱平均 2.3 / 2 / 1.5 天、无症状传染期 6 天及相对传染性 0.7、纪事篇章康复免疫平均 240 天（Omicron 加速 1.5 倍）；年末篇章短窗口基线不含再感染，购买保护衰减策略会启用游戏再感染机制均为尚未识别的形状参数。其余病程分配只约束平均时长，未拟合完整分布。',
     '空气 / 近接 / 表面的 88 / 10 / 2 和场景接触分摊是显示假设；疫苗使用年龄组平均保护，尚未细分感染史与混合免疫，不能精确重现疫苗突破感染人群的选择效应。',
     '健康码通过延迟与接触追踪机制联动；赋码比例与误标数量为展示假设，不声称从真实健康码数据库推断。'
   ];
-  root.CovidEvidence={version:2,reviewed:'2026-12-05',sources,parameters,value,variants,vaccines,residual,china:{population:1411778724,olderShare:.187}};
+  root.CovidEvidence={version:3,reviewed:'2026-12-05',sources,parameters,value,variants,vaccines,residual,china:{population:1411778724,olderShare:.187}};
 })(typeof window==='undefined'?globalThis:window);

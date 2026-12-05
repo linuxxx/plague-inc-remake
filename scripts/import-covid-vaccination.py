@@ -9,7 +9,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--input', type=pathlib.Path)
 args = parser.parse_args()
 raw = args.input.read_bytes() if args.input else urllib.request.urlopen(URL, timeout=30).read()
-rows = [r for r in csv.DictReader(io.StringIO(raw.decode())) if r['date'] <= '2023-01-08']
+rows = [r for r in csv.DictReader(io.StringIO(raw.decode())) if r['date'] <= '2023-01-31']
 assert rows and all(r['location'] == 'China' for r in rows)
 assert len({r['date'] for r in rows}) == len(rows)
 assert [r['date'] for r in rows] == sorted(r['date'] for r in rows)

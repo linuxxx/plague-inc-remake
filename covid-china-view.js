@@ -1,0 +1,29 @@
+/* Presentation only: historical observations never overwrite live compartments. */
+(function(root){
+ 'use strict';
+ const D=root.CovidChinaData,F=root.CovidChinaFit,S=root.CovidSim;
+ const names={infections:'每日新增感染（模型）',reported:'新增报告病例',pcr:'核酸检测阳性率',antigen:'抗原检测阳性率',hospital:'在院人数',severe:'在院重症人数',hospitalDeaths:'每日在院相关死亡',cumulativeHospitalDeaths:'累计在院相关死亡',surveySymptomatic:'调查：有症状',surveyRecovered:'调查：已康复'};
+ const rate=k=>['pcr','antigen','surveySymptomatic','surveyRecovered'].includes(k);
+ const num=n=>n>=1e8?(n/1e8).toFixed(2)+'亿':n>=1e4?(n/1e4).toFixed(1)+'万':Math.round(n).toLocaleString('zh-CN');
+ const fmt=(k,n)=>rate(k)?(n*100).toFixed(1)+'%':num(n);
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function panel(){return `<section id="cvChinaCompare" class="cv-card"><div class="cv-map-head"><h2>中国 · 年末波次</h2><select id="cvChinaMetric" aria-label="中国疫情对照指标">${['pcr','hospital','severe','hospitalDeaths','antigen','infections'].map(k=>`<option value="${k}">${names[k]}</option>`).join('')}</select></div><div id="cvChinaPlot"></div><div id="cvChinaStatus" class="cv-muted"></div><p class="cv-muted">绿线随本局自动运行；橙点为历史对照，空心点为回顾留出数据。历史点包含未来日期，用于比较，不会决定本局结果。检测阳性率、真实感染、在院存量与在院死亡使用不同口径。</p></section>`;}
+ function chart(s,key='pcr'){
+  const rows=D.records.filter(r=>r.metric===key),live=s.chinaHistory||[],max=Math.max(1e-6,...rows.map(r=>r.value),...live.map(r=>r[key]));
+  const x=d=>50+(d-s.startDay)/(s.endDay-s.startDay)*580,y=v=>174-v/max*150;
+  const points=live.map(r=>`${x(r.day).toFixed(2)},${y(r[key]).toFixed(2)}`).join(' ');
+  return `<svg class="cv-wave-chart" viewBox="0 0 650 210" role="img" aria-label="中国${names[key]}：本局 ${live.length} 日，对照 ${rows.length} 个观测点"><path d="M50 24V174H630" stroke="#53676d" fill="none"/>${[0,.5,1].map(n=>`<text x="45" y="${y(max*n)+4}" text-anchor="end">${fmt(key,max*n)}</text>`).join('')}<path d="M${x(s.day)} 24V174" stroke="#698a7a" stroke-dasharray="3 4"/><polyline points="${points}" fill="none" stroke="#acdabc" stroke-width="2.5"/>${rows.map(r=>`<circle cx="${x(S.dayOf(r.date))}" cy="${y(r.value)}" r="3" fill="${r.split==='holdout'?'#17242c':'#e7aa78'}" stroke="#e7aa78"><title>${r.date} · ${fmt(key,r.value)} · ${r.split==='train'?'拟合点':'回顾留出点'}</title></circle>`).join('')}<text x="50" y="198">${S.dateOf(s.startDay)}</text><text x="630" y="198" text-anchor="end">${S.dateOf(s.endDay)}</text></svg>`;
+ }
+ function render(s){
+  const panel=document.getElementById('cvChinaCompare');if(!panel)return;panel.hidden=s.chapter!=='winter';if(panel.hidden)return;
+  document.getElementById('cvChinaPlot').innerHTML=chart(s,document.getElementById('cvChinaMetric').value);
+  const last=s.chinaHistory.at(-1),c=s.cs.find(c=>c.china);
+  document.getElementById('cvChinaStatus').textContent=(last?`本局中国：今日感染 ${num(last.infections)} · 在院 ${num(last.hospital)} · 重症 ${num(last.severe)} · 今日在院相关死亡估计 ${num(last.hospitalDeaths)}。 `:'疫情已自动运行，首日结束后绘制本局曲线。 ')+(s.waveChanged||c?.vaccineProduct!=='coronavac'?'当前为玩家调整情景，走势可以偏离历史。':'当前为参考情景，日期变化会自动调整社会响应。');
+ }
+ function references(){
+  const p=F.parameters;
+  const parameters=[['调整前 / 二十条后 / 新十条后 β',`${p.beta1.toFixed(3)} / ${p.beta2.toFixed(3)} / ${p.beta3.toFixed(3)} 每日`,'内核拟合；包含历史响应背景，玩家政策按相对变化作用，不重复叠加历史防控。'],['持续无症状比例',(p.asym*100).toFixed(1)+'%','与病程、调查观测联合拟合；不是普筛直接测量。'],['临床分舱平均停留',`${p.hospitalDelay.toFixed(2)} / ${p.hospitalStay.toFixed(2)} / ${p.criticalStay.toFixed(2)} 天`,'转入住院前的附加等待 / 普通病房恢复 / 重症；均为拟合形状参数，并非独立实测时长。'],['在院死亡观测映射系数',p.deathCapture.toFixed(3),'将模型全感染死亡映射到在院通报端点；不能解释为实测漏报率。'],['未接种基线 IFR：60—79 / ≥80 岁','0.31% / 2.22%','上海 BA.2 研究迁移；接种降低转归风险，医疗超载可能增加死亡。<60 岁 0.002% 仍为代理。']];
+  return `<section class="cv-card"><div class="cv-eyebrow">中国 2022—2023 · 实际内核拟合 · v3</div><h2>年末波次：数据已经参与游戏计算</h2><p>默认从 2022-10-22 自动运行至 2023-01-31。使用 ${D.records.length} 个病例、检测阳性率、调查及临床观测点，其中 ${D.records.filter(r=>r.split==='holdout').length} 个保留作回顾检验。中国分为 ＜60、60—79、≥80 岁，接入真实接种总量和老年覆盖快照。其他国家为背景模拟。</p><p>${esc(F.method)} 这是本游戏的拟合，不是原论文模型的逐行复制。</p><p><a href="data/covid/china-wave/observations.json" target="_blank" rel="noopener">观测数据与逐条来源</a> · <a href="data/covid/china-wave/fit-report.json" target="_blank" rel="noopener">全部预测、参数与误差</a></p><div class="cv-table-wrap"><table class="cv-table"><thead><tr><th>参数</th><th>当前值</th><th>适用说明</th></tr></thead><tbody>${parameters.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div><h3>峰值时点：参考日期 / 模型日期</h3><ul>${F.peaks.map(r=>`<li>${names[r.metric]}：${r.referenceDate} / ${r.modelDate}（偏差 ${r.errorDays} 天）</li>`).join('')}</ul><h3>拟合与回顾留出误差</h3><p class="cv-muted">比例以百分点 RMSE 表示；人数以 RMSE ÷ 该组观测均值表示。只有 1 个点的留出结果不代表完整曲线验证。抗原曲线和住院尾部仍未充分拟合。</p><div class="cv-table-wrap"><table class="cv-table"><thead><tr><th>指标</th><th>数据组 / 点数</th><th>误差</th></tr></thead><tbody>${F.metrics.map(r=>`<tr><td>${names[r.metric]}</td><td>${r.split==='train'?'拟合':'回顾留出'} / ${r.n}</td><td>${rate(r.metric)?(r.rmse*100).toFixed(2)+' 个百分点':(r.relativeRMSE*100).toFixed(2)+'%'}</td></tr>`).join('')}</tbody></table></div><ul>${F.limitations.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p>首波至 BA.2 的文献参数仍用于纪事篇章；以下通用表中的原始株 / BA.2 数值不会覆盖年末篇章的已拟合参数。</p><ol class="cv-source-list"><li><a href="${D.paper}" target="_blank" rel="noopener">Goldberg 等，Nature Communications 2023：放开后中国波次与作者公开数据</a></li><li><a href="https://www.chinacdc.cn/jksj/xgbdyq/202411/t20241112_302573.html" target="_blank" rel="noopener">中国疾控：全国疫情情况与临床峰值</a></li><li><a href="https://doi.org/10.1080/22221751.2022.2128435" target="_blank" rel="noopener">上海 BA.2 感染与重症、死亡风险研究</a></li><li><a href="https://www.ndcpa.gov.cn/jbkzzx/c100009/common/content/content_1656338349145526272.html" target="_blank" rel="noopener">2022-11-29 发布会：老年接种覆盖快照</a></li></ol></section>`;
+ }
+ root.CovidChinaView={panel,render,references};
+})(window);

@@ -7,7 +7,7 @@
 <link rel="preload" href="map-data.js?v=clear-result-20261204" as="script">
 <link rel="preload" href="game.js?v=late-economy-20261204" as="script">
 <link rel="stylesheet" href="style.css?v=core-loop-20261204">
-<link rel="stylesheet" href="covid.css?v=20261205-cal2">
+<link rel="stylesheet" href="covid.css?v=20261205-china3">
 <style>
 #boot{margin:6px 0;color:#b8bbc6;font-size:12px;text-align:center;cursor:default}
 </style>
@@ -269,12 +269,13 @@
         </div>
         <section class="cv-preset" aria-labelledby="covidPresetTitle">
           <div class="cv-eyebrow">可直接游玩的历史背景预设 · 2019—2023</div>
-          <h2 id="covidPresetTitle">新冠纪事 <span>文献校准版</span></h2>
+          <h2 id="covidPresetTitle">新冠纪事 <span>中国数据拟合版</span></h2>
           <p>症状前传播、口罩抢购、居家隔离、停课办公、疫苗与健康码，共同作用于同一局疫情。</p>
+          <label>疫情篇章 <select id="covidChapter"><option value="winter">中国年末波次 · 2022—2023</option><option value="chronicle">完整纪事 · 2019—2023</option></select></label>
           <label>玩家视角 <select id="covidRole"><option value="pathogen">病原体 · 社会自动防控</option><option value="response">防控 · 管理起始地区</option></select></label>
           <label>中国疫苗参考 <select id="covidVaccine"><option value="coronavac">CoronaVac / 灭活参考</option><option value="bnt162b2">BNT162b2 · 对照假设</option></select></label>
-          <div class="cv-preset-actions"><button id="covidStart" type="button">开始新冠场景</button><button id="covidResume" type="button" hidden>继续上次</button></div>
-          <small>以中国大陆防控历程为背景，扩展到世界地图。传播、病程、疫苗与措施接入研究数值；中国接种供给接入历史记录。可在局内核对来源和未拟合部分。</small>
+          <div class="cv-preset-actions"><button id="covidStart" type="button">开始新冠场景 · 自动运行</button><button id="covidResume" type="button" hidden>继续上次</button></div>
+          <small>选择后时间自动运行，传播、病程、疫苗与防控联动。年末篇章接入中国病例、检测和在院数据拟合；可暂停决策、加速观察和核对误差。</small>
           <p id="covidBoot" role="status"></p>
         </section>
         <label class="setup-name" for="pathogenName">
@@ -322,8 +323,8 @@
 
 
 <script src="pathogen-progress.js?v=mobile-evolution-20261204"></script>
-<script src="setup-options.js?v=selection-first-20261204"></script>
-<script src="setup.js?v=selection-first-20261204"></script>
+<script src="setup-options.js?v=china-wave-20261205"></script>
+<script src="setup.js?v=china-wave-20261205"></script>
 <script src="audio.js?v=safari-return-20261204"></script>
 <script src="tutorial.js?v=mobile-evolution-20261204"></script>
 <script src="challenge.js?v=clear-result-20261204"></script>
@@ -332,12 +333,16 @@
 <script src="strategy.js?v=core-loop-20261204"></script>
 <script src="strategy-ui.js?v=mobile-evolution-20261204"></script>
 <script src="map-data.js?v=clear-result-20261204"></script>
-<script src="covid-evidence.js?v=20261205-cal2"></script>
-<script src="covid-vaccination-data.js?v=20261205-cal2"></script>
-<script src="covid-calibration.js?v=20261205-cal2"></script>
-<script src="covid-calibration-report.js?v=20261205-cal2"></script>
-<script src="covid-sim.js?v=20261205-cal2"></script>
-<script src="covid-ui.js?v=20261205-cal2"></script>
+<script src="covid-evidence.js?v=20261205-china3"></script>
+<script src="covid-vaccination-data.js?v=20261205-china3"></script>
+<script src="covid-calibration.js?v=20261205-china3"></script>
+<script src="covid-calibration-report.js?v=20261205-china3"></script>
+<script src="covid-china-data.js?v=20261205-china3"></script>
+<script src="covid-china-fit.js?v=20261205-china3"></script>
+<script src="covid-china-wave.js?v=20261205-china3"></script>
+<script src="covid-sim.js?v=20261205-china3"></script>
+<script src="covid-china-view.js?v=20261205-china3"></script>
+<script src="covid-ui.js?v=20261205-china3"></script>
 <script src="data.js?v=covid-bootstrap-20261205"></script>
 </body>
 </html>

@@ -17,14 +17,14 @@ test('actual kernel reproduces published targets; checked-in report matches reca
 });
 
 test('observations distinguish missing, exact, interpolated and carried-forward data',()=>{
- assert.equal(D.records.length,670);assert.equal(C.observation(S.dayOf('2020-12-14')).value,null);
+ assert.equal(D.records.length,677);assert.equal(C.observation(S.dayOf('2020-12-14')).value,null);
  assert.equal(C.observation(S.dayOf('2020-12-15')).value,1500000);
  assert.equal(C.observation(S.dayOf('2021-06-10'),1).value,622000000);
  assert.equal(C.observation(S.dayOf('2021-08-12'),2).value,777046000);
  assert.equal(C.observation(S.dayOf('2021-08-11'),2).kind,'unavailable');
  assert.equal(C.observation(S.dayOf('2021-06-11'),1).kind,'interpolated');
- assert.equal(C.observation(S.dayOf('2023-01-08'),2).kind,'last');
- assert.equal(C.observation(S.dayOf('2023-01-08'),2).value,1274018000);
+ assert.equal(C.observation(S.dayOf('2023-01-08'),2).kind,'interpolated');
+ assert.equal(C.observation(S.dayOf('2023-01-08'),2).value,1275997466.6666667);
 });
 
 test('clinical vaccine endpoints do not double-count infection protection',()=>{
