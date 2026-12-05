@@ -1,10 +1,10 @@
-/* COVID scenario v4: literature-constrained transmission, clinical outcomes and
+/* COVID scenario v5: literature-constrained transmission, clinical outcomes and
  * vaccine endpoints. Remaining assumptions are enumerated in covid-evidence.js. */
 (function(root){
   'use strict';
   const E=root.CovidEvidence,C=root.CovidCalibration,W=root.CovidChinaWave;
   if(!E||!C)throw new Error('新冠校准资料未加载');
-  const VERSION=4, START=Date.UTC(2019,11,31), END=1104;
+  const VERSION=5, START=Date.UTC(2019,11,31), END=1104;
   const fields=['s','e','p','a','m','hWaiting1','hWaiting2','hCritical','hRecover','hRecover2','hRecover3','hLong1','hLong2','hLong3','c','stepdown','r','d'];
   const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
   const dayOf=date=>Math.round((Date.parse(date+'T00:00:00Z')-START)/86400000);
@@ -21,8 +21,8 @@
     ['2021-12-01','Omicron 阶段','游戏采用较短潜伏期、免疫保护下降与较低个体重症风险的组合；大量感染仍可能挤兑医疗。'],
     ['2022-11-11','二十条措施','中国防控措施优化。年末篇章的传播参数进入第二阶段，社会响应随日期自动调整；玩家措施仍会改变接触与转归。'],
     ['2022-12-07','防控措施调整','中国新十条发布。模拟中取消中国地区一般场所验码与普遍停课，轻症以居家照护为主。'],
-    ['2023-01-06','出院标准调整','十版诊疗方案不再要求出院核酸结果。年末模型的普通住院周转在随后一周逐步调整；倍率为拟合假设，不能解释为政策独立疗效。'],
-    ['2023-01-08','乙类乙管','中国新冠感染实施乙类乙管。纪事篇章在此结算，年末波次继续至 1 月 31 日；现实疫情并未在这一天消失。']
+    ['2023-01-06','出院标准调整','十版诊疗方案不再要求出院核酸结果。年末模型的普通住院周转在随后按拟合过渡期逐步调整；倍率为拟合假设，不能解释为政策独立疗效。'],
+    ['2023-01-08','乙类乙管','中国新冠感染实施乙类乙管。纪事篇章在此结算，年末波次继续至 2 月 6 日；现实疫情并未在这一天消失。']
   ].map(([date,title,text])=>({day:dayOf(date),date,title,text}));
   const nodes=[
     {id:'pre',name:'症状前传播',cost:8,branch:'传播',desc:'既有症状前传播贡献增加 12%；不会生成病例。'},
@@ -129,7 +129,7 @@
   function vaccine(s,c){ C.vaccinate(s,c,stage(s)); }
   function advanceCountry(s,c,v,importForce){
     const owned=id=>s.owned.includes(id),pol=c.pol,effects=C.policyEffects(c),winter=s.chapter==='winter'&&c.china;
-    const clinicalFlows={symptoms:0,asymptomatic:0,deaths:0,severe:0,symRecovered:0};
+    const clinicalFlows={wardAdmissions:0,symptoms:0,asymptomatic:0,deaths:0,severe:0,symRecovered:0};
     const detection=clamp((pol.testing?.7:.12)*(.4+c.health*.6)+(owned('fever')?.12:0),0,.92);
     const infectious=c.g.reduce((sum,g)=>sum+g.p*v.preWeight*(owned('pre')?1.12:1)+g.a*v.asymRelative+g.m,0);
     const weights={...effects.weights};if(owned('household'))weights.household*=1.15;
@@ -196,15 +196,15 @@
   }
   function valid(s){
     if(!s||s.version!==VERSION||!Array.isArray(s.cs)||!s.cs.length||!Number.isInteger(s.day)||s.day<0||s.day>(s.endDay||END)||!['pathogen','response'].includes(s.role)||!['playing','ended'].includes(s.phase))return false;
-    if(!['chronicle','winter'].includes(s.chapter)||s.startDay!==(s.chapter==='winter'?dayOf('2022-10-22'):0)||s.endDay!==(s.chapter==='winter'?dayOf('2023-01-31'):END)||s.day<s.startDay)return false;
-    if(s.chapter==='winter'&&(!Array.isArray(s.chinaHistory)||!s.chinaHistory.every(h=>h&&Object.values(h).every(Number.isFinite))||!s.cs.filter(c=>c?.china).every(c=>c.wave&&Object.values(c.wave).every(n=>Number.isFinite(n)&&n>=0))))return false;
+    if(!['chronicle','winter'].includes(s.chapter)||s.startDay!==(s.chapter==='winter'?dayOf('2022-10-22'):0)||s.endDay!==(s.chapter==='winter'?dayOf('2023-02-06'):END)||s.day<s.startDay)return false;
+    if(s.chapter==='winter'&&(!Array.isArray(s.chinaHistory)||!s.chinaHistory.every(h=>h&&Object.values(h).every(Number.isFinite))||!s.cs.filter(c=>c?.china).every(c=>Array.isArray(c.antigenOnsets)&&c.antigenOnsets.length<=80&&c.antigenOnsets.every(n=>Number.isFinite(n)&&n>=0)&&c.wave&&Object.values(c.wave).every(n=>Number.isFinite(n)&&n>=0))))return false;
     if(!Number.isInteger(s.origin)||!Number.isInteger(s.selected)||!s.cs[s.origin]||!s.cs[s.selected]||!Array.isArray(s.owned)||!Array.isArray(s.history)||!Array.isArray(s.news)||!Array.isArray(s.events))return false;
     if(!s.owned.every(id=>nodes.some(n=>n.id===id))||!s.news.every(n=>n&&Number.isFinite(n.day)&&typeof n.title==='string'&&typeof n.text==='string')||!s.history.every(h=>h&&['day','active','dead','newCases','hospital'].every(k=>Number.isFinite(h[k])&&h[k]>=0)))return false;
     if(!['budget','points','earned','pop','peak','peakHospital'].every(k=>Number.isFinite(s[k])&&s[k]>=0))return false;
     return s.cs.every((c,index)=>c&&c.id===index&&typeof c.name==='string'&&Number.isFinite(c.pop)&&c.pop>0&&Array.isArray(c.g)&&(c.g.length===2||(s.chapter==='winter'&&c.china&&c.g.length===3))&&c.pol&&c.manual&&Array.isArray(c.nb)&&Array.isArray(c.recent)&&Array.isArray(c.reportQueue)&&c.reportQueue.length===6&&c.reportQueue.every(n=>Number.isFinite(n)&&n>=0)&&E.vaccines[c.vaccineProduct]&&['vaccineSupply','dosesToday','dosesGiven','rEffective'].every(k=>Number.isFinite(c[k])&&c[k]>=0)&&
       ['stock','production','beds','icu','economy','education','trust','active','total','dead','reported','shortageDays','productionLevel','capacityLevel','health','air','sea','panic','overload','coverage','severeProtection','newCases','red','yellow','falseFlags','schoolDays','remoteDays'].every(k=>Number.isFinite(c[k])&&c[k]>=0)&&
       c.routes&&['household','school','work','community'].every(k=>Number.isFinite(c.routes[k]))&&c.transmission&&['air','close','surface'].every(k=>Number.isFinite(c.transmission[k]))&&
-      c.g.every(g=>g&&Number.isFinite(g.pop)&&g.pop>0&&fields.every(k=>Number.isFinite(g[k])&&g[k]>=-1e-6)&&Math.abs(fields.reduce((a,k)=>a+g[k],0)-g.pop)<Math.max(1,g.pop*1e-8)&&Array.isArray(g.vax)&&g.vax.every(q=>q&&[1,2,3].includes(q.dose)&&Number.isFinite(q.day)&&Number.isFinite(q.n)&&q.n>=0&&(q.previousDay===undefined||Number.isFinite(q.previousDay)))&&g.vax.reduce((a,q)=>a+q.n,0)<=g.pop+1e-5&&g.vb<=g.v2+1e-5&&g.v2<=g.v1+1e-5&&Math.abs(g.h-g.hCritical-g.hRecover-g.hRecover2-g.hRecover3-g.hLong1-g.hLong2-g.hLong3-g.stepdown)<Math.max(1e-6,g.pop*1e-10)&&(!g.riskInitialized||['eHospital','eCritical','eFatal','pHospital','pCritical','pFatal','mHospital','mCritical','mFatal','hFatal','cFatal','wCritical1','wCritical2','wFatal1','wFatal2'].every(k=>Number.isFinite(g[k])&&g[k]>=-1e-6))&&['vi','vh','vs','vd','v1','v2','vb','first'].every(k=>Number.isFinite(g[k])&&g[k]>=0)));
+      c.g.every(g=>g&&(!(s.chapter==='winter'&&c.china)||(Array.isArray(g.wardCohorts)&&Array.isArray(g.longWardCohorts)))&&(g.longWardCohorts===undefined||(Array.isArray(g.longWardCohorts)&&g.longWardCohorts.length<=120&&g.longWardCohorts.every(n=>Number.isFinite(n)&&n>=0)&&Math.abs(g.longWardCohorts.reduce((a,n)=>a+n,0)-g.hLong1)<Math.max(1e-6,g.pop*1e-10)))&&(g.wardCohorts===undefined||(Array.isArray(g.wardCohorts)&&g.wardCohorts.length<=120&&g.wardCohorts.every(n=>Number.isFinite(n)&&n>=0)&&Math.abs(g.wardCohorts.reduce((a,n)=>a+n,0)-g.hRecover)<Math.max(1e-6,g.pop*1e-10)))&&Number.isFinite(g.pop)&&g.pop>0&&fields.every(k=>Number.isFinite(g[k])&&g[k]>=-1e-6)&&Math.abs(fields.reduce((a,k)=>a+g[k],0)-g.pop)<Math.max(1,g.pop*1e-8)&&Array.isArray(g.vax)&&g.vax.every(q=>q&&[1,2,3].includes(q.dose)&&Number.isFinite(q.day)&&Number.isFinite(q.n)&&q.n>=0&&(q.previousDay===undefined||Number.isFinite(q.previousDay)))&&g.vax.reduce((a,q)=>a+q.n,0)<=g.pop+1e-5&&g.vb<=g.v2+1e-5&&g.v2<=g.v1+1e-5&&Math.abs(g.h-g.hCritical-g.hRecover-g.hRecover2-g.hRecover3-g.hLong1-g.hLong2-g.hLong3-g.stepdown)<Math.max(1e-6,g.pop*1e-10)&&(!g.riskInitialized||['eHospital','eCritical','eFatal','pHospital','pCritical','pFatal','mHospital','mCritical','mFatal','hFatal','cFatal','wCritical1','wCritical2','wFatal1','wFatal2'].every(k=>Number.isFinite(g[k])&&g[k]>=-1e-6))&&['vi','vh','vs','vd','v1','v2','vb','first'].every(k=>Number.isFinite(g[k])&&g[k]>=0)));
   }
   root.CovidSim={VERSION,END,fields,nodes,policies,milestones,create,step,buy,setPolicy,invest,valid,dateOf,dayOf,stage};
 })(typeof window==='undefined'?globalThis:window);

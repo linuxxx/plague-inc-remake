@@ -1,0 +1,48 @@
+{
+  "reviewed": "2026-12-05",
+  "hospital": {
+    "title": "Shanghai General Hospital, December 2022–January 2023",
+    "source": "https://www.frontiersin.org/journals/microbiology/articles/10.3389/fmicb.2023.1224132/full",
+    "doi": "10.3389/fmicb.2023.1224132",
+    "n": 1132,
+    "admissionWindow": ["2022-12-05", "2023-01-25"],
+    "quantiles": [{"probability": 0.25, "days": 8}, {"probability": 0.5, "days": 11}, {"probability": 0.75, "days": 16}],
+    "discharged": 893,
+    "died": 204,
+    "stillHospitalized": 35,
+    "mapping": "混合住院队列的分位数作为普通恢复支路的软约束；不是全国、非重症或出院者专属分布。住院未结束者及死亡使口径不完全可比。对数正态形状、两类出院响应仍为模型假设。",
+    "cdfTolerance": 0.06,
+    "toleranceMeaning": "迁移正则化强度，不是抽样标准误、置信区间或IQR的不确定度"
+  },
+  "hospitalCrossCheck": {
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12013190/",
+    "n": 268,
+    "survivors": 111,
+    "allMedian": 10,
+    "allIQR": [6,20.8],
+    "survivorMedian": 13,
+    "survivorIQR": [6,24],
+    "mapping": "江苏两院老年重症队列，仅说明人群异质性；不把重症存活者时长硬套给普通病房，不纳入拟合损失。"
+  },
+  "antigen": {
+    "source": "https://doi.org/10.1016/j.virs.2022.08.008",
+    "fullText": "https://www.virosin.org/fileZGBDX/journal/article/vs/2022/6/PDF/8%206000%20842.pdf",
+    "title": "Chen et al., Virologica Sinica 2022, paired-test substudy",
+    "n": 28,
+    "paired": [{"meanDaySinceOnset": 5.86, "positive": 25, "tested": 28}, {"meanDaySinceOnset": 17.57, "positive": 0, "tested": 28}],
+    "mapping": "症状日起算的两次小样本检测；用0.5伪计数平滑logistic检测核，不将0/28解释为普遍零阳性。检测时间为均值，未识别个体清除曲线；早期Omicron向年末亚型迁移有不确定性。延迟上报/复测核独立于检测核，不表示继续传染。"
+  },
+  "tail": {
+    "source": "https://www.sccdc.cn/Article/View?id=26877",
+    "original": "https://www.chinacdc.cn/jkyj/crb2/yl/xxgzbdgr/xggrqk/202409/t20240906_297051.html",
+    "date": "2023-02-06",
+    "hospital": 60000,
+    "severe": 2000,
+    "hospitalDeaths": 102,
+    "pcr": 0.015,
+    "antigen": 0.004,
+    "antigenTests": 190000,
+    "antigenPositive": 784,
+    "note": "保留通报各自的舍入精度，不用784/190000替换报告0.4%。"
+  }
+}

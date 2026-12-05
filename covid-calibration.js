@@ -99,7 +99,7 @@
     const hRecover2Out=clinical?g.hRecover2*Math.min(1,(clinical.dischargeRate??1)*3/clinical.hospitalStay):0,hRecover3Out=clinical?g.hRecover3*Math.min(1,(clinical.dischargeRate??1)*3/clinical.hospitalStay):0;
     const longShare=clinical?.hospitalLongShare??0,longDuration=clinical?.hospitalLongStay??25;
     const hLong1Out=clinical?g.hLong1*3/longDuration:0,hLong2Out=clinical?g.hLong2*3/longDuration:0,hLong3Out=clinical?g.hLong3*3/longDuration:0;
-    const hospitalRecovered=clinical?hRecover3Out+hLong3Out:hRecoverOut;
+    let hospitalRecovered=clinical?hRecover3Out+hLong3Out:hRecoverOut;
     const criticalDuration=clinical?.criticalStay??(E.value('onsetDeath')-v.mildDays-3);
     const criticalOut=g.c/criticalDuration,hFatalOut=g.hFatal/preCritical,cFatalOut=g.cFatal/criticalDuration;
     const stepdownOut=g.stepdown/(E.value('onsetDischarge')-E.value('onsetDeath'));
@@ -114,12 +114,28 @@
       g.hWaiting1+=admissions-w1;g.hWaiting2+=w1-w2;g.wCritical1+=criticalAdmissions-c1;g.wCritical2+=c1-c2;g.wFatal1+=fatalAdmissions-f1;g.wFatal2+=f1-f2;hospitalIn=w2;criticalIn=c2;fatalIn=f2;}
     g.hFatal+=fatalIn-hFatalOut;g.cFatal+=hFatalOut-cFatalOut;
     g.s+=lost-exposed;g.e+=exposed-latentOut;g.p+=latentOut*(1-a)-preOut;g.a+=latentOut*a-asymOut;g.m+=preOut-mildOut;
-    g.hCritical+=criticalIn-hCriticalOut;g.hRecover+=(hospitalIn-criticalIn)*(1-longShare)-hRecoverOut;
-    if(clinical){g.hRecover2+=hRecoverOut-hRecover2Out;g.hRecover3+=hRecover2Out-hRecover3Out;g.hLong1+=(hospitalIn-criticalIn)*longShare-hLong1Out;g.hLong2+=hLong1Out-hLong2Out;g.hLong3+=hLong2Out-hLong3Out;}
+    g.hCritical+=criticalIn-hCriticalOut;
+    if(clinical?.wardSurvival){
+      // Queue members are subsets of hRecover, not extra people. Age advances
+      // one real hospital day. Calendar changes alter the discharge hazard,
+      // never the recorded age or an observed target number of beds.
+      hospitalRecovered=0;
+      for(const [field,total,share,speed] of [['wardCohorts','hRecover',1-longShare,clinical.dischargeRate??1],['longWardCohorts','hLong1',longShare,1]]){
+        const queue=g[field]||[],next=[];
+        for(let age=0;age<queue.length;age++){
+          const remain=queue[age]*Math.min(1,Math.pow(clinical.wardSurvival(age+1)/clinical.wardSurvival(age),speed));
+          hospitalRecovered+=queue[age]-remain;next[age+1]=remain;
+        }
+        next[0]=(hospitalIn-criticalIn)*share;g[field]=next;g[total]=next.reduce((sum,n)=>sum+n,0);
+      }
+    }else{
+      g.hRecover+=(hospitalIn-criticalIn)*(1-longShare)-hRecoverOut;
+      if(clinical){g.hRecover2+=hRecoverOut-hRecover2Out;g.hRecover3+=hRecover2Out-hRecover3Out;g.hLong1+=(hospitalIn-criticalIn)*longShare-hLong1Out;g.hLong2+=hLong1Out-hLong2Out;g.hLong3+=hLong2Out-hLong3Out;}
+    }
     g.c+=hCriticalOut-criticalOut;g.stepdown+=criticalOut-deaths-stepdownOut;
     g.h=g.hCritical+g.hRecover+g.hRecover2+g.hRecover3+g.hLong1+g.hLong2+g.hLong3+g.stepdown;
     g.d+=deaths;g.r+=asymOut+mildOut-admissions+hospitalRecovered+stepdownOut-lost;
-    return {symptoms:preOut,asymptomatic:latentOut*a,deaths,admissions,severe:hCriticalOut,symRecovered:mildOut-admissions+hospitalRecovered+stepdownOut,hospitalDischarges:hospitalRecovered+stepdownOut};
+    return {wardAdmissions:hospitalIn-criticalIn,symptoms:preOut,asymptomatic:latentOut*a,deaths,admissions,severe:hCriticalOut,symRecovered:mildOut-admissions+hospitalRecovered+stepdownOut,hospitalDischarges:hospitalRecovered+stepdownOut};
   }
   function policyEffects(c){
     const p=c.pol,compliance=clamp(.5+c.trust/200),supply=c.maskSupply;
