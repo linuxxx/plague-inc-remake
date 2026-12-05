@@ -25,7 +25,7 @@ var CAMPAIGN_BALANCE = {
   virus: {opening:[12, 16, 16], clock:[1, 1, 1]},
   fungus: {opening:[14, 17, 18], clock:[1, 0.84, 0.815]},
   parasite: {opening:[14, 17, 18], clock:[1, 0.84, 0.82]},
-  covid: {opening:[12, 10, 8], clock:[13, 2.4, 1.6], chronicleClock:[10.5, 2, 1.37]},
+  covid: {opening:[12, 10, 8], clock:[13, 2.4, 1.6], chronicleClock:[10.5, 2.15, 1.52]},
   demon: {opening:[8, 8, 8], clock:[214, 3.3, 1.22]}
 };
 function campaignRules(pid, difficulty, chapter) {
