@@ -55,13 +55,13 @@
     Array.from($('dataview').children).forEach(el=>{if(el!==section&&el.id!=='upgradeObservations')el.hidden=true;});
     if(!section.dataset.mounted){
       section.dataset.mounted='1';
-      section.innerHTML=`<h2>新冠场景 · 本局数据</h2><p id="cvGameDate"></p><p class="cv-muted">进化消耗原游戏的 DNA；传播、症状和能力会改变本局疫情。社会自动采取措施，数据随地图上的同一局游戏更新。</p><label>查看地区 <select id="cvGameRegion" aria-label="查看新冠地区">${v.cs.map(c=>`<option value="${c.id}">${e(c.name)}</option>`).join('')}</select></label><div id="cvGameCountry" class="cv-card"></div><div id="cvGameDisease" class="cv-card"></div><div id="cvIsolationRules" class="cv-card"></div>${window.CovidChinaView.panel()}<details class="compact-details"><summary>本局进化与疫情通报</summary><ol id="cvGameNews"></ol></details><details class="compact-details"><summary>校准参数与真实资料</summary>${references()}</details>`;
+      section.innerHTML=`<h2>新冠场景 · 本局数据</h2><p id="cvGameDate"></p><p class="cv-muted">40项进化：15项传播、14项症状、11项能力。传播变异、免疫逃逸、致病变异均分三阶段；跨地区传播需要陆路、航空或海运进化。进化消耗同一份 DNA，社会自动采取措施。后期高致死能力为虚构游戏规则，不代表真实新冠。</p><label>查看地区 <select id="cvGameRegion" aria-label="查看新冠地区">${v.cs.map(c=>`<option value="${c.id}">${e(c.name)}</option>`).join('')}</select></label><div id="cvGameCountry" class="cv-card"></div><div id="cvGameDisease" class="cv-card"></div><div id="cvIsolationRules" class="cv-card"></div>${window.CovidChinaView.panel()}<details class="compact-details"><summary>本局进化与疫情通报</summary><ol id="cvGameNews"></ol></details><details class="compact-details"><summary>校准参数与真实资料</summary>${references()}</details>`;
       $('cvGameRegion').addEventListener('change',()=>{current.covid.selected=Number($('cvGameRegion').value);signature='';render(current,current.covid.selected);});
       $('cvChinaMetric').addEventListener('change',()=>window.CovidChinaView.render(current.covid));
     }
     $('cvGameRegion').value=index;
     const sig=v.day+'|'+index+'|'+v.owned.join(',')+'|'+s.news.join('|');if(sig===signature)return;signature=sig;
-    $('cvGameDate').textContent=sim.dateOf(v.day)+' · '+v.variant+' · '+(v.waveChanged?'已进化／有玩家事件，本局偏离参考情景':'未进化参考情景')+' · '+(v.day>v.endDay?'已超出历史资料窗口 · 游戏推演，继续至人类灭绝或传播消退':v.chapter==='winter'?'中国数据校准，其他地区为背景模拟':'全球背景模拟');
+    $('cvGameDate').textContent=sim.dateOf(v.day)+' · '+v.variant+' · '+(v.gameplay?'玩家挑战情景 · 36例开局／进化驱动传播':v.waveChanged?'已进化／有玩家事件，本局偏离参考情景':'未进化参考情景')+' · '+(v.day>v.endDay?'已超出历史资料窗口 · 游戏推演，继续至人类灭绝或传播消退':v.chapter==='winter'?'临床参考中国资料 · 传播与进化为游戏规则':'全球背景模拟');
     $('cvGameCountry').innerHTML=country(s,index);
     const c=v.cs[index],sum=k=>c.g.reduce((a,g)=>a+g[k],0);
     $('cvGameDisease').innerHTML=`<h3>传播与病程</h3><p>潜伏 ${num(sum('e'))} → 症状前 ${num(sum('p'))} / 无症状 ${num(sum('a'))} → 有症状 ${num(sum('m'))} → 住院与重症 ${num(sum('h')+sum('c'))} → 康复 ${num(sum('r'))} / 死亡 ${num(sum('d'))}</p><p>今日呼吸颗粒传播 ${num(c.transmission.air)} · 近距离 ${num(c.transmission.close)} · 接触表面 ${num(c.transmission.surface)}。途径分配仍为模型假设。</p><p>接种 ${num(c.dosesToday)} 剂/日 · 医护防护用品供给 ${pct(c.medicalPPE)} · 医疗负荷 ${c.overload.toFixed(2)} 倍 · 社会产出 ${c.economy.toFixed(0)} / 教育 ${c.education.toFixed(0)}</p>`;

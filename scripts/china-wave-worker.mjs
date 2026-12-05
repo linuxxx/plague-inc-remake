@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 // Same unmodified scripts as the browser; no duplicate epidemiological equations.
 globalThis.window=globalThis;
-for(const f of ['covid-evidence','covid-vaccination-data','covid-calibration','covid-china-data','covid-china-fit','covid-policy-fit','covid-china-wave','covid-isolation','covid-sim'])vm.runInThisContext(readFileSync(new URL('../'+f+'.js',import.meta.url),'utf8'));
+for(const f of ['covid-evidence','covid-vaccination-data','covid-evolution','covid-calibration','covid-china-data','covid-china-fit','covid-policy-fit','covid-china-wave','covid-isolation','covid-sim'])vm.runInThisContext(readFileSync(new URL('../'+f+'.js',import.meta.url),'utf8'));
 const S=CovidSim;
 const input=createInterface({input:process.stdin});
 for await(const line of input){try{

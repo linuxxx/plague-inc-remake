@@ -63,7 +63,7 @@
   // Detect only previously untracked infections. No repeated isolation of the
   // same episode, and no new infections manufactured by a positive test.
   if(p.mandatory||c.pol.isolation){
-   const E=root.CovidEvidence,delay=E.value('isolationDelay')-(c.pol.testing?E.value('tracingGain'):0),coverage=(c.pol.testing?.7:.12)*(.4+c.health*.6)+(s.owned.includes('fever')?.12:0);
+   const E=root.CovidEvidence,delay=E.value('isolationDelay')-(c.pol.testing?E.value('tracingGain'):0),coverage=(c.pol.testing?.7:.12)*(.4+c.health*.6)+(s.owned.includes('fever')?.12:0)+root.CovidEvolution.effects(s.owned).detect;
    c.g.forEach((g,i)=>{const tracked=k=>z.cohorts.filter(q=>q.group===i).reduce((a,q)=>a+q[k],0);const f=Math.min(1,coverage/Math.max(1,delay));
     const values={a:Math.max(0,g.a-tracked('a'))*f,m:Math.max(0,g.m-tracked('m'))*f};
     if(values.a+values.m<1e-7)return;const n=addCases(c,i,s.day,values);
@@ -76,7 +76,7 @@
  function forceRatio(c,v,t){if(!c.isolation)return 1;const all=c.g.reduce((a,g)=>a+g.p*v.preWeight+g.a*v.asymRelative+g.m,0);const removed=c.isolation.cohorts.reduce((a,q)=>a+(q.p*v.preWeight+q.a*v.asymRelative+q.m)*reduction(q,c,t),0);return Math.max(0,1-removed/Math.max(1e-12,all));}
  function susceptible(c,i,t){return c.isolation?c.isolation.cohorts.filter(q=>q.group===i).reduce((a,q)=>a+q.s*reduction(q,c,t),0):0;}
  function afterGroup(s,c,g,i,old,flow,v,hazard){
-  if(!c.isolation)return;const z=c.isolation,p=policy(s.day),duration=v.mildDays+(s.owned.includes('persistence')?1:0),waiting=s.chapter==='winter'?2/root.CovidChinaWave.parameters().hospitalDelay:1;
+  if(!c.isolation)return;const z=c.isolation,p=policy(s.day),duration=v.mildDays+(s.owned.includes('persistence')?1:0)+root.CovidEvolution.effects(s.owned).mildDays,waiting=s.chapter==='winter'?2/root.CovidChinaWave.parameters().hospitalDelay:1;
   for(const q of z.cohorts.filter(q=>q.group===i)){
    const exposed=q.s*(1-Math.exp(-hazard))*(1-reduction(q,c,s.day));
    const eOut=q.e/v.latent,pOut=q.p/v.pre,aOut=q.a/v.asymDays,mOut=q.m/duration,admit=q.m*(flow.admissions/Math.max(1e-12,old.m));
@@ -98,7 +98,17 @@
  function summarize(c,t,v){const z=c.isolation;if(!z)return;const a=z.today;
   for(const k of ['home','central','medicalIsolation','contacts','monitor','awaitingTransfer','pcrHold','isolatedInfectious'])a[k]=0;
   z.cohorts=z.cohorts.filter(q=>!(q.type==='contact'&&q.released)&&!(q.released&&q.monitorUntil<=t&&active(q)<1e-5));
-  const merged=new Map();z.cohorts=z.cohorts.filter(q=>{const earlyReady=t<D.v9&&q.type==='case'&&q.streak>=2&&t-q.start>=14;if((!q.released&&!earlyReady)||q.monitorUntil>t||q.hold>0)return true;const key=q.group+'|'+q.released;const prev=merged.get(key);if(prev){for(const k of fields)prev[k]+=q[k];return false;}q.streak=2;merged.set(key,q);return true;});
+  // After compulsory testing ends, old voluntary cohorts have identical
+  // future rules: no age-based PCR gates, same contact reduction and clinical
+  // flows. Merge these subsets without deleting patients or inventing tests.
+  const merged=new Map();z.cohorts=z.cohorts.filter(q=>{
+   const earlyReady=t<D.v9&&q.type==='case'&&q.streak>=2&&t-q.start>=14;
+   const voluntaryReady=t>=D.end&&q.voluntary&&q.type==='case'&&t-q.start>35;
+   if((!q.released&&!earlyReady&&!voluntaryReady)||q.monitorUntil>t||q.hold>0)return true;
+   const key=q.group+'|'+q.released+'|'+!!q.voluntary,prev=merged.get(key);
+   if(prev){for(const k of fields)prev[k]+=q[k];return false;}
+   if(!q.voluntary)q.streak=2;merged.set(key,q);return true;
+  });
   for(const q of z.cohorts){const n=q.voluntary?q.e+q.p+q.a+q.m:total(q)-q.h-q.hold-q.w1-q.w2;if(!q.released){if(q.type==='contact')a.contacts+=n;else a[q.place==='central'?'central':q.place==='medical'?'medicalIsolation':'home']+=n;}if(q.monitorUntil>t||(q.type==='contact'&&q.place==='monitor'&&!q.released))a.monitor+=n;a.awaitingTransfer+=q.w1+q.w2;a.pcrHold+=q.hold;a.isolatedInfectious+=(q.p*v.preWeight+q.a*v.asymRelative+q.m)*reduction(q,c,t);}
   c.iso=a.home+a.central+a.medicalIsolation;
  }

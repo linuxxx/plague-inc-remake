@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';
-const ctx=vm.createContext({console});ctx.window=ctx;for(const f of ['map-data','covid-evidence','covid-vaccination-data','covid-calibration','covid-china-data','covid-china-fit','covid-policy-fit','covid-china-wave','covid-isolation','covid-sim'])vm.runInContext(readFileSync(new URL('../'+f+'.js',import.meta.url),'utf8'),ctx);
+const ctx=vm.createContext({console});ctx.window=ctx;for(const f of ['map-data','covid-evidence','covid-vaccination-data','covid-evolution','covid-calibration','covid-china-data','covid-china-fit','covid-policy-fit','covid-china-wave','covid-isolation','covid-sim'])vm.runInContext(readFileSync(new URL('../'+f+'.js',import.meta.url),'utf8'),ctx);
 const S=ctx.CovidSim,I=ctx.CovidIsolation,day=S.dayOf,plain=x=>JSON.parse(JSON.stringify(x));
 function fixture(date,field='m',n=100){const s=S.create([{n:'中国',pop:1000000,hc:.62,nb:[]}],'pathogen',0,{chapter:'winter',openEnded:true});s.day=day(date);const c=s.cs[0];for(const g of c.g){for(const k of S.fields)g[k]=0;g.s=g.pop;g.h=0;g.riskInitialized=false;g.wardCohorts=[];g.longWardCohorts=[];}const g=c.g[0];g.s-=n;g[field]=n;c.active=n;c.total=n;I.initialize(c,s.day);return {s,c,g};}
 function begin(s,c,date){s.day=day(date);I.begin(s,c,S.stage(s));}

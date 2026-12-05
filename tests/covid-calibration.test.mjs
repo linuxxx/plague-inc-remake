@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 const x={window:{}};vm.createContext(x);
-for(const f of ['map-data','covid-evidence','covid-vaccination-data','covid-calibration','covid-isolation','covid-sim'])vm.runInContext(readFileSync(new URL('../'+f+'.js',import.meta.url),'utf8'),x);
+for(const f of ['map-data','covid-evidence','covid-vaccination-data','covid-evolution','covid-calibration','covid-isolation','covid-sim'])vm.runInContext(readFileSync(new URL('../'+f+'.js',import.meta.url),'utf8'),x);
 const {CovidCalibration:C,CovidSim:S,CovidEvidence:E,CovidVaccinationData:D}=x.window;
 const close=(a,b,t=1e-8)=>assert(Math.abs(a-b)<t,`${a} != ${b}`);
 function group(){const g=S.create([{n:'中国',pop:1e6,nb:[]}]).cs[0].g[0];for(const k of S.fields)g[k]=0;g.h=0;return g;}
@@ -81,8 +81,8 @@ test('response role with alternative vaccine completes full world run and resume
 });
 
 test('all fictional strategy modifiers remain stable without pretending to be baseline',()=>{
- const s=S.create([{n:'中国',pop:1e6,hc:.8,nb:[]}]);s.points=1000;
- for(const n of S.nodes)assert(S.buy(s,n.id));
+ const s=S.create([{n:'中国',pop:1e6,hc:.8,nb:[]}]);s.points=2000;
+ while(s.owned.length<S.nodes.length){const before=s.owned.length;for(const n of S.nodes)if(!s.owned.includes(n.id))S.buy(s,n.id);assert(s.owned.length>before,'unreachable prerequisite');}
  for(let day=1;day<=S.END;day++){S.step(s);assert(S.valid(s),'strategy invalid day '+day);}
  assert.equal(s.owned.length,S.nodes.length);assert(s.dead>0);
 });

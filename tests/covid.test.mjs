@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const context={window:{}};vm.createContext(context);
-for(const file of ['map-data.js','covid-evidence.js','covid-vaccination-data.js','covid-calibration.js','covid-isolation.js','covid-sim.js'])vm.runInContext(readFileSync(new URL('../'+file,import.meta.url),'utf8'),context);
+for(const file of ['map-data.js','covid-evidence.js','covid-vaccination-data.js','covid-evolution.js','covid-calibration.js','covid-isolation.js','covid-sim.js'])vm.runInContext(readFileSync(new URL('../'+file,import.meta.url),'utf8'),context);
 const cal=context.window.CovidCalibration;
 const sim=context.window.CovidSim,map=context.window.MAPDATA.countries;
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -115,7 +115,7 @@ test('scenario options and data are bundled into the original game page',()=>{
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
   for(const id of ['covidScenarioOptions','covidResume','covidData'])assert(html.includes('id="'+id+'"'));
   assert(!html.includes('id="covidRoot"'));assert(!html.includes('id="covidStart"'));
-  for(const file of ['covid-game.js','covid-evidence.js','covid-vaccination-data.js','covid-calibration.js','covid-calibration-report.js','covid-isolation.js','covid-sim.js','covid-ui.js','covid.css']){assert(html.includes(file));assert(readFileSync(new URL('../'+file,import.meta.url)).length>0);}
+  for(const file of ['covid-game.js','covid-evidence.js','covid-vaccination-data.js','covid-evolution.js','covid-calibration.js','covid-calibration-report.js','covid-isolation.js','covid-sim.js','covid-ui.js','covid.css']){assert(html.includes(file));assert(readFileSync(new URL('../'+file,import.meta.url)).length>0);}
 });
 
 test('classic browser boot is not mistaken for Node when a host exposes module',()=>{

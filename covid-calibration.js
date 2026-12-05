@@ -80,11 +80,12 @@
   }
   function conditionalRR(outer,inner){return clamp((1-outer)/Math.max(1e-9,1-inner));}
   function progress(g,v,{exposed=0,lost=0,older=false,overload=0,ppe=1,owned=[],infectionProtection=g.vi,clinical=null}={}){
+    const ex=root.CovidEvolution.effects(owned);
     const has=id=>owned.includes(id),a=clamp(v.asym+(has('silent')?.08:0));
     const admissionRisk=clinical?.hospital??(older?.14:.018),criticalRisk=clinical?clinical.critical/admissionRisk:(older?.35:.25);
-    const hospital=clamp(admissionRisk*conditionalRR(g.vh,infectionProtection)*(has('lung')?1.15:1)*(has('fever')?1.08:1));
-    const critical=Math.min(hospital,admissionRisk*criticalRisk*conditionalRR(g.vs,infectionProtection)*(has('critical')?1.12:1));
-    const fatal=Math.min(critical,(clinical?.fatal??(1-Math.pow(1-E.value(older?'ifrOlder':'ifrYoung'),v.ifrScale)))*conditionalRR(g.vd,infectionProtection));
+    const hospital=Math.min(1-a,Math.max(admissionRisk*ex.hospital*(has('lung')?1.15:1)*(has('fever')?1.08:1),ex.risk[0])*conditionalRR(g.vh*ex.clinicalProtection,infectionProtection));
+    const critical=Math.min(hospital,Math.max(admissionRisk*criticalRisk*ex.critical*(has('critical')?1.12:1),ex.risk[1])*conditionalRR(g.vs*ex.clinicalProtection,infectionProtection));
+    const fatal=Math.min(critical,Math.max((clinical?.fatal??(1-Math.pow(1-E.value(older?'ifrOlder':'ifrYoung'),v.ifrScale)))*ex.fatal,ex.risk[2])*conditionalRR(g.vd*ex.clinicalProtection,infectionProtection));
     // Risk-weighted tracers travel with infected cohorts. They are subsets, not
     // additional people. Vaccinating today cannot retroactively cure yesterday's cases.
     const risks={Hospital:hospital,Critical:critical,Fatal:fatal};
@@ -92,8 +93,8 @@
       for(const [key,risk] of Object.entries(risks)){g['e'+key]=g.e*risk;g['p'+key]=g.p*risk/(1-v.asym);g['m'+key]=g.m*risk/(1-v.asym);}
       g.hFatal=g.hCritical*(critical?fatal/critical:0);g.cFatal=g.c*(critical?fatal/critical:0);g.riskInitialized=true;
     }
-    const latentOut=g.e/v.latent,preOut=g.p/v.pre,asymOut=g.a/v.asymDays,mildDuration=v.mildDays+(has('persistence')?1:0),mildOut=g.m/mildDuration;
-    const admissions=g.mHospital/mildDuration,criticalAdmissions=g.mCritical/mildDuration,fatalAdmissions=g.mFatal/mildDuration;
+    const latentOut=g.e/v.latent,preOut=g.p/v.pre,asymOut=g.a/v.asymDays,mildDuration=v.mildDays+(has('persistence')?1:0)+ex.mildDays,mildOut=g.m/mildDuration;
+    const admissions=Math.min(mildOut,g.mHospital/mildDuration),criticalAdmissions=Math.min(admissions,g.mCritical/mildDuration),fatalAdmissions=Math.min(criticalAdmissions,g.mFatal/mildDuration);
     const preCritical=clinical?.preCritical??3;
     const hCriticalOut=g.hCritical/preCritical,hRecoverOut=clinical?g.hRecover*Math.min(1,(clinical.dischargeRate??1)*3/clinical.hospitalStay):g.hRecover/(E.value('onsetDischarge')-v.mildDays);
     const hRecover2Out=clinical?g.hRecover2*Math.min(1,(clinical.dischargeRate??1)*3/clinical.hospitalStay):0,hRecover3Out=clinical?g.hRecover3*Math.min(1,(clinical.dischargeRate??1)*3/clinical.hospitalStay):0;

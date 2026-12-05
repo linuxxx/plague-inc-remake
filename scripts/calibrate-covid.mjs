@@ -2,7 +2,7 @@ import vm from 'node:vm';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 const root=new URL('../',import.meta.url),context={window:{}};vm.createContext(context);
-for(const f of ['covid-evidence','covid-vaccination-data','covid-calibration','covid-isolation','covid-sim'])vm.runInContext(readFileSync(new URL(f+'.js',root),'utf8'),context);
+for(const f of ['covid-evidence','covid-vaccination-data','covid-evolution','covid-calibration','covid-isolation','covid-sim'])vm.runInContext(readFileSync(new URL(f+'.js',root),'utf8'),context);
 const {CovidSim:S,CovidCalibration:C,CovidEvidence:E}=context.window;
 const country=[{n:'中国',pop:1e6,hc:1,nb:[]}];
 export function emptyGroup(){const g=S.create(country).cs[0].g[0];for(const k of S.fields)g[k]=0;g.h=0;return g;}

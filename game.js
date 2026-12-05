@@ -46,7 +46,7 @@ var SYSTEM_UPGRADES = [null,
 ];
 
 var PATHOGENS = {
-  covid: {name:'新冠肺炎',ic:'🦠',inf:8,sev:1,let:1,mut:0,dna:1,desc:'真实数据校准场景；沿用地图、DNA与进化，社会自动防控。'},
+  covid: {name:'新冠肺炎',ic:'🦠',inf:8,sev:1,let:1,mut:0,dna:1,desc:'36例起步，40项进化；临床参考真实资料，后期能力为虚构游戏规则。'},
   bacteria: { name:'细菌', ic:'🦠', inf:8,  sev:1, let:1, mut:0.005, dna:1.00,
     desc:'传播均衡、症状较轻，适合稳步进化。' },
   virus:    { name:'病毒', ic:'🧬', inf:11, sev:2, let:2, mut:0.022, dna:0.95,
@@ -2477,7 +2477,7 @@ if (typeof document !== 'undefined') (function(){
       diffBtns[k].classList.toggle('on', selected);
       diffBtns[k].setAttribute('aria-pressed', String(selected));
     }
-    diffNote.textContent = chosen==='covid'?'难度影响进化价格；疫情使用同一组校准参数。年末波次固定从中国开始，其他地区为背景模拟。':DIFFICULTIES[diffSel].note;
+    diffNote.textContent = chosen==='covid'?'难度影响进化价格；新局从中国36例起步，跨地区扩散需要进化。临床参考中国资料，其他地区为背景模拟。':DIFFICULTIES[diffSel].note;
   }
 
   for (var d1 = 0; d1 < diffBtns.length; d1++){

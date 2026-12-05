@@ -2,9 +2,9 @@
  * vaccine endpoints. Remaining assumptions are enumerated in covid-evidence.js. */
 (function(root){
   'use strict';
-  const E=root.CovidEvidence,C=root.CovidCalibration,W=root.CovidChinaWave,I=root.CovidIsolation;
+  const E=root.CovidEvidence,C=root.CovidCalibration,W=root.CovidChinaWave,I=root.CovidIsolation,X=root.CovidEvolution;
   if(!E||!C)throw new Error('新冠校准资料未加载');
-  const VERSION=6, START=Date.UTC(2019,11,31), END=1104;
+  const VERSION=7, START=Date.UTC(2019,11,31), END=1104;
   const fields=['s','e','p','a','m','hWaiting1','hWaiting2','hIsolation','hCritical','hRecover','hRecover2','hRecover3','hLong1','hLong2','hLong3','c','stepdown','r','d'];
   const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
   const dayOf=date=>Math.round((Date.parse(date+'T00:00:00Z')-START)/86400000);
@@ -19,7 +19,7 @@
     ['2020-12-31','疫苗附条件上市','中国首款新冠疫苗附条件上市。中国接种供给改由历史累计剂次约束；此前已有应急接种。'],
     ['2021-06-01','Delta 阶段','游戏切换到 Delta 阶段参数；这是时间简化，不是所有国家的实际流行起始日。'],
     ['2021-12-01','Omicron 阶段','游戏采用较短潜伏期、免疫保护下降与较低个体重症风险的组合；大量感染仍可能挤兑医疗。'],
-    ['2022-11-11','二十条措施','中国防控措施优化。年末篇章的传播参数进入第二阶段，社会响应随日期自动调整；玩家措施仍会改变接触与转归。'],
+    ['2022-11-11','二十条措施','中国防控措施优化。历史参考传播参数进入第二阶段；玩家传播基值保持不变，社会响应随日期自动调整。'],
     ['2022-12-07','防控措施调整','中国新十条发布。模拟中取消中国地区一般场所验码与普遍停课，轻症以居家照护为主。'],
     ['2023-01-06','出院标准调整','十版诊疗方案不再要求出院核酸结果。年末模型的普通住院周转在随后按拟合过渡期逐步调整；倍率为拟合假设，不能解释为政策独立疗效。'],
     ['2023-01-08','乙类乙管','中国新冠感染实施乙类乙管。纪事史料窗口止于此，年末资料覆盖至2月6日；游戏继续推演，疫情不会按日期自动结束。']
@@ -32,11 +32,12 @@
     {id:'fever',name:'发热与干咳',cost:10,branch:'病程',desc:'症状被发现的概率增加，医疗需求增加 8%；防控也会提前。'},
     {id:'lung',name:'肺炎进展',cost:21,requires:'fever',branch:'病程',desc:'有症状病例的住院转归增加 15%；不会把全部感染者变成重症。'},
     {id:'critical',name:'重症进展',cost:27,requires:'lung',branch:'病程',desc:'住院病例转入危重的比例增加 12%，受床位与疫苗影响。'},
-    {id:'mutation',name:'变异',cost:24,branch:'适应',desc:'游戏变异：后续传播系数增加15%，疫苗防感染保护乘以0.95；不更改历史流行株或已有病程。'},
+    {id:'mutation',name:'传播变异Ⅰ',cost:24,branch:'适应',desc:'游戏变异：后续传播系数增加15%，疫苗防感染保护乘以0.95；不更改历史流行株或已有病程。'},
     {id:'persistence',name:'传播持续',cost:18,branch:'适应',desc:'有症状传播阶段的模型平均停留时间增加 1 天。'},
     {id:'waning',name:'保护衰减',cost:25,branch:'适应',desc:'康复保护流失速度增加 15%；不立刻改变已有病例。'},
-    {id:'escape',name:'再感染压力',cost:29,requires:'waning',branch:'适应',desc:'疫苗防感染效果乘以 0.9；防重症效果保持不变。'}
+    {id:'escape',name:'免疫逃逸Ⅰ',cost:29,requires:'waning',branch:'适应',desc:'疫苗防感染效果乘以 0.9；防重症效果保持不变。'}
   ];
+  nodes.push(...X.extra);
   const policies=[
     {id:'masks',name:'口罩倡议',cost:.11,desc:'以孟加拉集群试验 aPR 0.91 为项目参考；受供应与执行率限制，不是单只口罩过滤率。'},
     {id:'ventilation',name:'学校通风改造',cost:.16,desc:'采用学校观察研究 RR 0.61 的场景迁移，仅作用于仍开放的学校。'},
@@ -67,14 +68,19 @@
       vaccineReady:false,variant:'早期株',speed:0,peak:0,peakHospital:0,ever:1,policyChanges:0};
     const g=cs[index].g[0];g.s-=36;g.e=25;g.p=8;g.m=3;g.first=36;cs[index].total=36;cs[index].active=36;
     if(options.chapter==='winter'&&W)W.initialize(s);
-    s.openEnded=!!options.openEnded;for(const c of cs)I.initialize(c,s.day);
-    addNews(s,'文献校准版开始','R₀、潜伏期、临床结局和疫苗端点采用列明的研究；中国接种供给接入历史剂次。跨地区迁移和未识别参数仍是情景假设，可在校准面板核对。');
+    s.openEnded=!!options.openEnded;s.gameplay=!!options.gameplay;
+    if(s.gameplay){
+      for(const c of cs){for(const g of c.g){g.s+=g.e+g.p+g.a+g.m;g.e=g.p=g.a=g.m=0;g.first=0;}c.total=c.active=0;}
+      const originCountry=cs[index];for(const g of originCountry.g){g.e=36*g.pop/originCountry.pop;g.s-=g.e;g.first=g.e;}
+      originCountry.total=originCountry.active=36;s.evolutionResearch=0;s.waveChanged=true;
+    }for(const c of cs)I.initialize(c,s.day);
+    addNews(s,s.gameplay?'玩家挑战开始 · 36例':'文献校准版开始',(s.gameplay?'本局传播与进化采用游戏规则，后期能力为虚构；历史数据作为独立参考。':'')+'R₀、潜伏期、临床结局和疫苗端点采用列明的研究；中国接种供给接入历史剂次。跨地区迁移和未识别参数仍是情景假设，可在校准面板核对。');
     s.variant=stage(s).name;aggregate(s);return s;
   }
   function addNews(s,title,text){s.news.unshift({day:s.day,title,text});s.news=s.news.slice(0,100);}
   function buy(s,id){
     const n=nodes.find(n=>n.id===id);
-    if(!n||s.phase!=='playing'||s.role!=='pathogen'||s.owned.includes(id)||s.points<n.cost||(n.requires&&!s.owned.includes(n.requires)))return false;
+    if(!n||s.phase!=='playing'||s.role!=='pathogen'||s.owned.includes(id)||s.points<n.cost||X.prerequisites(n).some(id=>!s.owned.includes(id)))return false;
     s.waveChanged=true;s.points-=n.cost;s.owned.push(id);addNews(s,'策略生效：'+n.name,'游戏修正：'+n.desc);return true;
   }
   function setPolicy(s,index,id,value){
@@ -89,7 +95,9 @@
     s.waveChanged=true;addNews(s,c.name+'：'+(id==='factory'?'口罩产线扩建':'医疗容量扩建'),'扩建已投入运行。成本为游戏预算点，非实际货币。');return true;
   }
   function stage(s){
-    const v=s.chapter==='winter'&&W?W.phenotype(s.day):C.phenotype(s.day>=dayOf('2021-12-01')?'omicron':s.day>=dayOf('2021-06-01')?'delta':'early');
+    const v=s.chapter==='winter'&&W?W.phenotype(s.gameplay?s.startDay:s.day):C.phenotype(s.day>=dayOf('2021-12-01')?'omicron':s.day>=dayOf('2021-06-01')?'delta':'early');
+    if(s.gameplay){v.beta*=.55;v.r0*=.55;}
+    const ex=X.effects(s.owned);v.beta*=ex.beta;v.r0*=ex.beta;v.preWeight*=ex.pre;
     return s.owned.includes('mutation')?{...v,beta:v.beta*1.15,r0:v.r0*1.15,name:v.name+' · 玩家变异'}:v;
   }
   // National rules describe different populations. These do not supply patient
@@ -141,21 +149,23 @@
   function vaccine(s,c){ C.vaccinate(s,c,stage(s)); }
   function advanceCountry(s,c,v,importForce){
     I.begin(s,c,v);
-    const owned=id=>s.owned.includes(id),pol=c.pol,effects=C.policyEffects(c),winter=s.chapter==='winter'&&c.china;
+    const owned=id=>s.owned.includes(id),ex=X.effects(s.owned),pol=c.pol,effects=C.policyEffects(c),winter=s.chapter==='winter'&&c.china;
     const clinicalFlows={wardAdmissions:0,symptoms:0,asymptomatic:0,deaths:0,severe:0,symRecovered:c.isolation?.today.discharged||0};
-    const detection=clamp((pol.testing?.7:.12)*(.4+c.health*.6)+(owned('fever')?.12:0),0,.92);
+    const detection=clamp((pol.testing?.7:.12)*(.4+c.health*.6)+(owned('fever')?.12:0)+ex.detect,0,.92);
     const infectious=c.g.reduce((sum,g)=>sum+g.p*v.preWeight*(owned('pre')?1.12:1)+g.a*v.asymRelative+g.m,0);
     const weights={...effects.weights};if(owned('household'))weights.household*=1.15;
+    weights.household*=ex.household;weights.work*=ex.work;weights.community*=ex.community;
     const weightSum=Object.values(weights).reduce((a,b)=>a+b,0);
     const managed=I.forceRatio(c,{...v,preWeight:v.preWeight*(owned('pre')?1.12:1)},s.day);
-    const force=v.beta*infectious/c.pop*managed*(winter?W.policyRatio(c,s.day):effects.combined)*weightSum*(owned('indoor')?1.12:1);
-    const travel=(winter?0:importForce)*(1-(pol.testing?.5:0))*(1-(pol.remote?.3:0));
+    const mixingPopulation=ex.sparse?Math.max(1e-9,c.pop-c.dead):c.pop;
+    const force=v.beta*infectious/mixingPopulation*managed*(winter?W.policyRatio(c,s.day):effects.combined)*weightSum*(owned('indoor')?1.12:1)*ex.indoor;
+    const travel=(winter&&!s.gameplay?0:importForce)*(1-(pol.testing?.5:0))*(1-(pol.remote?.3:0));
     c.newCases=0;let newReports=0;
     const hospital=c.g.reduce((a,g)=>a+g.h,0),critical=c.g.reduce((a,g)=>a+g.c,0);
     c.overload=Math.max(hospital/c.beds,critical/c.icu);
     c.g.forEach((g,i)=>{
-      const lost=(winter?(owned('waning')?g.r/240:0):g.r/240)*(owned('waning')?1.15:1)*(v.id==='omicron'?1.5:1);
-      const susceptible=g.s+lost,protection=g.vi*(owned('escape')?.9:1)*(owned('mutation')?.95:1);
+      const lost=ex.recoveryDays?g.r/ex.recoveryDays:(winter?(owned('waning')?g.r/240:0):g.r/240)*(owned('waning')?1.15:1)*(v.id==='omicron'?1.5:1);
+      const susceptible=g.s+lost,protection=g.vi*(owned('escape')?.9:1)*(owned('mutation')?.95:1)*ex.infectionProtection;
       const hazard=(force+travel+Math.max(0,c.gameExposurePressure||0)/c.pop)*(1-protection);
       const exposed=Math.max(0,susceptible-I.susceptible(c,i,s.day))*(1-Math.exp(-hazard));
       const before={m:g.m,h:g.h+g.c-g.hIsolation};
@@ -176,7 +186,7 @@
     for(const key of Object.keys(weights))c.routes[key]=c.newCases*weights[key]/weightSum;
     // Route weights are explicitly retained as uncalibrated display allocations.
     c.transmission={air:c.newCases*.88,close:c.newCases*.1,surface:c.newCases*.02};
-    c.rEffective=v.r0*managed*(winter?W.policyRatio(c,s.day):effects.combined)*c.g.reduce((a,g)=>a+g.s*(1-g.vi),0)/c.pop;
+    c.rEffective=v.r0*managed*(winter?W.policyRatio(c,s.day):effects.combined)*weightSum*(owned('indoor')?1.12:1)*ex.indoor*c.g.reduce((a,g)=>a+g.s*(1-g.vi*(owned('escape')?.9:1)*(owned('mutation')?.95:1)*ex.infectionProtection),0)/mixingPopulation;
     c.policyEvidence={mask:effects.mask,contact:effects.contact,ventilation:effects.ventilation,isolationDelay:effects.delay};
     if(winter)W.record(s,c,clinicalFlows);
     c.recent.push(c.newCases);if(c.recent.length>60)c.recent.shift();
@@ -190,21 +200,23 @@
     if(s.phase!=='playing')return s;
     s.day++;s.vaccineReady=s.day>=dayOf('2020-12-15');const v=stage(s);s.variant=v.name;
     for(const event of milestones){if(event.day===s.day){s.events.push(event.day);addNews(s,event.title,event.text);}}
-    const prevalence=s.cs.map(c=>c.g.reduce((a,g)=>a+g.p+g.a+g.m,0)/c.pop);
+    const ex=X.effects(s.owned);
+    const prevalence=s.cs.map(c=>c.g.reduce((a,g)=>a+g.p+g.a+g.m,0)/(ex.sparse?Math.max(1e-9,c.pop-c.dead):c.pop));
     const airWeight=s.cs.reduce((a,c)=>a+c.air,0)||1;
     const worldTravel=s.cs.reduce((a,c,i)=>a+prevalence[i]*c.air,0)/airWeight;
     for(const c of s.cs){
       applyPolicies(s,c);supplies(s,c);vaccine(s,c);
       const neighbors=c.nb.filter(i=>s.cs[i]);
       const land=neighbors.length?neighbors.reduce((a,i)=>a+prevalence[i],0)/neighbors.length:0;
-      let localVariant=s.chapter==='winter'&&!c.china?C.phenotype('omicron'):v;
-      if(s.chapter==='winter'&&!c.china&&s.owned.includes('mutation'))localVariant={...localVariant,beta:localVariant.beta*1.15,r0:localVariant.r0*1.15};
-      advanceCountry(s,c,localVariant,worldTravel*(c.air+c.sea*.5)*.0003+land*.0008);
+      let localVariant=s.chapter==='winter'&&!c.china&&!s.gameplay?C.phenotype('omicron'):v;
+      if(s.chapter==='winter'&&!c.china&&!s.gameplay&&s.owned.includes('mutation'))localVariant={...localVariant,beta:localVariant.beta*1.15,r0:localVariant.r0*1.15};
+      advanceCountry(s,c,localVariant,worldTravel*(c.air*(s.gameplay?ex.air:1)+c.sea*.5*(s.gameplay?ex.sea:1))*.0003+land*.0008*(s.gameplay?ex.land:1));
     }
     aggregate(s);
     if(s.history.length>320)s.history.splice(107,s.history.length-320);
     if(s.chinaHistory?.length>473)s.chinaHistory.splice(107,s.chinaHistory.length-473);
-    const earned=Math.floor(9*Math.log2(1+s.first/5000));
+    if(s.gameplay&&s.active>=1){const daily=s.cs.reduce((n,c)=>n+c.newCases,0);if(daily>=1)s.evolutionResearch=Math.min(160,(s.evolutionResearch||0)+Math.min(1.2,Math.log1p(daily)/5));}
+    const earned=s.gameplay?Math.floor(6*Math.log2(1+s.first/10)+Math.max(0,s.ever-1)*1.2+220*s.dead/s.pop+(s.evolutionResearch||0)):Math.floor(9*Math.log2(1+s.first/5000));
     s.points+=Math.max(0,earned-s.earned);s.earned=Math.max(s.earned,earned);
     const target=s.cs[s.origin];
     if(s.role==='response'){
@@ -218,9 +230,12 @@
   }
   function migrate(s){
     if(s?.version===5){s.version=6;s.waveChanged=true;for(const c of s.cs||[]){for(const g of c.g||[])g.hIsolation=0;I.initialize(c,s.day);}}
+    if(s?.version===6){s.version=7;s.gameplay=true;s.evolutionResearch=0;s.waveChanged=true;}
     return s;
   }
   function valid(s){
+    if(s?.gameplay!==undefined&&typeof s.gameplay!=='boolean')return false;
+    if(s?.gameplay&&(!Number.isFinite(s.evolutionResearch)||s.evolutionResearch<0))return false;
     if(!s||s.version!==VERSION||!Array.isArray(s.cs)||!s.cs.length||!Number.isInteger(s.day)||s.day<0||(!s.openEnded&&s.day>(s.endDay||END))||!['pathogen','response'].includes(s.role)||!['playing','ended'].includes(s.phase))return false;
     if(!['chronicle','winter'].includes(s.chapter)||s.startDay!==(s.chapter==='winter'?dayOf('2022-10-22'):0)||s.endDay!==(s.chapter==='winter'?dayOf('2023-02-06'):END)||s.day<s.startDay)return false;
     if(s.chapter==='winter'&&(!Array.isArray(s.chinaHistory)||!s.chinaHistory.every(h=>h&&Object.values(h).every(Number.isFinite))||!s.cs.filter(c=>c?.china).every(c=>Array.isArray(c.antigenOnsets)&&c.antigenOnsets.length<=80&&c.antigenOnsets.every(n=>Number.isFinite(n)&&n>=0)&&c.wave&&Object.values(c.wave).every(n=>Number.isFinite(n)&&n>=0))))return false;

@@ -4,15 +4,15 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
 const context=vm.createContext({console});context.window=context;
-for(const f of ['map-data','covid-evidence','covid-vaccination-data','covid-calibration','covid-china-data','covid-china-fit','covid-policy-fit','covid-china-wave','covid-isolation','covid-sim','covid-game'])vm.runInContext(read(f+'.js'),context);
+for(const f of ['map-data','covid-evidence','covid-vaccination-data','covid-evolution','covid-calibration','covid-china-data','covid-china-fit','covid-policy-fit','covid-china-wave','covid-isolation','covid-sim','covid-game'])vm.runInContext(read(f+'.js'),context);
 vm.runInContext(read('game.js').match(/\/\/<SIM>([\s\S]*?)\/\/<\/SIM>/)[1],context);
 const G=context,plain=x=>JSON.parse(JSON.stringify(x));
 const create=()=>G.newGame('covid',0,'normal');
 function run(s,n){for(let i=0;i<n;i++)G.tickSim(s,1);return s;}
 function close(a,b){assert(Math.abs(a-b)<Math.max(1e-6,Math.abs(b)*1e-10),`${a} vs ${b}`);}
 
-test('original tickSim reproduces calibrated hospital and antigen series without a second clock',()=>{
- const s=create(),reference=G.CovidSim.create(G.MAPDATA.countries,'pathogen',undefined,{chapter:'winter'});
+test('original tickSim runs the player scenario through the same clinical engine without a second clock',()=>{
+ const s=create(),reference=G.CovidSim.create(G.MAPDATA.countries,'pathogen',undefined,{chapter:'winter',gameplay:true,openEnded:true});
  assert(s.started&&s.firstHumanCase);assert.equal(s.pid,'covid');assert.equal(s.motherCountry,reference.origin);
  for(let day=0;day<107;day++){G.tickSim(s,.25);G.tickSim(s,.75);G.CovidSim.step(reference);
   close(s.inf,reference.active);close(s.dead,reference.dead);close(s.uniqueInfected,reference.first);
@@ -55,7 +55,7 @@ test('integrated save resumes admission age queues, fractional day, DNA and evol
  assert.equal(restored.covidRemainder,.4);assert.equal(restored.dna,s.dna);assert.deepEqual(plain(restored.owned),plain(s.owned));
  G.tickSim(s,.6);G.tickSim(restored,.6);run(s,9);run(restored,9);
  assert.deepEqual(plain(restored.covid.chinaHistory),plain(s.covid.chinaHistory));close(s.inf,restored.inf);close(s.dna,restored.dna);
- const bad=JSON.parse(G.CovidGame.serialize(s));bad.state.covid.cs[s.motherCountry].g[0].wardCohorts=[];
+ const bad=JSON.parse(G.CovidGame.serialize(s));bad.state.covid.cs[s.motherCountry].g[0].wardCohorts=[1000];
  assert.throws(()=>G.CovidGame.restore(JSON.stringify(bad)));
 });
 test('classic presets keep their original engine and do not inherit COVID nodes or state',()=>{
@@ -117,7 +117,7 @@ test('old historical-window endings resume with original DNA and evolution progr
 test('v5 integrated saves migrate all regions, preserve DNA, and do not invent old PCR samples',()=>{
  const s=run(create(),107),saved=JSON.parse(G.CovidGame.serialize(s));saved.state.covid.version=5;saved.state.over=true;saved.state.resultKind='scenario';saved.state.covid.phase='ended';
  for(const c of saved.state.covid.cs){delete c.isolation;for(const g of c.g){assert(g.hIsolation<1e-9);delete g.hIsolation;}}
- const restored=G.CovidGame.restore(JSON.stringify(saved));assert.equal(restored.dna,s.dna);assert.equal(restored.covid.version,6);assert(restored.covid.waveChanged);assert(!restored.over);
+ const restored=G.CovidGame.restore(JSON.stringify(saved));assert.equal(restored.dna,s.dna);assert.equal(restored.covid.version,7);assert(restored.covid.waveChanged);assert(!restored.over);
  assert.equal(restored.covid.cs[restored.motherCountry].isolation.cohorts.length,0);G.tickSim(restored,1);assert(G.CovidSim.valid(restored.covid));
 });
 test('continued scenario keeps population, hospital queues and save size valid after the reference window',()=>{

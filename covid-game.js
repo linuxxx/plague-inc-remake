@@ -4,14 +4,14 @@
 (function(root){
   'use strict';
   const sim=root.CovidSim,KEY='plague-inc-covid-integrated-v1';
-  const levels={mutation:3,lung:3,critical:4,escape:5};
+  const levels={mutation:3,lung:3,critical:4,escape:3};
   const icons={mutation:'🧬',pre:'💨',indoor:'🏠',silent:'🫥',household:'🏘️',fever:'🌡️',lung:'🫁',critical:'🏥',persistence:'⏳',waning:'🛡️',escape:'🧬'};
-  const nodes=sim.nodes.map(n=>({id:'cv_'+n.id,covidId:n.id,scenario:'covid',n:n.name,ic:icons[n.id],c:n.cost,
-    cat:{'传播':'tra','病程':'sym','适应':'abi'}[n.branch],group:n.id==='mutation'?'病毒变异':{'传播':'呼吸道传播','病程':'症状发展','适应':'免疫与病程适应'}[n.branch],
-    req:n.requires?['cv_'+n.requires]:[],systemLevel:levels[n.id]||1,desc:'游戏进化修正：'+n.desc}));
+  const nodes=sim.nodes.map(n=>({id:'cv_'+n.id,covidId:n.id,scenario:'covid',n:n.name,ic:icons[n.id]||({'传播':'💨','病程':'🩺','适应':'🧬'}[n.branch]),c:n.cost,
+    cat:{'传播':'tra','病程':'sym','适应':'abi'}[n.branch],group:n.group||({mutation:'传播变异',escape:'免疫逃逸',pre:'隐匿传播',silent:'隐匿传播',indoor:'室内与聚集',household:'家庭与接触',fever:'上呼吸道',lung:'肺部损伤',critical:'肺部损伤'}[n.id]||'免疫与病程适应'),
+    req:root.CovidEvolution.prerequisites(n).map(id=>'cv_'+id),systemLevel:n.level||levels[n.id]||1,desc:'游戏进化修正：'+n.desc}));
   const active=s=>s?.scenario==='covid';
   function initialize(s){
-    s.scenario='covid';s.covid=sim.create(root.MAPDATA.countries,'pathogen',undefined,{chapter:s.covidChapter||'winter',openEnded:true});
+    s.scenario='covid';s.covid=sim.create(root.MAPDATA.countries,'pathogen',undefined,{chapter:s.covidChapter||'winter',openEnded:true,gameplay:true});
     s.covidRemainder=0;s.covidNewsKeys=[];s.strategy=null;s.firstHumanCase=true;s.originType='human';
     s.motherCountry=s.covid.origin;s.named=true;s.name=s.pendingName||'新冠肺炎';s.cureOn=false;
     // One DNA wallet: retain classic difficulty costs, bubble collection and
@@ -60,7 +60,7 @@
   }
   function checkEnd(s){
     if(s.totalPop-s.dead<1){root.endGame(s,true,'全球剩余存活人口不足1人，人类灭绝。','人类灭绝');s.covid.phase='ended';}
-    else if(s.inf<1&&s.day>0){root.endGame(s,false,'所有传播链均已消退，仍有人类存活。','传播链消退');s.covid.phase='ended';}
+    else if(s.inf<1e-6&&s.day>0){root.endGame(s,false,'所有传播链均已消退，仍有人类存活。','传播链消退');s.covid.phase='ended';}
   }
   function evolve(s,node,remove=false){
     if(remove)s.covid.owned=s.covid.owned.filter(id=>id!==node.covidId);
