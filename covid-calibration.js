@@ -124,7 +124,7 @@
         const queue=g[field]||[],next=[];
         for(let age=0;age<queue.length;age++){
           const remain=queue[age]*Math.min(1,Math.pow(clinical.wardSurvival(age+1)/clinical.wardSurvival(age),speed));
-          hospitalRecovered+=queue[age]-remain;next[age+1]=remain;
+          hospitalRecovered+=queue[age]-remain;next[Math.min(age+1,365)]=(next[Math.min(age+1,365)]||0)+remain;
         }
         next[0]=(hospitalIn-criticalIn)*share;g[field]=next;g[total]=next.reduce((sum,n)=>sum+n,0);
       }
@@ -133,7 +133,7 @@
       if(clinical){g.hRecover2+=hRecoverOut-hRecover2Out;g.hRecover3+=hRecover2Out-hRecover3Out;g.hLong1+=(hospitalIn-criticalIn)*longShare-hLong1Out;g.hLong2+=hLong1Out-hLong2Out;g.hLong3+=hLong2Out-hLong3Out;}
     }
     g.c+=hCriticalOut-criticalOut;g.stepdown+=criticalOut-deaths-stepdownOut;
-    g.h=g.hCritical+g.hRecover+g.hRecover2+g.hRecover3+g.hLong1+g.hLong2+g.hLong3+g.stepdown;
+    g.h=(g.hIsolation||0)+g.hCritical+g.hRecover+g.hRecover2+g.hRecover3+g.hLong1+g.hLong2+g.hLong3+g.stepdown;
     g.d+=deaths;g.r+=asymOut+mildOut-admissions+hospitalRecovered+stepdownOut-lost;
     return {wardAdmissions:hospitalIn-criticalIn,symptoms:preOut,asymptomatic:latentOut*a,deaths,admissions,severe:hCriticalOut,symRecovered:mildOut-admissions+hospitalRecovered+stepdownOut,hospitalDischarges:hospitalRecovered+stepdownOut};
   }
@@ -154,7 +154,7 @@
     for(const key in weights)weights[key]/=total;
     const schoolVent=p.ventilation?E.value('ventRR'):1;
     const ventilation=1-weights.school*(1-schoolVent);
-    const iso=p.isolation?clamp(c.reported/Math.max(1,c.active))*compliance:0;
+    const iso=c.isolation?0:p.isolation?clamp(c.reported/Math.max(1,c.active))*compliance:0;
     const isolation=1-iso*(1-weights.household)-(p.support?iso*weights.household*.2:0);
     return {mask,contact,ventilation,isolation,delay,weights,combined:mask*contact*ventilation*isolation,compliance};
   }

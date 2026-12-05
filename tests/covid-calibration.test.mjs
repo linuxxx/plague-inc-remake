@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 const x={window:{}};vm.createContext(x);
-for(const f of ['map-data','covid-evidence','covid-vaccination-data','covid-calibration','covid-sim'])vm.runInContext(readFileSync(new URL('../'+f+'.js',import.meta.url),'utf8'),x);
+for(const f of ['map-data','covid-evidence','covid-vaccination-data','covid-calibration','covid-isolation','covid-sim'])vm.runInContext(readFileSync(new URL('../'+f+'.js',import.meta.url),'utf8'),x);
 const {CovidCalibration:C,CovidSim:S,CovidEvidence:E,CovidVaccinationData:D}=x.window;
 const close=(a,b,t=1e-8)=>assert(Math.abs(a-b)<t,`${a} != ${b}`);
 function group(){const g=S.create([{n:'中国',pop:1e6,nb:[]}]).cs[0].g[0];for(const k of S.fields)g[k]=0;g.h=0;return g;}

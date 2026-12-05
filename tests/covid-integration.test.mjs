@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
 const context=vm.createContext({console});context.window=context;
-for(const f of ['map-data','covid-evidence','covid-vaccination-data','covid-calibration','covid-china-data','covid-china-fit','covid-china-wave','covid-sim','covid-game'])vm.runInContext(read(f+'.js'),context);
+for(const f of ['map-data','covid-evidence','covid-vaccination-data','covid-calibration','covid-china-data','covid-china-fit','covid-policy-fit','covid-china-wave','covid-isolation','covid-sim','covid-game'])vm.runInContext(read(f+'.js'),context);
 vm.runInContext(read('game.js').match(/\/\/<SIM>([\s\S]*?)\/\/<\/SIM>/)[1],context);
 const G=context,plain=x=>JSON.parse(JSON.stringify(x));
 const create=()=>G.newGame('covid',0,'normal');
@@ -14,13 +14,13 @@ function close(a,b){assert(Math.abs(a-b)<Math.max(1e-6,Math.abs(b)*1e-10),`${a} 
 test('original tickSim reproduces calibrated hospital and antigen series without a second clock',()=>{
  const s=create(),reference=G.CovidSim.create(G.MAPDATA.countries,'pathogen',undefined,{chapter:'winter'});
  assert(s.started&&s.firstHumanCase);assert.equal(s.pid,'covid');assert.equal(s.motherCountry,reference.origin);
- while(!s.over){G.tickSim(s,.25);G.tickSim(s,.75);G.CovidSim.step(reference);
+ for(let day=0;day<107;day++){G.tickSim(s,.25);G.tickSim(s,.75);G.CovidSim.step(reference);
   close(s.inf,reference.active);close(s.dead,reference.dead);close(s.uniqueInfected,reference.first);
   assert.deepEqual(plain(s.covid.chinaHistory.at(-1)),plain(reference.chinaHistory.at(-1)));
   for(const c of s.cs){const q=s.covid.cs[c.i];close(c.inf,q.active);close(c.dead,q.dead);assert(c.inf+c.recovered+c.dead<=c.pop+1e-5);}
  }
- assert.equal(s.day,107);assert.equal(s.resultKind,'scenario');assert.equal(s.speed,0);
- assert(G.CovidSim.valid(s.covid));assert(G.CovidGame.restore(G.CovidGame.serialize(s)).over);
+ assert.equal(s.day,107);assert(!s.over);assert(s.covid.openEnded);
+ assert(G.CovidSim.valid(s.covid));assert(!G.CovidGame.restore(G.CovidGame.serialize(s)).over);
 });
 test('same DNA wallet, original mother requirements and COVID evolution affect future infections',()=>{
  const base=create(),evolved=create();
@@ -42,7 +42,7 @@ test('original symptom purchase and devolution drive the calibrated admission tr
 });
 test('red bubbles enter next-day clinical exposure, gold bubbles use original DNA',()=>{
  const s=run(create(),10),c=s.cs[s.motherCountry];c.responseLevel=0;const count=s.inf,dna=s.dna;
- assert(G.popBubble(s,{t:'dna',v:2}));assert.equal(s.dna,dna+2);
+ assert(G.popBubble(s,{t:'dna',v:2,ci:s.motherCountry}));assert.equal(s.dna,dna+2);
  assert(G.popBubble(s,{t:'bio',ci:s.motherCountry}));assert.equal(s.inf,count);
  assert(s.covid.cs[s.motherCountry].gameExposurePressure>0);
  const ref=G.CovidGame.restore(G.CovidGame.serialize(s));ref.covid.cs[s.motherCountry].gameExposurePressure=0;
@@ -74,7 +74,7 @@ test('COVID evolution tracking continues past eight days for transmission and ab
  assert(s.evolutionObservations.every(o=>!o.after&&!o.end),'no forced day-eight closure');
  assert(!s.news.some(n=>n.includes('8天观察')));
  const saved=G.CovidGame.restore(G.CovidGame.serialize(s));
- run(saved,87);G.closeEvolutionObservations(saved);
+ run(saved,87);assert(!saved.over);saved.over=true;G.closeEvolutionObservations(saved);
  assert(saved.evolutionObservations.every(o=>o.end===107&&o.after));
  assert(saved.news.some(n=>n.includes('107天进化后记录')));
 });
@@ -93,4 +93,34 @@ test('classic spontaneous mutations cannot pick scenario-only nodes',()=>{
  const s=G.newGame('bacteria',0,'easy');s.mods.mut=100;s.systemLevel=5;
  for(const n of G.NODES.filter(n=>!n.scenario&&n.cat==='sym'))s.owned[n.id]=1;
  G.tickSim(s,.01);assert(!Object.keys(s.owned).some(id=>id.startsWith('cv_')));
+});
+
+
+test('mutation is a purchasable ability with prerequisites and real future effects',()=>{
+ const base=create(),changed=create();changed.dna=100;assert(!G.buyNode(changed,'cv_mutation'));changed.systemLevel=3;
+ assert(G.buyNode(changed,'cv_mutation'));assert.equal(G.NODES.find(n=>n.id==='cv_mutation').cat,'abi');assert.equal(changed.inf,base.inf);
+ run(base,20);run(changed,20);assert(changed.covid.cs[changed.motherCountry].total>base.covid.cs[base.motherCountry].total);
+ assert(G.CovidGame.restore(G.CovidGame.serialize(changed)).covid.owned.includes('mutation'));
+});
+test('historical boundary continues; only human extinction wins, infection extinction loses',()=>{
+ const s=run(create(),108);assert(!s.over);assert.equal(s.day,108);assert(G.CovidSim.valid(s.covid));
+ s.dead=s.totalPop*.95;G.CovidGame.checkEnd(s);assert(!s.over,'95% mortality is not human extinction');
+ s.dead=s.totalPop;G.CovidGame.checkEnd(s);assert(s.over&&s.win);assert.equal(s.resultKind,'win');
+ const lost=create();lost.inf=0;lost.day=1;G.CovidGame.checkEnd(lost);assert(lost.over&&!lost.win);assert.equal(lost.resultKind,'loss');
+});
+test('old historical-window endings resume with original DNA and evolution progress',()=>{
+ const s=run(create(),107);s.over=true;s.resultKind='scenario';s.covid.phase='ended';const dna=s.dna;
+ const restored=G.CovidGame.restore(G.CovidGame.serialize(s));assert(!restored.over);assert.equal(restored.dna,dna);assert.equal(restored.covid.phase,'playing');
+ G.tickSim(restored,1);assert.equal(restored.day,108);assert(!restored.over);
+});
+
+test('v5 integrated saves migrate all regions, preserve DNA, and do not invent old PCR samples',()=>{
+ const s=run(create(),107),saved=JSON.parse(G.CovidGame.serialize(s));saved.state.covid.version=5;saved.state.over=true;saved.state.resultKind='scenario';saved.state.covid.phase='ended';
+ for(const c of saved.state.covid.cs){delete c.isolation;for(const g of c.g){assert(g.hIsolation<1e-9);delete g.hIsolation;}}
+ const restored=G.CovidGame.restore(JSON.stringify(saved));assert.equal(restored.dna,s.dna);assert.equal(restored.covid.version,6);assert(restored.covid.waveChanged);assert(!restored.over);
+ assert.equal(restored.covid.cs[restored.motherCountry].isolation.cohorts.length,0);G.tickSim(restored,1);assert(G.CovidSim.valid(restored.covid));
+});
+test('continued scenario keeps population, hospital queues and save size valid after the reference window',()=>{
+ const s=create();for(let n=0;n<500&&!s.over;n++){G.tickSim(s,1);if(n%50===0)assert(G.CovidSim.valid(s.covid));}
+ assert(s.day>107);assert(G.CovidSim.valid(s.covid));assert(G.CovidGame.serialize(s).length<3500000);assert(G.CovidGame.restore(G.CovidGame.serialize(s)));
 });

@@ -122,7 +122,7 @@ test('pathogen DNA coefficients affect passive earnings but never the printed bu
     const before=s.dna,controlBefore=reference.dna;
     api.tickSim(s,1);api.tickSim(reference,1);
     close(s.dna-before,(reference.dna-controlBefore)*s.p.dna);
-    const points=s.dna;assert(api.popBubble(s,{t:'dna',ci:0,v:2}));
+    s.cs[0].inf=10;s.inf=10;const points=s.dna;assert(api.popBubble(s,{t:'dna',ci:0,v:2}));
     assert.equal(s.dna,points+2,'A two-point bubble must always award exactly two points');
   }
 });
@@ -321,7 +321,7 @@ test('red events cannot create an infection where no active cases remain',()=>{
     assert.deepEqual([s.inf,s.recovered,s.dead,s.uniqueInfected,s.reinfections],before);
     assert.equal(s.cs[ci].inf,0);conserved(s);
   }
-  const dna=s.dna;assert(api.popBubble(s,{t:'dna',ci:1,v:2}));assert.equal(s.dna,dna+2);
+  const dna=s.dna;assert(!api.popBubble(s,{t:'dna',ci:1,v:2}));assert.equal(s.dna,dna);
 });
 
 test('repeated mixed-time steps keep reinfection, recovery and death within population capacity',()=>{
@@ -420,7 +420,7 @@ test('animal and human openings retain affordable first evolution without reward
   for(const origin of ['human','animal']){
     const s=api.newGame('bacteria',undefined,'normal');s.originType=origin;api.startOne(s,1);
     const due=api.advanceBubbleSchedule(s,24);
-    assert.equal(due.dna,4);
+    assert.equal(due.dna,origin==='animal'?0:4);
     for(let i=0;i<due.dna;i++)api.popBubble(s,{t:'dna',ci:1,v:1});
     assert(api.buyNode(s,origin==='animal'?'live1':'air1'),'Opening rewards must allow a relevant first route');
     if(origin==='animal')assert.equal(due.bio,0);
@@ -561,3 +561,5 @@ test('late immune evolution requires its branches and improves future reinfectio
   assert(after.dailyReinfection>before.dailyReinfection);close(api.immunityBreakthrough(s),0.65);
   close(s.inf,cases);close(s.recovered,recovered);
 });
+
+test('DNA candidates exclude clear, recovered, dead and fractional-tail regions',()=>{const api=engine(),s=activeState(api,1000);setCountry(s,1,{inf:0,recovered:500});setCountry(s,2,{inf:.7});setCountry(s,3,{inf:2});assert.deepEqual(plain(api.bubbleCandidates(s).map(c=>c.i)),[0,3]);s.cs[3].inf=0;assert(!api.popBubble(s,{t:'dna',ci:3,v:2}));});

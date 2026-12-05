@@ -4,7 +4,7 @@
  const E=root.CovidEvidence,C=root.CovidCalibration,DAY=86400000,START=Date.UTC(2019,11,31);
  const dayOf=x=>(Date.parse(x+'T00:00:00Z')-START)/DAY;
  const defaults={beta1:.2,beta2:.25,beta3:.8,seed:300,asym:.12,pcrDuration:9,pcrScale:.8,antigenScale:.7,antigenDuration:1,antigenSlowDuration:14,antigenSlowShare:.25,antigenSampling:.15,hospitalDelay:3,hospitalScale:1,severeScale:1,hospitalStay:7,hospitalLongShare:.1,hospitalLongStay:25,dischargeSpeed:1,dischargeTransition:7,wardMedian:11,wardSigma:.514,antigenReportShape:3,antigenReportDays:5,antigenReportShare:.2,criticalStay:8,preCritical:3,deathCapture:.3};
- const parameters=()=>({...defaults,...root.CovidChinaFit?.parameters});
+ const parameters=()=>({...defaults,...root.CovidChinaFit?.parameters,...root.CovidPolicyFit?.parameters});
  // Lognormal base survival. The realised, admission-weighted duration is
  // constrained by Shanghai median 11 d / IQR 8–16 d, after discharge changes.
  function normalCDF(z){const x=Math.abs(z),t=1/(1+.2316419*x),density=.3989422804014327*Math.exp(-x*x/2);const tail=density*t*(.319381530+t*(-.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return z>=0?1-tail:tail;}
