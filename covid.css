@@ -14,3 +14,35 @@
 .cv-preset label+label{margin-top:8px}#cvPanel-sources .cv-card{margin-bottom:18px}#cvPanel-sources .cv-table td{vertical-align:top}#cvPanel-sources li{margin-bottom:8px}
 
 .cv-preset label{margin:7px 0}.cv-wave-chart{display:block;width:100%;height:auto;min-height:160px}.cv-wave-chart text{fill:#b0c2be;font:10px sans-serif}#cvChinaMetric{min-width:0;max-width:55%;padding:7px;background:#15272e;color:#eef6f3;border:1px solid #456364;border-radius:5px}.cv-wave-chart+div{margin-top:8px}@media(max-width:600px){#cvChinaCompare{padding:12px}.cv-wave-chart{min-height:135px}#cvChinaMetric{font-size:11px!important}.cv-head-actions{flex-wrap:wrap}}
+
+/* Embedded original-game scenario. No viewport or independent game shell. */
+#covidScenarioOptions {padding:12px;color:#c8d7db;font-size:12px;border:1px solid #43515b;border-radius:8px;}
+#covidScenarioOptions[hidden],#covidData[hidden] {display:none!important;}
+#covidScenarioOptions select,#cvGameRegion {max-width:100%;background:#1a2730;color:#e6edef;border:1px solid #536773;padding:6px;border-radius:5px;}
+#covidData {width:100%;min-width:0;font-size:12px;line-height:1.65;}
+#covidData h2 {font-size:16px;}#covidData h3 {font-size:13px;}
+#covidData .cv-card {padding:12px;margin:12px 0;min-width:0;}
+#covidData .g {display:grid;gap:6px;}
+#covidData .cv-table-wrap {max-width:100%;overflow-x:auto;}
+#covidData .cv-map-head {display:block;}
+#covidData .cv-map-head select {max-width:100%;margin-bottom:8px;}
+#covidData .cv-wave-chart {width:100%;min-height:150px;}
+.covid-scenario .dataview > [hidden] {display:none!important;}
+#covidReturn {font-size:11px;padding:6px;white-space:nowrap;border:1px solid #5d7078;border-radius:5px;background:#25313a;color:#dbe7e9;}
+#covidSaveStatus {font-size:10px;color:#ffc08b;}
+@media(max-width:600px){.covid-scenario .hmeta{font-size:9px}.covid-scenario #covidReturn{font-size:9px;padding:4px}.covid-scenario .hbadge{display:none}.covid-scenario .dname{font-size:14px}}
+
+.covid-scenario #classicHelp,.covid-scenario .run-challenge {display:none!important;}
+
+@media(max-width:600px){
+  .covid-scenario .hdr {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 8px;}
+  .covid-scenario .sound-toggle:not([hidden]) + .hdr {grid-template-columns:minmax(0,1fr) auto auto;padding-right:59px;}
+  .covid-scenario .hl {grid-column:1;grid-row:1;}
+  .covid-scenario .hmeta {font-size:10px;white-space:nowrap;}
+  .covid-scenario .dnabox {grid-column:2;grid-row:1;}
+  .covid-scenario #covidReturn {grid-column:3;grid-row:1;}
+  .covid-scenario .spd {grid-column:1/-1;grid-row:2;justify-self:stretch;}
+  .covid-scenario .spd button {flex:1;width:auto;height:30px;}
+  .covid-scenario #covidSaveStatus {grid-column:1/-1;}
+}
+#covidSaveStatus:empty {display:none;}

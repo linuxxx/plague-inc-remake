@@ -111,10 +111,11 @@ test('response controls are limited to home region and no budget affects only th
   assert.equal(sim.invest(s,0,'hospital'),false);assert(s.budget>=0);
 });
 
-test('new scenario entry and local scripts are bundled into the actual game page',()=>{
+test('scenario options and data are bundled into the original game page',()=>{
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
-  for(const id of ['covidStart','covidResume','covidRoot'])assert(html.includes('id="'+id+'"'));
-  for(const file of ['covid-evidence.js','covid-vaccination-data.js','covid-calibration.js','covid-calibration-report.js','covid-sim.js','covid-ui.js','covid.css']){assert(html.includes(file));assert(readFileSync(new URL('../'+file,import.meta.url)).length>0);}
+  for(const id of ['covidScenarioOptions','covidResume','covidData'])assert(html.includes('id="'+id+'"'));
+  assert(!html.includes('id="covidRoot"'));assert(!html.includes('id="covidStart"'));
+  for(const file of ['covid-game.js','covid-evidence.js','covid-vaccination-data.js','covid-calibration.js','covid-calibration-report.js','covid-sim.js','covid-ui.js','covid.css']){assert(html.includes(file));assert(readFileSync(new URL('../'+file,import.meta.url)).length>0);}
 });
 
 test('classic browser boot is not mistaken for Node when a host exposes module',()=>{

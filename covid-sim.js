@@ -90,7 +90,17 @@
     if(s.chapter==='winter'&&W)return W.phenotype(s.day);
     return C.phenotype(s.day>=dayOf('2021-12-01')?'omicron':s.day>=dayOf('2021-06-01')?'delta':'early');
   }
+  // National rules describe different populations. These do not supply patient
+  // Ct trajectories; no fixed day silently recovers or discharges a patient.
+  function isolationPolicy(day,china=true){
+    if(!china)return {mode:'proxy',label:'隔离／减少接触（背景模型）',caseRule:'其他地区使用背景响应假设。',contactRule:'未逐国还原隔离法规。',source:null};
+    if(day>=dayOf('2023-01-08'))return {mode:'selfCare',label:'居家自我照护／减少接触',caseRule:'乙类乙管：不再实施感染者强制隔离；轻症居家照护，病情加重及时就诊。',contactRule:'不再判定密切接触者。',source:'https://wjw.beijing.gov.cn/xwzx_20031/szyw2022/202212/t20221227_2884854.html'};
+    if(day>=dayOf('2022-12-07'))return {mode:'home',label:'居家隔离（符合条件者）',caseRule:'无症状、轻型且具备居家条件者一般居家隔离；第6、7天连续核酸Ct≥35可解除，病情加重及时转医院。不是第7天自动康复。',contactRule:'具备条件的密接5天居家隔离，第5天核酸阴性解除；可自愿集中隔离。',source:'https://www.beijing.gov.cn/zhengce/zhengcefagui/202212/t20221207_2872301.html'};
+    if(day>=dayOf('2022-03-15'))return {mode:'central',label:'集中隔离管理（轻型）',caseRule:'轻型病例集中隔离管理；普通型、重型、危重型及高危病例定点医院治疗。病情加重及时转诊。',contactRule:day>=dayOf('2022-11-11')?'密接5天集中隔离＋3天居家隔离；不是感染者统一8天病程。':day>=dayOf('2022-06-28')?'密接7天集中隔离＋3天居家健康监测；10天是分阶段管理，不是7天未愈自动延长。':'密接规则随时期变化，不能套用后来的7＋3。',source:day>=dayOf('2022-11-11')?'https://www.nhc.gov.cn/xcs/zhengcwj/202211/c95de5f0be9b4e49b99517385aa662a0.shtml':'https://www.beijing.gov.cn/ywdt/gzdt/202203/t20220317_2632474.html'};
+    return {mode:'early',label:'隔离与收治（早期背景）',caseRule:'早期收治与隔离规则随时期和地方变化；不套用2022年末居家隔离天数。',contactRule:'早期密接个体管理尚未逐人模拟。',source:null};
+  }
   function applyPolicies(s,c){
+    c.isolationMode=isolationPolicy(s.day,c.china).mode;
     const per100k=c.reported/c.pop*100000, occupancy=c.overload, late=c.china&&s.day>=dayOf('2022-12-07');
     // Hysteresis prevents alternating restrictions every day near a threshold.
     const active=per100k>1||occupancy>.7||(c.pol.testing&&per100k>.15);
@@ -142,12 +152,13 @@
     c.g.forEach((g,i)=>{
       const lost=(winter?(owned('waning')?g.r/240:0):g.r/240)*(owned('waning')?1.15:1)*(v.id==='omicron'?1.5:1);
       const susceptible=g.s+lost,protection=g.vi*(owned('escape')?.9:1);
-      const exposed=susceptible*(1-Math.exp(-(force+travel)*(1-protection)));
+      const exposed=susceptible*(1-Math.exp(-(force+travel+Math.max(0,c.gameExposurePressure||0)/c.pop)*(1-protection)));
       const first=exposed*clamp((g.pop-g.first)/Math.max(1,susceptible));g.first+=first;
       const result=C.progress(g,v,{exposed,lost,older:i>0,overload:c.overload,ppe:c.medicalPPE,owned:s.owned,infectionProtection:protection,clinical:winter?W.clinical(g,s.day):null});
       for(const k in clinicalFlows)clinicalFlows[k]+=result[k]||0;
       c.newCases+=exposed;newReports+=winter?(result.symptoms+result.asymptomatic):(result.symptoms*detection+result.asymptomatic*(pol.testing?.18:.01));
     });
+    c.gameExposurePressure=0;
     c.total+=c.newCases;c.detected=C.report(c,newReports,winter?2:effects.delay);
     c.reported=c.reported*(6/7)+c.detected;
     c.active=c.g.reduce((a,g)=>a+g.e+g.p+g.a+g.m+g.hWaiting1+g.hWaiting2+g.h+g.c,0);c.dead=c.g.reduce((a,g)=>a+g.d,0);
@@ -206,5 +217,5 @@
       c.routes&&['household','school','work','community'].every(k=>Number.isFinite(c.routes[k]))&&c.transmission&&['air','close','surface'].every(k=>Number.isFinite(c.transmission[k]))&&
       c.g.every(g=>g&&(!(s.chapter==='winter'&&c.china)||(Array.isArray(g.wardCohorts)&&Array.isArray(g.longWardCohorts)))&&(g.longWardCohorts===undefined||(Array.isArray(g.longWardCohorts)&&g.longWardCohorts.length<=120&&g.longWardCohorts.every(n=>Number.isFinite(n)&&n>=0)&&Math.abs(g.longWardCohorts.reduce((a,n)=>a+n,0)-g.hLong1)<Math.max(1e-6,g.pop*1e-10)))&&(g.wardCohorts===undefined||(Array.isArray(g.wardCohorts)&&g.wardCohorts.length<=120&&g.wardCohorts.every(n=>Number.isFinite(n)&&n>=0)&&Math.abs(g.wardCohorts.reduce((a,n)=>a+n,0)-g.hRecover)<Math.max(1e-6,g.pop*1e-10)))&&Number.isFinite(g.pop)&&g.pop>0&&fields.every(k=>Number.isFinite(g[k])&&g[k]>=-1e-6)&&Math.abs(fields.reduce((a,k)=>a+g[k],0)-g.pop)<Math.max(1,g.pop*1e-8)&&Array.isArray(g.vax)&&g.vax.every(q=>q&&[1,2,3].includes(q.dose)&&Number.isFinite(q.day)&&Number.isFinite(q.n)&&q.n>=0&&(q.previousDay===undefined||Number.isFinite(q.previousDay)))&&g.vax.reduce((a,q)=>a+q.n,0)<=g.pop+1e-5&&g.vb<=g.v2+1e-5&&g.v2<=g.v1+1e-5&&Math.abs(g.h-g.hCritical-g.hRecover-g.hRecover2-g.hRecover3-g.hLong1-g.hLong2-g.hLong3-g.stepdown)<Math.max(1e-6,g.pop*1e-10)&&(!g.riskInitialized||['eHospital','eCritical','eFatal','pHospital','pCritical','pFatal','mHospital','mCritical','mFatal','hFatal','cFatal','wCritical1','wCritical2','wFatal1','wFatal2'].every(k=>Number.isFinite(g[k])&&g[k]>=-1e-6))&&['vi','vh','vs','vd','v1','v2','vb','first'].every(k=>Number.isFinite(g[k])&&g[k]>=0)));
   }
-  root.CovidSim={VERSION,END,fields,nodes,policies,milestones,create,step,buy,setPolicy,invest,valid,dateOf,dayOf,stage};
+  root.CovidSim={VERSION,END,isolationPolicy,fields,nodes,policies,milestones,create,step,buy,setPolicy,invest,valid,dateOf,dayOf,stage};
 })(typeof window==='undefined'?globalThis:window);

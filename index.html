@@ -7,7 +7,7 @@
 <link rel="preload" href="map-data.js?v=clear-result-20261204" as="script">
 <link rel="preload" href="game.js?v=late-economy-20261204" as="script">
 <link rel="stylesheet" href="style.css?v=core-loop-20261204">
-<link rel="stylesheet" href="covid.css?v=20261205-clinical5">
+<link rel="stylesheet" href="covid.css?v=integrated-20261205">
 <style>
 #boot{margin:6px 0;color:#b8bbc6;font-size:12px;text-align:center;cursor:default}
 </style>
@@ -28,6 +28,7 @@
       <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="rotate(30 12 12)"><path d="M7 2c0 5 10 5 10 10S7 17 7 22M17 2c0 5-10 5-10 10s10 5 10 10M7.2 3h9.6M8 10h8M8 14h8M7.2 21h9.6"/></g></svg>
       <b id="dna">3</b>
     </button>
+    <button id="covidReturn" type="button" hidden>保存返回</button><span id="covidSaveStatus" role="status"></span>
     <div class="spd">
       <button id="sp0" class="icon-button" data-s="0" aria-label="暂停游戏" title="暂停游戏"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
       <button id="sp1" data-s="1" aria-label="一倍速" class="on">1×</button>
@@ -84,7 +85,7 @@
       <span id="wPop">世界 76.1 亿</span>
     </div>
     <div class="cure">
-      <span>解药</span><u><i id="cureBar"></i></u><b id="curePct">0%</b>
+      <span id="cureLabel">解药</span><u><i id="cureBar"></i></u><b id="curePct">0%</b>
       <div class="mother-health" id="motherHealth" role="meter" aria-label="母体生命" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" hidden>
         <div>母体<span class="mother-health-full">生命</span> <b id="motherHealthValue">100%</b><span id="motherHealthSource" class="mother-health-source" hidden></span></div>
         <div class="mother-health-track"><i id="motherHealthFill"></i></div>
@@ -159,6 +160,7 @@
     </div>
     <div class="grid" id="grid"></div>
     <div class="dataview" id="dataview" style="display:none">
+      <section id="covidData" hidden aria-label="新冠场景数据"></section>
       <div class="drow"><span>病原体</span><b id="dPatho">待定性</b></div>
       <div class="drow"><span>阶段</span><b id="dStoryStage">待开局</b></div>
       <section class="strategy-data" id="strategyData" aria-labelledby="strategyDataTitle" tabindex="-1" hidden>
@@ -231,7 +233,14 @@
         <p id="challengeProgress"></p>
         <p id="challengeMedals">挑战徽章 0 / 2</p>
       </section>
-      <dl>
+      <dl id="covidHelp" hidden>
+        <dt>新冠场景</dt><dd>沿用原地图、DNA、母体升级和传播／症状／能力面板。从中国自动开始，使用顶部暂停和倍速按钮控制时间；双击地图上的国家查看疫情。</dd>
+        <dt>进化与气泡</dt><dd>进化消耗DNA，改变后续传播和病程；既有住院患者继续按其入院病程结算。金泡补充DNA；红泡是游戏聚集事件，暴露进入次日病程计算。母体升级要求沿用原游戏。进化后的病例与住院变化持续跟踪至本局结束，不设统一观察天数，也不是医学隔离或住院期限。</dd>
+        <dt>自动防控</dt><dd>口罩供需、居家隔离、学校停课、居家办公、接种与健康码随历史阶段和疫情联动。年末中国使用校准数据；境外是背景模拟。场景没有虚构的“解药完成即消灭新冠”。</dd>
+        <dt>场景结算</dt><dd>年末篇章运行至2023年2月6日，完整纪事运行至2023年1月8日，结束后可查看本局数据。比较感染、住院、死亡和社会响应；不采用经典病原体的95%全球死亡目标。</dd>
+        <dt>数据与存档</dt><dd>在原“数据”页切换地区、查看病程与历史曲线、回看进化通报和校准资料。每五秒自动保存，可使用“保存返回”及首页“继续新冠存档”。旧独立模式存档保留，新版需另开一局。</dd>
+      </dl>
+      <dl id="classicHelp">
         <dt>开局</dt><dd>选择病原体和难度，再点选国家并确认。开局会随机出现「首例人类病例」或「动物宿主」开局。人类开局从 1 例开始，新增与康复立即影响病例变化；动物开局的首次传人时间受起始地区、动物接触或虫媒进化及每局随机差异影响。这是隐匿的起始阶段，不会自动触发调查或官方通报。期间均可收集金色气泡。第一次玩可以选「简单」。</dd>
         <dt>地图气泡</dt>
         <dd class="bubble-help">
@@ -267,22 +276,13 @@
         <div class="setup-heading">
           <h1>瘟疫公司2<wbr><span>（末日）</span></h1>
         </div>
-        <section class="cv-preset" aria-labelledby="covidPresetTitle">
-          <div class="cv-eyebrow">可直接游玩的历史背景预设 · 2019—2023</div>
-          <h2 id="covidPresetTitle">新冠纪事 <span>中国数据校准版</span></h2>
-          <p>症状前传播、口罩抢购、居家隔离、停课办公、疫苗与健康码，共同作用于同一局疫情。</p>
-          <label>疫情篇章 <select id="covidChapter"><option value="winter">中国年末波次 · 2022—2023</option><option value="chronicle">完整纪事 · 2019—2023</option></select></label>
-          <label>玩家视角 <select id="covidRole"><option value="pathogen">病原体 · 社会自动防控</option><option value="response">防控 · 管理起始地区</option></select></label>
-          <label>中国疫苗参考 <select id="covidVaccine"><option value="coronavac">CoronaVac / 灭活参考</option><option value="bnt162b2">BNT162b2 · 对照假设</option></select></label>
-          <div class="cv-preset-actions"><button id="covidStart" type="button">开始新冠场景 · 自动运行</button><button id="covidResume" type="button" hidden>继续上次</button></div>
-          <small>选择后时间自动运行，传播、病程、疫苗与防控联动。年末篇章接入中国病例、检测和在院数据拟合；可暂停决策、加速观察和核对误差。</small>
-          <p id="covidBoot" role="status"></p>
-        </section>
         <label class="setup-name" for="pathogenName">
           <span>预设病原体名</span>
           <input id="pathogenName" type="text" maxlength="12" placeholder="留空由剧情命名" autocomplete="off" spellcheck="false">
         </label>
         <div class="cards" id="pathoCards"></div>
+        <div id="covidScenarioOptions" hidden><label>新冠篇章 <select id="covidChapter"><option value="winter">中国年末波次 · 2022—2023</option><option value="chronicle">完整纪事 · 2019—2023</option></select></label><p>使用原地图、DNA和进化系统；口罩、隔离、停课、办公、疫苗与健康码自动作用于疫情。</p></div>
+        <button id="covidResume" type="button" hidden>继续新冠存档</button><p id="covidBoot" role="status"></p>
         <div class="setup-options">
           <div class="diffs" id="diffRow" role="group" aria-label="游戏难度">
             <button data-d="easy">简单</button><button data-d="normal" class="on">普通</button><button data-d="hard">困难</button>
@@ -313,18 +313,19 @@
           <ol class="strategy-history" id="strategyEndingHistory"></ol>
         </section>
       </div>
+      <button class="btn" id="covidInspect" type="button" hidden>查看本局数据</button>
       <button class="btn" id="btnAgain">再来一局</button>
     </div>
   </div>
 
 </div>
 
-<section id="covidRoot" hidden aria-label="新冠纪事游戏"></section>
+
 
 
 <script src="pathogen-progress.js?v=mobile-evolution-20261204"></script>
-<script src="setup-options.js?v=china-wave-20261205"></script>
-<script src="setup.js?v=china-wave-20261205"></script>
+<script src="setup-options.js?v=integrated-20261205"></script>
+<script src="setup.js?v=integrated-20261205"></script>
 <script src="audio.js?v=safari-return-20261204"></script>
 <script src="tutorial.js?v=mobile-evolution-20261204"></script>
 <script src="challenge.js?v=clear-result-20261204"></script>
@@ -333,16 +334,17 @@
 <script src="strategy.js?v=core-loop-20261204"></script>
 <script src="strategy-ui.js?v=mobile-evolution-20261204"></script>
 <script src="map-data.js?v=clear-result-20261204"></script>
-<script src="covid-evidence.js?v=20261205-clinical5"></script>
-<script src="covid-vaccination-data.js?v=20261205-clinical5"></script>
-<script src="covid-calibration.js?v=20261205-clinical5"></script>
-<script src="covid-calibration-report.js?v=20261205-clinical5"></script>
-<script src="covid-china-data.js?v=20261205-clinical5"></script>
-<script src="covid-china-fit.js?v=20261205-clinical5"></script>
-<script src="covid-china-wave.js?v=20261205-clinical5"></script>
-<script src="covid-sim.js?v=20261205-clinical5"></script>
-<script src="covid-china-view.js?v=20261205-clinical5"></script>
-<script src="covid-ui.js?v=20261205-clinical5"></script>
-<script src="data.js?v=covid-bootstrap-20261205"></script>
+<script src="covid-evidence.js?v=integrated-20261205"></script>
+<script src="covid-vaccination-data.js?v=integrated-20261205"></script>
+<script src="covid-calibration.js?v=integrated-20261205"></script>
+<script src="covid-calibration-report.js?v=integrated-20261205"></script>
+<script src="covid-china-data.js?v=integrated-20261205"></script>
+<script src="covid-china-fit.js?v=integrated-20261205"></script>
+<script src="covid-china-wave.js?v=integrated-20261205"></script>
+<script src="covid-sim.js?v=integrated-20261205"></script>
+<script src="covid-china-view.js?v=integrated-20261205"></script>
+<script src="covid-game.js?v=integrated-20261205"></script>
+<script src="covid-ui.js?v=integrated-20261205"></script>
+<script src="data.js?v=integrated-20261205"></script>
 </body>
 </html>

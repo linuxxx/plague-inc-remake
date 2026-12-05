@@ -46,6 +46,7 @@ var SYSTEM_UPGRADES = [null,
 ];
 
 var PATHOGENS = {
+  covid: {name:'新冠肺炎',ic:'🦠',inf:8,sev:1,let:1,mut:0,dna:1,desc:'真实数据校准场景；沿用地图、DNA与进化，社会自动防控。'},
   bacteria: { name:'细菌', ic:'🦠', inf:8,  sev:1, let:1, mut:0.005, dna:1.00,
     desc:'传播均衡、症状较轻，适合稳步进化。' },
   virus:    { name:'病毒', ic:'🧬', inf:11, sev:2, let:2, mut:0.022, dna:0.95,
@@ -117,6 +118,9 @@ var NODES = [
  {id:'arid2', cat:'abi', group:'耐旱', n:'耐旱二级',  ic:'🏜️', c:11, arid:0.40, req:['arid1'], systemLevel:3}
 ];
 
+if (typeof CovidGame !== 'undefined') NODES = NODES.concat(CovidGame.nodes);
+function scenarioNode(s,n){return s.pid==='covid' ? n.scenario==='covid' : !n.scenario;}
+
 function newGame(pid, startIdx, diff) {
   var p = PATHOGENS[pid];
   if (diff !== 'easy' && diff !== 'hard') diff = 'normal';
@@ -147,6 +151,7 @@ function startOne(s, idx) {
   s.started = true;
   s.motherCountry = idx;
   s.phase = 'play';
+  if (s.pid === 'covid') { CovidGame.initialize(s); return; }
   if (s.originType !== 'animal') introduceFirstCase(s);
   else { s.animalExposure = 0; s.spilloverThreshold = 0.75 + Math.random() * 0.75; }
 }
@@ -344,6 +349,7 @@ function upgradeSystem(s) {
 }
 
 function motherStatus(s) {
+  if (s.scenario === 'covid') return {health:100,source:'场景观察'};
   if (s.over && !s.win) return {health:0, source:'失守'};
   var health = 100 - s.cure;
   var source = !s.firstHumanCase ? '动物宿主' : (s.cureOn ? '解药进度' : '稳定');
@@ -453,10 +459,11 @@ function nodeLockReason(s, node, cost) {
 }
 
 function canBuy(s, node) {
-  return !s.over && !ownedNode(s, node.id) && !nodeLockReason(s, node, nodeCost(s, node));
+  return scenarioNode(s,node) && !s.over && !ownedNode(s, node.id) && !nodeLockReason(s, node, nodeCost(s, node));
 }
 
 function storyHospitalized(s) {
+  if (s.covid) return s.covid.cs.reduce((a,c)=>a+c.g.reduce((b,g)=>b+g.h+g.c,0),0);
   var burden = bound((stats(s).sev-1)*0.012 + stats(s).let*0.008,0,0.65);
   return Math.floor(s.cs.reduce(function(sum,c){ return sum+c.inf*burden; },0));
 }
@@ -466,6 +473,7 @@ function observationCounts(s) {
 }
 
 function evolutionEffectText(node, s) {
+  if(node.scenario==='covid')return node.desc;
   if (s && s.purchasedEffects[node.id]) return s.purchasedEffects[node.id];
   var effects = [];
   if (node.pathway) effects.push(PATHWAYS[node.pathway].description);
@@ -508,7 +516,7 @@ function evolutionDailyPreview(s) {
 
 function closeEvolutionObservations(s) {
   s.evolutionObservations.forEach(function(observation){
-    if (!observation.awaitingFirstCase && !observation.after && (s.over || s.day >= observation.start + EVOLUTION_OBSERVATION_DAYS)) {
+    if (!observation.awaitingFirstCase && !observation.after && (s.over || (!s.covid && s.day >= observation.start + EVOLUTION_OBSERVATION_DAYS))) {
       observation.after = observationCounts(s);
       observation.end = s.day;
       if (observation.pathway) {
@@ -517,14 +525,14 @@ function closeEvolutionObservations(s) {
       }
       var change = observation.after[0] - observation.before[0];
       var deaths = observation.after[2] - observation.before[2];
-      var elapsed = Math.max(0,Math.min(EVOLUTION_OBSERVATION_DAYS,s.day-observation.start));
-      addNews(s,observation.name + '：' + Math.floor(elapsed) + '天' + (observation.pathway ? '新增 ' + transmissionRateText(observation.pathwayAdded) + '，' : '观察，')
+      var elapsed = Math.max(0,s.covid ? s.day-observation.start : Math.min(EVOLUTION_OBSERVATION_DAYS,s.day-observation.start));
+      addNews(s,observation.name + '：' + Math.floor(elapsed) + '天' + (observation.pathway ? '新增 ' + transmissionRateText(observation.pathwayAdded) + '，' : s.covid ? '进化后记录（含同期防控与其他变化），' : '观察，')
         + '当前感染 ' + (change >= 0 ? '+' : '−') + transmissionRateText(Math.abs(change)) + (deaths > 0 ? '，死亡 +' + transmissionRateText(deaths) : '') + '。');
     }
   });
   var completed = 0;
   s.evolutionObservations = s.evolutionObservations.filter(function(record){
-    return !record.after || ++completed <= EVOLUTION_OBSERVATION_LIMIT;
+    return !!s.covid || !record.after || ++completed <= EVOLUTION_OBSERVATION_LIMIT;
   });
 }
 
@@ -549,14 +557,15 @@ function buyNode(s, id) {
   m.air += node.air || 0; m.sea += node.sea || 0;
   if (node.dna) m.dna += node.dna;
   if (node.immune) m.immune += node.immune;
-  var observe = node.cat === 'tra' || node.cat === 'sym';
+  if (s.covid) CovidGame.evolve(s,node);
+  var observe = !!s.covid || node.cat === 'tra' || node.cat === 'sym';
   var speedAfter = node.pathway ? evolutionDailyPreview(s) : null;
   if (observe) {
     s.evolutionObservations.unshift({name:node.n, effect:effect, purchasedAt:s.day, start:s.day, before:observationCounts(s), awaitingFirstCase:!s.firstHumanCase,
       pathway:node.pathway || null, pathwayBefore:pathwayBefore, dailyBefore:dailyBefore,
       dailyAfter:node.pathway ? pathwayDaily(s,node.pathway) : null, speedBefore:speedBefore, speedAfter:speedAfter});
   }
-  var feedback = observe ? '：进化生效，开始8天观察。' : '：进化完成。';
+  var feedback = s.covid ? '：进化生效，持续记录后续传播与病程变化。' : observe ? '：进化生效，开始8天观察。' : '：进化完成。';
   if (node.pathway === 'water') feedback = '：水源积累加快，新增将逐步提速。';
   else if (node.pathway) feedback = '：新增速率 ' + transmissionRateText(speedBefore) + '→' + transmissionRateText(speedAfter) + '/天。';
   if (observe && !s.firstHumanCase) feedback = '：动物传播已增强，人群传播在首例出现后生效。';
@@ -585,6 +594,7 @@ function devolveNode(s,id) {
   var node = NODES.find(function(n){ return n.id === id; });
   s.dna -= devolveCost(s);s.devolutions = (s.devolutions || 0)+1;
   delete s.owned[id];delete s.purchasedEffects[id];
+  if(s.covid)CovidGame.evolve(s,node,true);
   ['inf','sev','let'].forEach(function(key){ s.mods[key] -= node[key] || 0; });
   addNews(s,node.n+'已退化；既有病例、死亡和人类应对不会撤销。');
   return true;
@@ -649,6 +659,7 @@ function applyLocalCases(s,c,amount) {
 }
 
 function transmissionSnapshot(s, c) {
+  if(s.covid)return CovidGame.snapshot(s,c);
   var profile = countryTransmissionProfile(c), powers = pathwayPowers(s), st = stats(s);
   var naive = remainingNaive(c), eligibleRecovered = (c.recovered || 0) * immunityBreakthrough(s);
   var susceptible = naive + eligibleRecovered;
@@ -713,6 +724,7 @@ function climateF(s, c) {
 }
 
 function addEventCases(s, c, amount) {
+  if(s.covid){CovidGame.exposure(s,c,amount);return;}
   var limit = Math.max(3, Math.floor(s.inf * 0.1));
   var change = applyLocalCases(s,c,Math.max(0,Math.min(amount,limit)));
   s.inf += change.total; s.recovered -= change.reinfected; s.uniqueInfected += change.first;
@@ -754,6 +766,7 @@ function advanceInternationalResponse(s) {
 
 function tickSim(s, dt) {   // dt: 天
   if (!s.started || s.over || dt <= 0) return;
+  if(s.covid){CovidGame.tick(s,dt);return;}
   if (s.originType === 'animal' && !s.firstHumanCase) {
     var exposure = animalSpilloverRate(s);
     var remaining = Math.max(0, s.spilloverThreshold - s.animalExposure);
@@ -891,7 +904,7 @@ function tickSim(s, dt) {   // dt: 天
     var pool = [];
     for (var n = 0; n < NODES.length; n++) {
       var nd = NODES[n];
-      if (nd.cat !== 'sym' || s.owned[nd.id] || !nodeUnlocked(s, nd)) continue;
+      if (!scenarioNode(s,nd) || nd.cat !== 'sym' || s.owned[nd.id] || !nodeUnlocked(s, nd)) continue;
       var ok = true;
       for (var r = 0; r < nd.req.length; r++) if (!s.owned[nd.req[r]]) ok = false;
       if (ok && (nd.req.length || Math.random() < 0.4)) pool.push(nd);
@@ -1604,7 +1617,7 @@ if (typeof document !== 'undefined') (function(){
         clearTimeout(showCountry.t);
         cinfo.style.display = 'none'; showInfo = -1; feedback.hidden = false;
         var change = Math.max(0, Math.round(S.cs[b.ci].inf) - before);
-        feedback.textContent = !applied ? '传播事件已被当地应对拦截'
+        feedback.textContent = S.covid&&applied ? S.cs[b.ci].n+' · 聚集暴露已进入下一日传播结算' : !applied ? '传播事件已被当地应对拦截'
           : S.cs[b.ci].n + (change ? ' · 当地感染 +' + fmt2(change) : ' · 事件效果较弱，病例读数暂未变化');
         clearTimeout(spawnBubble.feedbackTimer);
         spawnBubble.feedbackTimer = setTimeout(function(){ feedback.textContent = ''; }, 5000);
@@ -1677,6 +1690,7 @@ if (typeof document !== 'undefined') (function(){
         });
       }
     }
+    if(S.covid&&ts-lastCovidSave>5000){saveCovid();lastCovidSave=ts;}
     if (S.over) checkEnd();
     if (ts - lastRender > 260 || forceRender) { render(); lastRender = ts; forceRender = false; }
     updateAircraft(ts, real);
@@ -1711,10 +1725,12 @@ if (typeof document !== 'undefined') (function(){
     if (!observationBox || !observationList) return;
     observationBox.hidden = !S.evolutionObservations.length;
     if (observationBox.hidden) return;
+    document.getElementById('upgradeObservationsTitle').textContent=S.covid?'进化后的病例与住院变化':'进化观察 · 8 天';
+    observationBox.querySelector('.observation-note').textContent=S.covid?'持续跟踪至本局结束，不设统一观察天数。差值包含同期传播、防控、免疫和其他进化，不能单独归因于这一项；不是隔离期或住院时长。':'包含期间其他进化与事件影响。';
     var current = observationCounts(S);
     var entries = S.evolutionObservations.map(function(record){
       var end = record.end ?? S.day;
-      var elapsed = Math.max(0,Math.min(EVOLUTION_OBSERVATION_DAYS,Math.floor(end - record.start)));
+      var elapsed = Math.max(0,S.covid ? Math.floor(end-record.start) : Math.min(EVOLUTION_OBSERVATION_DAYS,Math.floor(end - record.start)));
       return {name:record.name, effect:record.effect, day:Math.floor(record.purchasedAt ?? record.start), elapsed:elapsed, duration:Math.max(0,end-record.start), ended:!!record.after, waiting:!!record.awaitingFirstCase,
               before:record.before, after:record.after || current, pathway:record.pathway,
               pathwayAdded:record.pathwayAdded == null ? Math.max(0, ((S.pathwayTotals || {})[record.pathway] || 0) - (record.pathwayBefore || 0)) : record.pathwayAdded,
@@ -1723,7 +1739,7 @@ if (typeof document !== 'undefined') (function(){
     var signature = JSON.stringify(entries);
     if (signature === observationSignature) return;
     observationSignature = signature;
-    var names = ['当前感染', '重症需住院', '已死亡', '当前康复'];
+    var names = ['当前感染', S.covid?'在院人数':'重症需住院', '已死亡', '当前康复'];
     observationList.replaceChildren(...entries.map(function(entry){
       var card = document.createElement('article');
       card.className = 'upgrade-observation';
@@ -1731,7 +1747,7 @@ if (typeof document !== 'undefined') (function(){
       title.textContent = entry.name;
       var time = document.createElement('p');
       time.className = 'observation-time';
-      time.textContent = '第 ' + entry.day + ' 天进化 · ' + (entry.waiting ? '等待人类首例' : entry.elapsed + '/' + EVOLUTION_OBSERVATION_DAYS + ' 天');
+      time.textContent = '第 ' + entry.day + ' 天进化 · ' + (entry.waiting ? '等待人类首例' : S.covid ? '已过去 '+entry.elapsed+' 天'+(entry.ended?' · 本局结算':' · 持续记录') : entry.elapsed + '/' + EVOLUTION_OBSERVATION_DAYS + ' 天');
       card.append(title, time);
       if (entry.effect) {
         var effect = document.createElement('p');
@@ -1784,6 +1800,7 @@ if (typeof document !== 'undefined') (function(){
   }
 
   function globalTransmissionReadout(){
+    if(S.covid)return {daily:S.dailyNew,recovered:0,deaths:0,reinfections:0,net:0,components:{air:0,water:0,livestock:0,rodent:0,insect:0,blood:0}};
     var daily = 0, recovered = 0, deaths = 0, reinfections = 0, totals = {};
     Object.keys(PATHWAYS).forEach(function(id){ totals[id] = 0; });
     if (S.started && S.firstHumanCase && !S.over) S.cs.forEach(function(c){
@@ -1864,9 +1881,11 @@ if (typeof document !== 'undefined') (function(){
     renderOpeningPressure();
     renderResponsePressure();
     renderStrategy();
+    if(S.covid){ptypeEl.textContent=CovidSim.dateOf(S.covid.day);curePct.textContent='自动防控';document.getElementById('covidReturn').hidden=false;CovidGameUI.hud(S);}
   }
 
   function renderResponsePressure(){
+    if(S.covid){var p=document.getElementById('responsePressure');p.hidden=false;var c=S.covid.cs[S.covid.origin];document.getElementById('responsePressureValue').textContent='中国 · '+(c.pol.codes?'健康码查验 · ':'')+(c.pol.schools?'停课 · ':'')+(c.pol.remote?'居家办公 · ':'')+'基础接种 '+(c.coverage*100).toFixed(1)+'%';return;}
     var panel = document.getElementById('responsePressure');
     panel.hidden = !S.started || !S.reportedCount || S.over;
     if (panel.hidden) return;
@@ -1978,7 +1997,7 @@ if (typeof document !== 'undefined') (function(){
   }
 
   function renderNodes(){
-    var statusSig = S.started + '|' + S.firstHumanCase + '|' + S.over + '|' + S.diff + '|' + Math.floor(S.dna) + '|' + Object.keys(S.owned).length + '|' + S.nextUpgradeDiscount + '|' + S.systemLevel;
+    var statusSig = S.pid + '|' + S.started + '|' + S.firstHumanCase + '|' + S.over + '|' + S.diff + '|' + Math.floor(S.dna) + '|' + Object.keys(S.owned).length + '|' + S.nextUpgradeDiscount + '|' + S.systemLevel;
     if (statusSig !== availabilitySig) {
       availabilitySig = statusSig;
       renderTabAvailability();
@@ -1991,7 +2010,7 @@ if (typeof document !== 'undefined') (function(){
     nodeSig = sig;
     var groups = new Map();
     for (var i = 0; i < NODES.length; i++){
-      var n = NODES[i]; if (n.cat !== cat) continue;
+      var n = NODES[i]; if (n.cat !== cat || !scenarioNode(S,n)) continue;
       var group = n.group || '其他进化';
       if (!groups.has(group)) groups.set(group, []);
       groups.get(group).push(n);
@@ -2108,6 +2127,7 @@ if (typeof document !== 'undefined') (function(){
   }
 
   function fillData(){
+    if(S.covid){renderEvolutionObservations();CovidGameUI.render(S,S.covid.selected);return;}
     var st = stats(S);
     document.getElementById('dPatho').textContent = (S.named ? S.name + ' · ' + S.p.name : '待定性') + ' · ' + S.rules.name;
     document.getElementById('dDay').textContent = Math.floor(S.day);
@@ -2167,7 +2187,7 @@ if (typeof document !== 'undefined') (function(){
     document.getElementById('dShare').textContent = cumulativeReadout();
     document.getElementById('dNote').textContent =
       '基础传染 ' + Math.round(st.inf) + ' · 严重性 ' + Math.round(st.sev) + ' · 致死性 ' + Math.round(st.let)
-      + ' · 已进化 ' + Object.keys(S.owned).length + ' / ' + NODES.length;
+      + ' · 已进化 ' + Object.keys(S.owned).length + ' / ' + NODES.filter(n=>scenarioNode(S,n)).length;
     renderEvolutionObservations();
     renderTransmissionData();
   }
@@ -2351,6 +2371,7 @@ if (typeof document !== 'undefined') (function(){
 
   var cinfo = document.getElementById('cinfo');
   function renderCountry(idx){
+    if(S.covid){S.covid.selected=idx;cinfo.innerHTML=CovidGameUI.country(S,idx);return;}
     var c = S.cs[idx];
     var response = COUNTRY_RESPONSES[c.responseLevel || 0];
     var nextResponse = nextCountryResponse(S, c);
@@ -2413,9 +2434,9 @@ if (typeof document !== 'undefined') (function(){
   var initialSetup = window.GameSetup ? window.GameSetup.release() : null;
   var chosen = null;
   var pathogenProgress = window.GamePathogenProgress;
-  var order = ['bacteria','virus','fungus','parasite'];
+  var order = ['covid','bacteria','virus','fungus','parasite'];
   function canSelectPathogen(pid){
-    return pathogenProgress ? pathogenProgress.isUnlocked(pid) : pid === 'bacteria';
+    return pid === 'covid' || (pathogenProgress ? pathogenProgress.isUnlocked(pid) : pid === 'bacteria');
   }
   cardsEl.innerHTML = order.map(function(k,index){
     var p = PATHOGENS[k];
@@ -2438,11 +2459,10 @@ if (typeof document !== 'undefined') (function(){
         cards[k].setAttribute('aria-pressed', String(selected));
       }
       pickBtn.disabled = false;
+      pickBtn.textContent = chosen==='covid'?'开始游戏':'选择起始国家';
+      document.getElementById('covidScenarioOptions').hidden=chosen!=='covid';
+      updateDifficulty();
     });
-  }
-  if (initialSetup && initialSetup.chosen) {
-    var initialCard = cardsEl.querySelector('[data-k="' + initialSetup.chosen + '"]');
-    if (initialCard && !initialCard.disabled) initialCard.click();
   }
   var diffSel = initialSetup ? initialSetup.difficulty : 'normal';
   var diffNote = document.getElementById('diffNote');
@@ -2454,7 +2474,7 @@ if (typeof document !== 'undefined') (function(){
       diffBtns[k].classList.toggle('on', selected);
       diffBtns[k].setAttribute('aria-pressed', String(selected));
     }
-    diffNote.textContent = DIFFICULTIES[diffSel].note;
+    diffNote.textContent = chosen==='covid'?'难度影响进化价格；疫情使用同一组校准参数。年末波次固定从中国开始，其他地区为背景模拟。':DIFFICULTIES[diffSel].note;
   }
 
   for (var d1 = 0; d1 < diffBtns.length; d1++){
@@ -2464,6 +2484,10 @@ if (typeof document !== 'undefined') (function(){
     });
   }
   updateDifficulty();
+  if (initialSetup && initialSetup.chosen) {
+    var initialCard = cardsEl.querySelector('[data-k="' + initialSetup.chosen + '"]');
+    if (initialCard && !initialCard.disabled) initialCard.click();
+  }
 
   document.querySelector('.dname').addEventListener('click', function(){
     if (!S.started) return;
@@ -2477,9 +2501,11 @@ if (typeof document !== 'undefined') (function(){
 
   pickBtn.addEventListener('click', function(){
     if (!chosen || !canSelectPathogen(chosen)) return;
+    if(chosen==='covid'&&(!window.CovidGame||!window.CovidGameUI)){document.getElementById('covidBoot').textContent='新冠场景文件尚未就绪，请刷新后重试。';return;}
     setMobilePanel(false);
     S = newGame(chosen, undefined, diffSel);
-    S.originType = Math.random() < 1 / 3 ? 'animal' : 'human';
+    S.originType = chosen==='covid'?'human':Math.random() < 1 / 3 ? 'animal' : 'human';
+    if(chosen==='covid')S.covidChapter=document.getElementById('covidChapter').value;
     bubbleClock = 0;
     if (mapEffects) mapEffects.clear();
     effectsVisible = false;
@@ -2487,11 +2513,30 @@ if (typeof document !== 'undefined') (function(){
     if (pathogenName) S.pendingName = pathogenName.value.trim().slice(0, 12);
     if (S.diff === 'normal') startRuleOffset = Math.floor(Math.random() * START_RULES.length);
     S.phase = 'pick';
+    if(chosen==='covid'){startOne(S,MAPDATA.countries.findIndex(c=>c.n==='中国'));picked=S.motherCountry;showInfo=-1;document.getElementById('app').classList.add('covid-scenario');if(guide)guide.setStage('done');if(audio)audio.play('start');}
     document.getElementById('dn').textContent = S.name;
     document.getElementById('startScreen').style.display = 'none';
     resize();
     renderNodes(); updateHud(); render();
   });
+
+  var lastCovidSave=0;
+  function saveCovid(){if(!S.covid)return false;try{localStorage.setItem(CovidGame.KEY,CovidGame.serialize(S));document.getElementById('covidSaveStatus').textContent='';return true;}catch(_){document.getElementById('covidSaveStatus').textContent='保存失败，请勿关闭页面。';return false;}}
+  var covidResume=document.getElementById('covidResume');
+  try{covidResume.hidden=!localStorage.getItem(CovidGame.KEY);if(covidResume.hidden&&localStorage.getItem('plague-covid-run-v5'))document.getElementById('covidBoot').textContent='旧独立模式存档已保留。选择新冠肺炎开启整合版新局。';}catch(_){}
+  covidResume.addEventListener('click',function(){
+    try{S=CovidGame.restore(localStorage.getItem(CovidGame.KEY));}
+    catch(error){document.getElementById('covidBoot').textContent=error.message;return;}
+    setMobilePanel(false);lastOver=false;nodeSig='';availabilitySig='';cat='tra';
+    picked=S.motherCountry;showInfo=-1;bubbleClock=0;lastT=0;
+    document.getElementById('app').classList.add('covid-scenario');
+    document.getElementById('startScreen').style.display='none';
+    if(guide)guide.setStage('done');resize();renderNodes();updateHud();render();
+  });
+  document.getElementById('covidReturn').addEventListener('click',function(){if(saveCovid())location.reload();});
+  window.addEventListener('pagehide',saveCovid);
+  document.addEventListener('visibilitychange',function(){if(document.hidden)saveCovid();});
+  document.getElementById('covidInspect').addEventListener('click',function(){document.getElementById('endScreen').style.display='none';Array.from(tabs).find(function(tab){return tab.dataset.cat==='data';}).click();});
 
   document.getElementById('btnAgain').addEventListener('click', function(){
     location.reload();
@@ -2506,15 +2551,15 @@ if (typeof document !== 'undefined') (function(){
       closeEvolutionObservations(S);
       if (audio) {
         audio.setMusic(false);
-        audio.play(S.win ? 'win' : 'lose');
+        audio.play(S.covid ? 'start' : S.win ? 'win' : 'lose');
       }
       var tEl = document.getElementById('endTitle');
-      tEl.textContent = S.win ? '游戏胜利' : '游戏失败';
-      tEl.className = S.win ? 'win' : 'loss';
-      document.getElementById('endSub').textContent = S.win ? '达成目标' : '失败原因';
+      tEl.textContent = S.covid ? S.resultTitle : S.win ? '游戏胜利' : '游戏失败';
+      tEl.className = S.covid ? '' : S.win ? 'win' : 'loss';
+      document.getElementById('endSub').textContent = S.covid ? '历史窗口结算' : S.win ? '达成目标' : '失败原因';
       document.getElementById('endReason').textContent = S.reason || (S.win ? '全球死亡达到 95%，所有国家均已受到波及。' : '未能维持传播，本局结束。');
       var unlockNotice = document.getElementById('pathogenUnlockNotice');
-      var progressResult = pathogenProgress && pathogenProgress.recordResult(S);
+      var progressResult = !S.covid && pathogenProgress && pathogenProgress.recordResult(S);
       unlockNotice.hidden = !(S.win && (!progressResult || progressResult.newlyCleared || !progressResult.saved));
       if (!unlockNotice.hidden) {
         unlockNotice.textContent = !progressResult || !progressResult.saved ? '本局通关完成，但未能保存解锁进度'
@@ -2529,9 +2574,12 @@ if (typeof document !== 'undefined') (function(){
         + '感染国家 <b>' + S.ctryCount + '/' + MAPDATA.countries.length + '</b>'
         + ' · 解药 <b>' + (S.cure >= 100 ? '100%' : cureReadout()) + '</b><br>'
         + '母体生命 <b>' + Math.ceil(motherHealth(S)) + '%</b>';
+      if(S.covid){var china=S.covid.cs[S.covid.origin];document.getElementById('endStats').innerHTML='中国累计感染人次 <b>'+fmt2(china.total)+'</b><br>中国死亡（模型） <b>'+fmt2(china.dead)+'</b><br>全球传播覆盖 <b>'+S.ctryCount+'/'+S.cs.length+'</b> · 已进化 <b>'+Object.keys(S.owned).length+'</b> 项';}
       if (challenge) challenge.end(S.day, Math.floor(S.dna));
       updateHud();
       if (strategyUI && S.strategy) strategyUI.showEnding(GameStrategy.ending(S.strategy, strategyContext(S)));
+      document.getElementById('covidInspect').hidden=!S.covid;
+      if(S.covid)saveCovid();
       var endScreen = document.getElementById('endScreen');
       endScreen.style.display = 'flex';
       endScreen.querySelector('.result-detail').focus({preventScroll:true});

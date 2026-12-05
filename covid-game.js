@@ -1,0 +1,96 @@
+/* COVID is a scenario in the original game. Only tickSim drives its clock.
+ * Compartment counts are authoritative; the map/HUD mirror them without a
+ * second simulation, and DNA/evolution/mother upgrades use the original rules. */
+(function(root){
+  'use strict';
+  const sim=root.CovidSim,KEY='plague-inc-covid-integrated-v1';
+  const levels={lung:3,critical:4,escape:5};
+  const icons={pre:'💨',indoor:'🏠',silent:'🫥',household:'🏘️',fever:'🌡️',lung:'🫁',critical:'🏥',persistence:'⏳',waning:'🛡️',escape:'🧬'};
+  const nodes=sim.nodes.map(n=>({id:'cv_'+n.id,covidId:n.id,scenario:'covid',n:n.name,ic:icons[n.id],c:n.cost,
+    cat:{'传播':'tra','病程':'sym','适应':'abi'}[n.branch],group:{'传播':'呼吸道传播','病程':'症状发展','适应':'免疫与病程适应'}[n.branch],
+    req:n.requires?['cv_'+n.requires]:[],systemLevel:levels[n.id]||1,desc:'游戏进化修正：'+n.desc}));
+  const active=s=>s?.scenario==='covid';
+  function initialize(s){
+    s.scenario='covid';s.covid=sim.create(root.MAPDATA.countries,'pathogen',undefined,{chapter:s.covidChapter||'winter'});
+    s.covidRemainder=0;s.covidNewsKeys=[];s.strategy=null;s.firstHumanCase=true;s.originType='human';
+    s.motherCountry=s.covid.origin;s.named=true;s.name=s.pendingName||'新冠肺炎';s.cureOn=false;
+    // One DNA wallet: retain classic difficulty costs, bubble collection and
+    // mother thresholds. Clinical calibration never depends on difficulty.
+    root.creditDna(s,Math.max(0,20-s.dna));s.covid.points=s.dna;
+    sync(s);news(s);
+  }
+  function sync(s){
+    const v=s.covid;s.day=v.day-v.startDay;
+    s.inf=v.active;s.dead=v.dead;s.uniqueInfected=v.first;s.totalPop=v.pop;
+    s.recovered=0;s.ctryCount=0;s.reportedCount=0;s.reinfections=Math.max(0,v.total-v.first);
+    s.dailyNew=0;
+    s.cs.forEach((c,i)=>{
+      const q=v.cs[i],was=c.everInf;
+      c.pop=q.pop;c.inf=q.active;c.dead=q.dead;c.recovered=q.g.reduce((a,g)=>a+g.r,0);
+      c.uniqueInfected=q.g.reduce((a,g)=>a+g.first,0);c.everInf=q.total>=1;
+      if(c.everInf&&!was)c.firstCaseAt=s.day;
+      if(q.reported>=1&&c.reportedAt===null)c.reportedAt=s.day;
+      c.responseLevel=q.pol.distancing?3:q.pol.isolation||q.pol.testing?2:c.reportedAt!==null?1:0;
+      c.airC=c.seaC=c.landC=false; // No invented blanket closure from a policy label.
+      c.covidIndex=i;s.recovered+=c.recovered;s.dailyNew+=q.newCases;
+      if(c.everInf)s.ctryCount++;if(c.reportedAt!==null)s.reportedCount++;
+      // The clinical engine mixes imports rather than identifying one source.
+      // Pulse actual new cases; do not invent a China-to-every-country route.
+      if(q.newCases>=1)s.localTransmissionEvents.push({pathway:'air',country:i});
+    });
+    s.cure=0;s.cureRate=0;s.peakShare=Math.max(s.peakShare,s.inf/s.totalPop);s.covid.points=s.dna;
+  }
+  function news(s){
+    for(const n of s.covid.news.slice().reverse()){
+      const key=n.day+'|'+n.title;if(s.covidNewsKeys.includes(key))continue;
+      s.covidNewsKeys.push(key);root.addNews(s,sim.dateOf(n.day)+' · '+n.title+'：'+n.text,false);
+      root.pushFlash(s,'疫情通报',n.title,n.text,false,'news');
+    }
+  }
+  function tick(s,dt){
+    s.covidRemainder+=dt;
+    while(s.covidRemainder+1e-9>=1&&!s.over){
+      s.covidRemainder=Math.max(0,s.covidRemainder-1);
+      const before=s.covid.earned;sim.step(s.covid);
+      root.creditDna(s,Math.max(0,s.covid.earned-before));
+      s.dnaBubbleReserve+=Math.max(0,s.covid.earned-before)*.4;
+      sync(s);news(s);
+      if(s.covid.phase==='ended'){
+        s.covidRemainder=0;s.over=true;s.win=false;s.resultKind='scenario';s.resultTitle='新冠场景完成';s.speed=0;
+        s.reason='已运行至 '+sim.dateOf(s.covid.endDay)+'。本局进化、传播、防控与医疗结果已记录；历史窗口结束不代表疫情消失。';
+      }
+    }
+  }
+  function evolve(s,node,remove=false){
+    if(remove)s.covid.owned=s.covid.owned.filter(id=>id!==node.covidId);
+    else if(!s.covid.owned.includes(node.covidId))s.covid.owned.push(node.covidId);
+    s.covid.waveChanged=true;s.covid.points=s.dna;
+  }
+  function snapshot(s,c){
+    const q=s.covid.cs[c.i],parts=q.transmission;
+    return {dailyNew:q.newCases,dailyRecovered:0,dailyDeaths:0,dailyReinfection:0,
+      components:[{id:'air',daily:parts.air},{id:'close',daily:parts.close},{id:'surface',daily:parts.surface}]};
+  }
+  function exposure(s,c,n){
+    const q=s.covid.cs[c.i];q.gameExposurePressure=(q.gameExposurePressure||0)+Math.max(0,n);
+    s.covid.waveChanged=true;
+  }
+  function serialize(s){
+    if(!active(s))return null;
+    return JSON.stringify({version:1,state:s},(key,value)=>key==='bubbles'?[]:key==='el'?undefined:value);
+  }
+  function restore(raw){
+    const saved=JSON.parse(raw),s=saved?.state;
+    if(saved?.version!==1||!active(s)||s.pid!=='covid'||!sim.valid(s.covid)||s.covid.role!=='pathogen'
+      ||s.cs?.length!==root.MAPDATA.countries.length||s.covid.cs.length!==s.cs.length
+      ||!s.cs.every((c,i)=>c.i===i&&c.n===root.MAPDATA.countries[i].n&&s.covid.cs[i].name===c.n)
+      ||!['dna','dnaEarned','purchasedEvolutions','systemLevel','dnaBubbleReserve','covidRemainder'].every(k=>Number.isFinite(s[k])&&s[k]>=0)
+      ||s.systemLevel<1||s.systemLevel>5||s.covidRemainder>=1||!Array.isArray(s.covidNewsKeys)
+      ||!s.owned||!Object.keys(s.owned).every(id=>nodes.some(n=>n.id===id))
+      ||JSON.stringify(Object.keys(s.owned).map(id=>id.slice(3)).sort())!==JSON.stringify(s.covid.owned.slice().sort()))throw Error('新冠存档不完整或版本不兼容');
+    s.p=root.PATHOGENS.covid;s.rules=root.DIFFICULTIES[s.diff]||root.DIFFICULTIES.normal;
+    s.bubbles=[];s.routeEvents=[];s.localTransmissionEvents=[];s.speed=s.over?0:1;
+    sync(s);return s;
+  }
+  root.CovidGame={active,nodes,initialize,sync,tick,evolve,snapshot,exposure,serialize,restore,KEY};
+})(typeof window==='undefined'?globalThis:window);
