@@ -138,7 +138,7 @@
     ane: [...heartbeats([0, 0.47], 0.095, 72), breath(0.16, 0.35, 0.97)],
     imm: [breath(0, 0.30, 1.04), ...heartbeats([0.28, 0.87], 0.115, 84)]
   };
-  const SYMPTOM_ALIASES = {cough:'cou',cough2:'cou',sneeze:'sne',fever:'fev',throat:'cou',fatigue:'mus',lung:'pne',breathless:'pne',hypoxemia:'pne',resp_failure:'pne',terminal:'pne',cardiac:'hea',critical:'hea'};
+  const SYMPTOM_ALIASES = {cough:'cou',cough2:'cou',sneeze:'sne',fever:'fev',throat:'cou',fatigue:'mus',lung:'pne',breathless:'pne',hypoxemia:'pne',resp_failure:'pne',terminal:'pne',cardiac:'hem',critical:'arf',organ_failure:'tof',shock:'ane',clotting:'hem'};
   const EVOLUTION_CUES = {
     whisper: [
       breath(0, .25, 1.23),
@@ -159,6 +159,36 @@
     ability:[{shape:'triangle',pitch:280,endPitch:440,level:0.09,duration:0.16},{shape:'sine',pitch:680,endPitch:1180,level:0.08,duration:0.23,delay:0.08},{pitch:1380,endPitch:1120,level:0.045,duration:0.19,delay:0.16}],
     demon:[{shape:'triangle',pitch:146,endPitch:102,level:0.12,duration:0.38},{shape:'sawtooth',pitch:233,endPitch:196,filter:['lowpass',420,0.8],level:0.07,duration:0.48,delay:0.1},{shape:'sine',pitch:311,endPitch:294,level:0.045,duration:0.52,delay:0.19}]
   };
+
+  // Each phrase has its own contour and timing. Layered chords arrive on
+  // the visual impact rather than running an ambient loop.
+  function phrase(shape, pitches, beats, duration, level=.09) {
+    return pitches.map((pitch,i)=>({shape,pitch,endPitch:pitch*.91,delay:beats[i],
+      duration,level,attack:Math.min(.08,duration/4),filter:['lowpass',1800,.8]}));
+  }
+  Object.assign(EVOLUTION_CUES, {
+    flinch: [breath(0,.34,1.42),...phrase('sine',[695,460],[.13,.38],.19)],
+    haunt: phrase('triangle',[311,329,294,277],[0,.21,.58,.91],.46),
+    nightmare: [...phrase('sawtooth',[82,87,123],[0,.22,.55],.76,.055),...phrase('sine',[620,466],[.38,.84],.6)],
+    ache: [...heartbeats([.08],.15,93),breath(.35,.28,.94)],
+    stagger: [...rubs([0,.37,.83],.17,390),...heartbeats([.54],.16,78)],
+    collapse: [...phrase('triangle',[147,98,55],[0,.31,.66],.52),breath(.75,.32,.81)],
+    simmer: phrase('triangle',[111,117,124],[0,.27,.51],.21,.16),
+    surge: [...rubs([.1,.43],.18,520),...phrase('sawtooth',[99,142,175],[0,.21,.39],.27,.09)],
+    rupture: [...phrase('sine',[160,47,61],[.08,.66,.87],.46,.22),...rubs([.66,.73,.82],.23,740)],
+    gaze: phrase('sine',[488,732],[0,.32],.56),
+    bind: phrase('triangle',[196,294,392,196],[0,.21,.45,.73],.38),
+    veil: [breath(0,.31,.88),...phrase('sine',[523,349],[.21,.52],.46)],
+    erase: phrase('triangle',[587,554,415],[0,.24,.51],.42),
+    sigil: phrase('triangle',[165,247,330,493],[0,.16,.36,.66],.53),
+    frost: phrase('sine',[1200,1650,1460],[0,.18,.48],.26,.065),
+    heat: [...rubs([0,.17,.31],.13,620),...phrase('triangle',[166,189],[.2,.51],.3)],
+    shield: phrase('triangle',[245,368,490],[0,.12,.32],.34),
+    weave: phrase('sine',[290,435,327,490],[0,.14,.28,.44],.27),
+    gather: phrase('triangle',[275,327,412],[0,.19,.36],.24),
+    travel: [...rubs([0,.21,.46,.65],.15,470)]
+  });
+  const cueAliases={soar:'air',drift:'air',tide:'water',scurry:'rodent',hover:'insect',pulse:'blood'};
 
   const musicVoices = new Set();
   const symptomVoices = new Set();
@@ -602,7 +632,7 @@
   window.GameAudio = {
     unlock: unlock,
     play: function (name) { playCue(CUES[name], false); },
-    playEvolution: function (kind) { playCue(EVOLUTION_CUES[kind]||CUES.evolve, kind==='whisper'||kind==='possession', true); },
+    playEvolution: function (kind) { playCue(EVOLUTION_CUES[kind]||EVOLUTION_CUES[cueAliases[kind]]||CUES.evolve, true, true); },
     playSymptom: function (nodeId, manual) { var cue=nodeId.indexOf('dm_')===0?EVOLUTION_CUES.demon:SYMPTOM_CUES[nodeId]||SYMPTOM_CUES[SYMPTOM_ALIASES[nodeId.replace(/^cv_/, '')]]||SYMPTOM_CUES.imm;playCue(cue,true,manual); },
     setMuted: function (value) {
       muted = Boolean(value);

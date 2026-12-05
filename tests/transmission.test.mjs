@@ -382,7 +382,7 @@ test('public bulletins explain actions without forced choices or game scheduler 
     const bulletin=actions.find(e=>e.type==='bulletin');assert(bulletin);
     assert(!/复评|预案|轮次|人类对|红色气泡/.test(bulletin.title+bulletin.body));
     assert.match(bulletin.body,/现有病例/);
-    assert.match(bulletin.body,/联合研究投入加成/);
+    assert.doesNotMatch(bulletin.body,/投入加成|倍率/);
     assert(bulletin.body.length<=70,'Broadcast stays short enough to read at a glance');
     assert((bulletin.body.match(/。/g)||[]).length<=2);
     assert(!('pending' in s.strategy));assert.equal(api.GameStrategy.view(s.strategy,api.strategyContext(s)).nextDay,null);

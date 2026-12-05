@@ -12,9 +12,16 @@ export function play({diff='normal',restoreDay=200,maxDays=1800}={}){
  const purchases=[],trace=[];
  for(let day=0;day<maxDays&&!s.over;day++){
   while(G.canUpgradeSystem(s))G.upgradeSystem(s);
-  while(cursor<order.length){const n=G.NODES.find(n=>n.id==='cv_'+order[cursor]);if(!G.canBuy(s,n))break;
+  while(cursor<order.length){
+   // Preserve the fixture's purchase list. A tier-locked card no longer
+   // prevents the runner from selecting an unlocked card further down it.
+   const id=order.find(id=>{const n=G.NODES.find(n=>n.id==='cv_'+id);
+     return !s.owned[n.id] && G.nodeUnlocked(s,n) && n.req.every(req=>s.owned[req]);});
+   if(!id)break;
+   const n=G.NODES.find(n=>n.id==='cv_'+id);
+   if(!G.canBuy(s,n))break;
    const before=s.dna,cost=G.nodeCost(s,n);if(!G.buyNode(s,n.id)||s.dna!==before-cost)throw Error('Illegal purchase');
-   purchases.push({day:s.day,id:order[cursor++],cost});while(G.canUpgradeSystem(s))G.upgradeSystem(s);
+   cursor++;purchases.push({day:s.day,id,cost});while(G.canUpgradeSystem(s))G.upgradeSystem(s);
   }
   G.tickSim(s,1);
   const due=G.advanceBubbleSchedule(s,1);

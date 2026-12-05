@@ -47,15 +47,43 @@
       root.pushFlash(s,'疫情通报',n.title,n.text,false,'news');
     }
   }
+  // Campaign economy only. The clinical timeline never reads these counters.
+  function updateEndgame(s, earnedToday, previousDead, previousActive) {
+    if (s.over || s.day < 90) return;
+    const progress = s.covidEndgame || (s.covidEndgame = {dryDays:0,quietDays:0,stalemateDays:0});
+    progress.quietDays = s.inf < 1 && s.dailyNew < 1 ? progress.quietDays+1 : 0;
+    const remaining = nodes.filter(n=>!s.owned[n.id]);
+    progress.stalemateDays = remaining.length===0 && Math.floor(s.dead)===Math.floor(previousDead) && Math.round(s.inf)===Math.round(previousActive)
+      ? progress.stalemateDays+1 : 0;
+    if (progress.quietDays>=14 || progress.stalemateDays>=60) {
+      const cause=progress.quietDays>=14?'连续14个游戏日，全球活动病例和每日新增均不足一人。':'全部进化已完成，连续60个游戏日没有新增整人死亡，仍有人类存活。';
+      root.endGame(s,false,cause,progress.quietDays>=14?'传播链消退':'长期僵持');
+      s.covid.phase='ended';
+      return;
+    }
+    progress.dryDays = earnedToday>0 ? 0 : Math.min(7,progress.dryDays+1);
+    if (progress.dryDays<7 || s.inf<1 || !remaining.length) return;
+    // Let the player save for any available choice even if a cheaper one
+    // is already affordable. Stop issuing points once that budget is full.
+    const choices = remaining.filter(n=>root.nodeUnlocked(s,n) && n.req.every(id=>s.owned[id]));
+    const next = root.nextSystemTier(s);
+    const tierGap = next && s.purchasedEvolutions>=next.evolutions ? Math.max(0,next.points-s.dnaEarned) : 0;
+    const target = Math.max(tierGap ? s.dna+tierGap : 0,...choices.map(n=>root.nodeCost(s,n)));
+    if (s.dna<target) {
+      root.creditDna(s,Math.min(1,target-s.dna));
+      s.covid.points=s.dna;
+    }
+  }
   function tick(s,dt){
     s.covidRemainder+=dt;
     while(s.covidRemainder+1e-9>=1&&!s.over){
       s.covidRemainder=Math.max(0,s.covidRemainder-1);
-      const before=s.covid.earned;sim.step(s.covid);
+      const before=s.covid.earned, previousDead=s.dead, previousActive=s.inf;sim.step(s.covid);
       root.creditDna(s,Math.max(0,s.covid.earned-before));
       s.dnaBubbleReserve+=Math.max(0,s.covid.earned-before)*.4;
       sync(s);news(s);root.GameResearch.covidTick(s);
       checkEnd(s);
+      updateEndgame(s,s.covid.earned-before,previousDead,previousActive);
     }
   }
   function checkEnd(s){
@@ -88,6 +116,7 @@
       ||s.cs?.length!==root.MAPDATA.countries.length||s.covid.cs.length!==s.cs.length
       ||!s.cs.every((c,i)=>c.i===i&&c.n===root.MAPDATA.countries[i].n&&s.covid.cs[i].name===c.n)
       ||!['dna','dnaEarned','purchasedEvolutions','systemLevel','dnaBubbleReserve','covidRemainder'].every(k=>Number.isFinite(s[k])&&s[k]>=0)
+      ||(s.covidEndgame!=null && !['dryDays','quietDays','stalemateDays'].every(k=>Number.isSafeInteger(s.covidEndgame[k]) && s.covidEndgame[k]>=0))
       ||s.systemLevel<1||s.systemLevel>5||s.covidRemainder>=1||!Array.isArray(s.covidNewsKeys)
       ||!s.owned||!Object.keys(s.owned).every(id=>nodes.some(n=>n.id===id))
       ||JSON.stringify(Object.keys(s.owned).map(id=>id.slice(3)).sort())!==JSON.stringify(s.covid.owned.slice().sort()))throw Error('新冠存档不完整或版本不兼容');

@@ -205,7 +205,7 @@
       ? clinicalTargets.length + ' 个地区加强' + (level === 3 ? '应急处置' : '排查与接触管理') + '。'
       : '未新增本地应急措施。';
     else shortDetail += '联合研究计划' + (ctx.cureOn ? '扩大' : '启动') + '。';
-    shortDetail += '联合研究投入加成 ×' + pace.toFixed(2) + '。';
+    // Detailed funding changes are retained in the report history.
     effects.push(bulletin(title, shortDetail));
     return effects;
   }

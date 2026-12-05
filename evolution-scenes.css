@@ -43,3 +43,53 @@
   .fx-whisper .actor-head {transform:rotate(-14deg)}
   .fx-possession .actor-eye {opacity:1}
 }
+.acted .actor-body {transform-origin:38px 74px}
+.acted .omen {color:var(--ink,#cfb9fc);transform-origin:40px 43px;animation:trace-omen 1.65s ease both}
+.fx-flinch,.fx-haunt,.fx-nightmare {--ink:#d4b8ff}
+.fx-ache,.fx-stagger,.fx-collapse {--ink:#ffafa5}
+.fx-simmer,.fx-surge,.fx-rupture {--ink:#ffb25f}
+.fx-flinch .actor-torso {animation:recoil .68s ease .12s 2}
+.fx-haunt .actor-head,.fx-gaze .actor-head {transform-origin:40px 26px;animation:search-shadow 1.75s ease both}
+.fx-haunt .omen,.fx-veil .omen {animation:shadows-cross 1.85s ease both}
+.fx-nightmare .actor-body {animation:shadow-lift 1.9s ease both}
+.fx-nightmare .omen {animation:loom 1.9s ease both}
+.fx-ache .actor-torso,.fx-cramp .actor-torso,.fx-pant .actor-torso {animation:double-over .69s ease-in-out .12s 2 alternate both}
+.fx-stagger .actor-body,.fx-sway .actor-body {animation:stumble 1.65s ease both}
+.fx-collapse .actor-body {animation:buckle 1.8s ease both}
+.fx-collapse .omen {stroke-dasharray:90;animation:draw-line 1.7s ease both}
+.fx-simmer .actor-arm,.fx-scratch .actor-arm {animation:clench .45s ease .12s 3 alternate}
+.fx-surge .actor-body {animation:lunge .78s ease .08s 2}
+.fx-rupture .actor-body {animation:slam 1.55s ease both}
+.fx-rupture .omen {animation:impact-crack 1.55s ease both}
+.fx-sneeze .actor-torso {animation:sneeze-snap 1.25s ease both}
+.fx-bind .actor-arm,.fx-sigil .actor-arm,.fx-erase .actor-arm,.fx-veil .actor-arm {animation:cast-seal 1.5s ease both}
+.fx-sigil .omen {animation:turn-seal 1.8s ease both}
+.acted .emblem {color:#a7e3ed;filter:drop-shadow(0 2px 3px #0f182a)}
+.acted .emblem-mark {transform-origin:40px 43px;animation:travel-mark 1.55s ease both}
+.fx-frost .emblem-mark,.fx-weave .emblem-mark {animation:turn-seal 1.7s ease both}
+.fx-shield .emblem-mark,.fx-gather .emblem-mark,.fx-pulse .emblem-mark {animation:loom 1.5s ease both}
+.fx-tide .emblem-mark,.fx-hover .emblem-mark,.fx-heat .emblem-mark {animation:float-mark .63s ease-in-out 3 alternate}
+@keyframes recoil {35%{transform:translateX(-4px) rotate(-23deg)}}
+@keyframes search-shadow {25%{transform:rotate(-23deg)}65%{transform:rotate(17deg)}}
+@keyframes shadows-cross {0%,100%{opacity:0;transform:translate(-8px,4px)}45%{opacity:1}80%{opacity:.8;transform:translate(8px,-4px)}}
+@keyframes shadow-lift {35%,70%{transform:translateY(-10px) rotate(-10deg)}85%{transform:translateY(2px) rotate(4deg)}}
+@keyframes double-over {60%,100%{transform:rotate(30deg) translateY(2px)}}
+@keyframes stumble {30%{transform:translate(-8px,2px) rotate(-16deg)}65%{transform:translate(5px,3px) rotate(11deg)}}
+@keyframes buckle {30%{transform:rotate(11deg)}65%,95%{transform:translate(-5px,7px) rotate(-59deg) scale(.95,.88)}}
+@keyframes clench {70%,100%{transform:rotate(-34deg)}}
+@keyframes lunge {20%{transform:rotate(-10deg)}52%{transform:translateX(8px) rotate(24deg)}}
+@keyframes slam {30%{transform:translateY(-11px) rotate(-17deg)}48%,58%{transform:translate(4px,3px) rotate(23deg)}78%{transform:rotate(-3deg)}}
+@keyframes impact-crack {0%,42%{opacity:0;transform:scaleX(.12)}55%{opacity:1;transform:scaleX(1.14)}100%{opacity:.4}}
+@keyframes sneeze-snap {36%{transform:rotate(-14deg)}49%{transform:rotate(44deg)}70%{transform:rotate(13deg)}}
+@keyframes cast-seal {20%{transform:rotate(-48deg)}68%{transform:rotate(19deg)}}
+@keyframes trace-omen {0%,100%{opacity:0}35%,75%{opacity:1}}
+@keyframes draw-line {from{stroke-dashoffset:90}to{stroke-dashoffset:0}}
+@keyframes turn-seal {from{transform:rotate(-55deg) scale(.65);opacity:.3}70%{transform:rotate(12deg) scale(1.05)}}
+@keyframes travel-mark {0%{transform:translate(-13px,5px);opacity:.1}45%{opacity:1}90%,100%{transform:translate(10px,-4px)}}
+@keyframes loom {0%{transform:scale(.55);opacity:.2}65%,80%{transform:scale(1.16);opacity:1}}
+@keyframes float-mark {from{transform:translate(-4px,2px) rotate(-5deg)}to{transform:translate(4px,-4px) rotate(5deg)}}
+@media(prefers-reduced-motion:reduce){
+ .fx-collapse .actor-body{transform:rotate(-42deg)}
+ .fx-rupture .actor-torso{transform:rotate(19deg)}
+ .fx-nightmare .actor-body{transform:translateY(-5px)}
+}

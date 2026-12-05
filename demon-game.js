@@ -11,7 +11,14 @@ const pacing = {
  hard: {income: .65, research: 65}
 };
 const prefix=id=>'dm_'+id;
-const nodes=D.nodes.map(n=>({id:prefix(n.id),demonId:n.id,scenario:'demon',n:L.names[n.name][0],originalName:n.name,cat:{transmission:'tra',symptom:'sym',ability:'abi'}[n.grid_type],group:L.names[n.name][1],ic:{transmission:'👁️',symptom:'👹',ability:'⛧'}[n.grid_type],c:Math.abs(n.cost),systemLevel:1,req:split(n.tech_requirement_and).map(prefix),reqAny:split(n.tech_requirement_or).map(prefix),desc:'即时效果：'+({transmission:'加强宿主链接与传播。',symptom:'降低宿主康复速度并增加致死风险。',ability:'减慢驱魔解药研发。'}[n.grid_type])+'原文：'+n.description,raw:n}));
+const tierNames = [
+ ['Enhanced Possession','Head In The Clouds','Seafaring','Shrewd Gaze','Increased Host Understanding','Hateful Brooding','Sensitive','Whispers','Feeding On Fear','Headache','Malice'],
+ ['Aviator','Naval Mind','Multiplicative Focus','Farsighted','Moderate Host Understanding','Selective Ambiguity','Sins II','Flash Image','Phantoms','Hot Temper','Adrenaline Rage','Impaired Movement','Clot','Painful Nostalgia'],
+ ['Supreme Possession','Exponential Focus','Visionary Grasp','Total Host Understanding','Selective Amnesia','Hoarding Horror','Gluttony of Terror','Night-Terrors','Murderous','Malicious Cunning','Ghoul','Impalement','Suffocate','Despair'],
+ ['Total Control','Sins III','Hell','Altered Reality','Mindless Terror','Heart Break','Suicidal','Bladed Arm','Enemy Priority','Explosive Rage']
+];
+const tiers = new Map(tierNames.flatMap((names,i)=>names.map(name=>[name,i+2])));
+const nodes=D.nodes.map(n=>({id:prefix(n.id),demonId:n.id,scenario:'demon',n:L.names[n.name][0],originalName:n.name,cat:{transmission:'tra',symptom:'sym',ability:'abi'}[n.grid_type],group:L.names[n.name][1],ic:{transmission:'👁️',symptom:'👹',ability:'⛧'}[n.grid_type],c:Math.abs(n.cost),systemLevel:tiers.get(n.name)||1,req:split(n.tech_requirement_and).map(prefix),reqAny:split(n.tech_requirement_or).map(prefix),desc:'即时效果：'+({transmission:'加强宿主链接与传播。',symptom:'降低宿主康复速度并增加致死风险。',ability:'减慢驱魔解药研发。'}[n.grid_type])+'原文：'+n.description,raw:n}));
 const byName=name=>nodes.find(n=>n.originalName===name),has=(s,name)=>!!s.owned[byName(name)?.id];
 function random(s){s.demon.rng=(Math.imul(1664525,s.demon.rng)+1013904223)>>>0;return s.demon.rng/4294967296;}
 function effects(s){
@@ -34,8 +41,8 @@ function initialize(s){
  for(const c of s.cs)c.demonLocal={inf:0,sev:0,let:0,order:1,research:0,corpse:.3,allow:true,actions:[],eligibleDays:{},newCases:0};
  const c=s.cs[s.motherCountry];c.inf=1;c.everInf=true;c.firstCaseAt=0;
  root.creditDna(s,Math.max(0,8-s.dna));totals(s);
- root.pushFlash(s,'A Demon Awakens','恶魔苏醒','从第一名宿主开始建立心灵链接。恐惧、痛苦、憎恨通向不同结局；人类会研发驱魔解药。',false,'news');
- root.addNews(s,'A Demon Awakens · 原作 R34LM / Indiana Scones，场景 v0.5。57项进化、23个事件已接入。');
+ root.pushFlash(s,'A Demon Awakens','恶魔苏醒','第一个宿主听见了陌生的声音。',false,'news');
+ root.addNews(s,'第一个宿主已经苏醒。',false);
 }
 function field(s,name){return {diseaseNoticed:s.cureOn,cureCompletePerc:s.cure/100,turnNumber:s.day,globalInfectedPerc:s.inf/s.totalPop,globalDeadPerc:s.dead/s.totalPop,totalInfected:s.inf,totalDead:s.dead,totalHealthy:Math.max(0,s.totalPop-s.inf-s.dead)}[name];}
 function evaluate(s,x){
@@ -51,7 +58,7 @@ function evaluate(s,x){
 const descendants=(x,tag)=>[...(x.tag===tag?[x]:[]),...x.children.flatMap(c=>descendants(c,tag))];
 function fire(s,ev){const name=ev.attrs.Name;s.demon.events.push(name);for(const effect of descendants(ev,'Effect')){const a=effect.attrs,value=Number(descendants(effect,'LiteralVal')[0].attrs.Val);s.demon.eventEffects[a.Field]=(s.demon.eventEffects[a.Field]||0)+(a.Op==='MINUS'?-value:value);}
  const line=L.events[name];s.demon.eventLog.unshift({day:s.day,id:name,title:line[0],text:line[1]});s.demon.eventLog=s.demon.eventLog.slice(0,60);
- if(!name.startsWith('Null')){root.addNews(s,line[0]+'：'+line[1]);root.pushFlash(s,'场景事件',line[0],line[1],false,'news');}
+ if(!name.startsWith('Null')){root.addNews(s,line[0]+'：'+line[1],false);root.pushFlash(s,'深夜广播',line[0],line[1],false,'news');}
 }
 function events(s,skipOpening=false){for(const ev of D.events){if(skipOpening&&['Faithful','Corrupt','Null','Null 2'].includes(ev.attrs.Name))continue;if(s.demon.events.includes(ev.attrs.Name))continue;const condition=ev.children.find(c=>['DiseaseCondition','LocalCondition'].includes(c.tag));let ok=evaluate(s,condition);
  // The original narrow progress windows can be jumped in a discrete day.
@@ -113,7 +120,7 @@ function step(s){s.day++;let e=effects(s);totals(s);
  s.demon.earned += reward;
  root.creditDna(s,reward);
  s.dnaBubbleReserve += reward*.3;
- if(e.mutation>0&&random(s)<Math.min(.3,e.mutation*.002)){const available=nodes.filter(n=>n.cat==='sym'&&!s.owned[n.id]&&!lock(s,n));if(available.length){const n=available[Math.floor(random(s)*available.length)];s.owned[n.id]=1;root.addNews(s,'恐惧引发突变：'+n.n+' 已自动进化。');}}
+ if(e.mutation>0&&random(s)<Math.min(.3,e.mutation*.002)){const available=nodes.filter(n=>n.cat==='sym'&&!s.owned[n.id]&&root.nodeUnlocked(s,n)&&!lock(s,n));if(available.length){const n=available[Math.floor(random(s)*available.length)];s.owned[n.id]=1;root.addNews(s,'宿主出现了新的变化：'+n.n+'。');}}
  e=effects(s);s.cureRate=s.cureOn?researchRate(s,e):0;s.demon.work+=s.cureRate*Math.max(.1,e.requirement);s.cure=Math.min(100,s.demon.work/Math.max(.1,e.requirement));events(s);
  const healthy=Math.max(0,s.totalPop-s.inf-s.dead);
  if(s.cure>=100)root.endGame(s,false,'驱魔解药完成，恶魔失去宿主。','驱魔完成');

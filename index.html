@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>瘟疫公司2（末日）</title>
 <link rel="preload" href="map-data.js?v=clear-result-20261204" as="script">
-<link rel="preload" href="game.js?v=actor-scenes-2" as="script">
-<link rel="stylesheet" href="style.css?v=actor-scenes-2">
-<link rel="stylesheet" href="evolution-scenes.css?v=actor-scenes-2">
+<link rel="preload" href="game.js?v=staged-evolution-3" as="script">
+<link rel="stylesheet" href="style.css?v=staged-evolution-3">
+<link rel="stylesheet" href="evolution-scenes.css?v=staged-evolution-3">
 <link rel="stylesheet" href="covid.css?v=evolution-feedback-20261205">
 <style>
 #boot{margin:6px 0;color:#b8bbc6;font-size:12px;text-align:center;cursor:default}
@@ -239,7 +239,7 @@
       <dl id="demonHelp" hidden><dt>恶魔苏醒</dt><dd>原作 R34LM / Indiana Scones。建立心灵链接，选择恐惧、痛苦或憎恨；阻碍人类的驱魔解药研发。原场景的进化基础数值、显式前置和事件数值已导入，网页每日速率为兼容映射。</dd><dt>三条路线，同一胜负规则</dt><dd>恐惧、痛苦、憎恨各有进化与事件；全部路线都须使人类灭绝。支配恐惧是过程事件，不会提前结算胜利。解药完成或宿主消失时失败。</dd><dt>即时进化</dt><dd>进化购买后立即影响本局模拟；音效和地图角色演出来表现对应变化，病例和死亡随游戏时钟结算。金泡只在存在宿主的地区出现。</dd></dl>
       <dl id="covidHelp" hidden>
         <dt>新冠场景</dt><dd>沿用原地图、DNA、母体升级和传播／症状／能力面板。从中国自动开始，使用顶部暂停和倍速按钮控制时间；双击地图上的国家查看疫情。</dd>
-        <dt>进化与气泡</dt><dd>进化消耗DNA，改变后续传播和病程；既有住院患者继续按其入院病程结算。金泡补充DNA；红泡是游戏聚集事件，暴露进入次日病程计算。母体升级要求沿用原游戏。进化后的病例与住院变化持续跟踪至本局结束，不设统一观察天数，也不是医学隔离或住院期限。</dd>
+        <dt>进化与气泡</dt><dd>进化消耗DNA，改变后续传播和病程；既有住院患者继续按其入院病程结算。第90天起，连续7天未获常规奖励且仍有活动病例时，每天补给1点DNA，可攒到当前可选进化中最贵一项的价格。末盘活动病例和新增连续14天均不足一人，判为传播消退。全部进化后，死亡和活动病例连续60天都没有整人变化，判为僵持。金泡补充DNA；红泡是游戏聚集事件，暴露进入次日病程计算。母体升级要求沿用原游戏。进化后的病例与住院变化持续跟踪至本局结束，不设统一观察天数，也不是医学隔离或住院期限。</dd>
         <dt>自动防控</dt><dd>口罩供需、居家隔离、学校停课、居家办公与健康码随历史阶段和疫情联动。本局统一采用虚构的解药研发竞速，不进行接种。中国临床参数参考校准数据；玩家进化会立即影响传播、康复、死亡与研发。</dd>
         <dt>胜负目标</dt><dd>新冠同样要消灭人类才获胜；全球剩余存活人口不足1人时胜利，传播链消退但仍有人类存活时失败。年末资料覆盖至2023年2月6日，此后继续游戏推演，不会因为日期结束而结算。传播变异、免疫逃逸、致病变异各分三级；陆路、航空和海运需要对应进化。后期高致死分支为虚构游戏机制。</dd>
         <dt>数据与存档</dt><dd>在原“数据”页切换地区、查看病程与历史曲线、回看进化通报和校准资料。每五秒自动保存，可使用“保存返回”及首页“继续新冠存档”。旧独立模式存档保留，新版需另开一局。</dd>
@@ -262,7 +262,7 @@
         <dt>胜负目标</dt><dd>感染全球只是阶段成果。最终目标是在解药完成前，让所有国家受到波及、全球死亡达到 95%。解药达到 100% 或传播链消退时失败。过早进化致死症状可能让感染者在向外传播前死亡。结算中的因果回顾会展示实际进化与人类措施。</dd>
         <dt>起始国家</dt><dd>选国栏展示本局医疗、发现能力、卫生防护、交通与途径适配。发现能力较强的地区更早通报、升级防护；医疗影响康复及已获得致死症状的后果。交通需要实际病例形成输出机会，只有一个病例不会以成熟疫情的频率扩散。所有地区值都是游戏配置。</dd>
         <dt>康复与再次感染</dt><dd>当前感染会因康复和死亡减少，康复人口有保护。免疫适应进化只提高后续接触中的再次感染机会，购买时不改变人数；再次感染会从康复人口中扣除。累计覆盖按首次感染人数计算，重复感染不再奖励 DNA。</dd>
-        <dt>瘟疫母体</dt><dd>升到 2、3、4、5 级分别需要累计获得 12、30、60、100 点，并成功购买 1、3、5、8 项新进化。累计从本局获得的奖励开始计，花掉的点也算。两项达标后可免费升级母体。母体生命反映解药压力与本局生存状态。</dd>
+        <dt>瘟疫母体</dt><dd>升级要求随难度提高。普通难度升到 2、3、4、5 级分别需要累计获得 26、65、120、190 点，并主动购买 2、6、10、16 项进化。顶部母体显示本局下一等级的两项要求。累计从本局获得的奖励开始计，花掉的点也算。两项达标后可免费升级母体。母体生命反映解药压力与本局生存状态。</dd>
         <dt>病例变化</dt><dd>首例出现后，传播与康复即开始计算。进化提高传播速度，不会直接增加病例。若康复和死亡超过新增，传播会逐渐衰退；失去持续传播链就会失败。</dd>
         <dt>全球应对</dt><dd>国际研究和跨国限制同时参考已公开的疫情规模与受影响地区，零星病例不会因天数到期自动触发。机场、港口和陆路限制只作用于达到当地防控条件的地区。公告与数据页保留依据和期限。</dd>
         <dt>国家措施</dt><dd>当地病例规模、持续增长和发现后的时间共同决定是否升级防护；等待固定天数不会单独触发。双击国家查看具体条件。措施会压低不同传播途径的实际贡献，并影响红色事件与联合研究。</dd>
@@ -340,21 +340,21 @@
 <script src="pathogen-progress.js?v=mobile-evolution-20261204"></script>
 <script src="setup-options.js?v=evolution-feedback-20261205"></script>
 <script src="setup.js?v=evolution-feedback-20261205"></script>
-<script src="evolution-scenes.js?v=actor-scenes-2"></script>
-<script src="audio.js?v=actor-scenes-2"></script>
+<script src="evolution-scenes.js?v=staged-evolution-3"></script>
+<script src="audio.js?v=staged-evolution-3"></script>
 <script src="tutorial.js?v=mobile-evolution-20261204"></script>
 <script src="challenge.js?v=clear-result-20261204"></script>
 
 <script src="map-effects.js?v=mobile-evolution-20261204"></script>
-<script src="strategy.js?v=core-loop-20261204"></script>
+<script src="strategy.js?v=staged-evolution-3"></script>
 <script src="strategy-ui.js?v=mobile-evolution-20261204"></script>
 <script src="map-data.js?v=clear-result-20261204"></script>
 <script src="game-research.js?v=evolution-feedback-20261205"></script>
 <script src="demon-data.js?v=evolution-feedback-20261205"></script>
-<script src="demon-locale.js?v=evolution-feedback-20261205"></script>
-<script src="demon-game.js?v=actor-scenes-2"></script>
+<script src="demon-locale.js?v=staged-evolution-3"></script>
+<script src="demon-game.js?v=staged-evolution-3"></script>
 <script src="demon-ui.js?v=evolution-feedback-20261205"></script>
-<script src="game-evolution-feedback.js?v=actor-scenes-2"></script>
+<script src="game-evolution-feedback.js?v=staged-evolution-3"></script>
 <script src="covid-evidence.js?v=evolution-feedback-20261205"></script>
 <script src="covid-vaccination-data.js?v=evolution-feedback-20261205"></script>
 <script src="covid-evolution.js?v=evolution-feedback-20261205"></script>
@@ -365,10 +365,10 @@
 <script src="covid-policy-fit.js?v=evolution-feedback-20261205"></script>
 <script src="covid-china-wave.js?v=evolution-feedback-20261205"></script>
 <script src="covid-isolation.js?v=evolution-feedback-20261205"></script>
-<script src="covid-sim.js?v=evolution-feedback-20261205"></script>
+<script src="covid-sim.js?v=staged-evolution-3"></script>
 <script src="covid-china-view.js?v=evolution-feedback-20261205"></script>
-<script src="covid-game.js?v=evolution-feedback-20261205"></script>
-<script src="covid-ui.js?v=evolution-feedback-20261205"></script>
-<script src="data.js?v=actor-scenes-2"></script>
+<script src="covid-game.js?v=staged-evolution-3"></script>
+<script src="covid-ui.js?v=staged-evolution-3"></script>
+<script src="data.js?v=staged-evolution-3"></script>
 </body>
 </html>

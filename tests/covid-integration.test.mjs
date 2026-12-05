@@ -27,7 +27,7 @@ test('same DNA wallet, original mother requirements and COVID evolution affect f
  assert.equal(G.buyNode(evolved,'air1'),false,'classic fictional routes are unavailable in COVID');
  const node=G.NODES.find(n=>n.id==='cv_pre'),cost=G.nodeCost(evolved,node),before=evolved.dna;
  assert(G.buyNode(evolved,node.id));assert.equal(evolved.dna,before-cost);assert(evolved.covid.owned.includes('pre'));
- assert.equal(G.buyNode(evolved,node.id),false);assert(G.canUpgradeSystem(evolved));assert(G.upgradeSystem(evolved));
+ assert.equal(G.buyNode(evolved,node.id),false);assert.equal(G.canUpgradeSystem(evolved),false,'one purchase cannot unlock tier two');
  const instant=evolved.inf;assert.equal(instant,base.inf);
  run(base,20);run(evolved,20);assert(evolved.inf>base.inf);assert(evolved.covid.chinaHistory.at(-1).infections>base.covid.chinaHistory.at(-1).infections);
  assert.equal(evolved.covid.points,evolved.dna);

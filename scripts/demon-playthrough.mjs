@@ -5,13 +5,21 @@ export function engine(){const G=vm.createContext({console});G.window=G;for(cons
 export const transmission=['Possession','Enhanced Possession','Supreme Possession','Head In The Clouds','Aviator','Seafaring','Naval Mind','Total Control','Additive Focus','Multiplicative Focus','Exponential Focus','Shrewd Gaze','Farsighted','Visionary Grasp'];
 export const defenses=['Alter Memory','Selective Ambiguity','Selective Amnesia','Sins','Sins II','Sins III','Increased Host Understanding','Moderate Host Understanding','Total Host Understanding'];
 export const routes={fear:['Fear','Whispers','Feeding On Fear','Flash Image','Phantoms','Hoarding Horror','Gluttony of Terror','Night-Terrors','Hell','Altered Reality','Mindless Terror'],pain:['Pain','Sensitive','Headache','Painful Nostalgia','Impaired Movement','Clot','Impalement','Suffocate','Heart Break','Despair','Suicidal'],hatred:['Hatred','Hateful Brooding','Hot Temper','Malice','Adrenaline Rage','Murderous','Malicious Cunning','Ghoul','Bladed Arm','Enemy Priority','Explosive Rage']};
-export function play({diff='normal',route='hatred',seed=12,maxDays=4000}={}){const G=engine();let s=G.newGame('demon',G.MAPDATA.countries.findIndex(c=>c.n==='中国'),diff);s.demon.rng=seed;const requested=[...transmission,...defenses,'Demonic Influence',...routes[route]],purchases=[],trace=[],plan=[];const add=name=>{const n=G.DemonGame.byName(name);for(const id of n.req)add(G.DemonGame.nodes.find(x=>x.id===id).originalName);if(n.reqAny.length)add(G.DemonGame.nodes.find(x=>x.id===n.reqAny[0]).originalName);if(!plan.includes(name))plan.push(name);};requested.forEach(add);let resumed=false;
+export function play({diff='normal',route='hatred',seed=12,origin='中国',maxDays=4000}={}){
+ const G=engine();
+ const start=G.MAPDATA.countries.findIndex(c=>c.n===origin);
+ if(start<0)throw Error('Unknown starting region: '+origin);
+ // Seed shared map rewards as well as the demon event stream in this test VM.
+ let rewardSeed=seed>>>0;
+ G.testRandom=()=>((rewardSeed=(Math.imul(rewardSeed,1664525)+1013904223)>>>0)/4294967296);
+ vm.runInContext('Math.random=testRandom',G);
+ let s=G.newGame('demon',start,diff);s.demon.rng=seed;const requested=[...transmission,...defenses,'Demonic Influence',...routes[route]],purchases=[],trace=[],plan=[];const add=name=>{const n=G.DemonGame.byName(name);for(const id of n.req)add(G.DemonGame.nodes.find(x=>x.id===id).originalName);if(n.reqAny.length)add(G.DemonGame.nodes.find(x=>x.id===n.reqAny[0]).originalName);if(!plan.includes(name))plan.push(name);};requested.forEach(add);let resumed=false;
  for(let d=0;d<maxDays&&!s.over;d++){
-  let bought=true;while(bought){bought=false;for(const name of plan){const n=G.DemonGame.byName(name);if(!s.owned[n.id]&&G.canBuy(s,n)){const cost=G.nodeCost(s,n),before=s.dna;if(!G.buyNode(s,n.id)||s.dna!==before-cost)throw Error('illegal purchase');purchases.push({day:s.day,name,cost});bought=true;break;}if(!s.owned[n.id])break;}}
+  let bought=true;while(bought){while(G.canUpgradeSystem(s))G.upgradeSystem(s);bought=false;for(const name of plan){const n=G.DemonGame.byName(name);if(!s.owned[n.id]&&G.canBuy(s,n)){const cost=G.nodeCost(s,n),before=s.dna;if(!G.buyNode(s,n.id)||s.dna!==before-cost)throw Error('illegal purchase');purchases.push({day:s.day,name,cost});bought=true;break;}if(!s.owned[n.id]&&G.nodeUnlocked(s,n)&&!G.DemonGame.lock(s,n))break;}}
   G.tickSim(s,1);const due=G.advanceBubbleSchedule(s,1);for(let j=0;j<due.dna;j++){const c=G.bubbleCandidates(s)[0];if(c){const v=G.reserveDnaBubble(s,1);if(v)G.popBubble(s,{t:'dna',v,ci:c.i});}}
   s.localTransmissionEvents=[];s.routeEvents=[];s.flash=[];
   if(s.day===200){s=G.DemonGame.restore(G.DemonGame.serialize(s));resumed=true;}
   if(d%50===0||s.over)trace.push({day:s.day,inf:s.inf,dead:s.dead,living:s.totalPop-s.dead,countries:s.ctryCount,cure:s.cure,dna:s.dna,owned:Object.keys(s.owned).length});
  }
- return {route,diff,seed,win:s.win,over:s.over,day:s.day,living:s.totalPop-s.dead,countries:s.ctryCount,cure:s.cure,dna:s.dna,resumed,owned:Object.keys(s.owned).length,purchases,events:s.demon.events,trace};}
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)console.log(JSON.stringify(play({route:process.argv[2]||'hatred',diff:process.argv[3]||'normal'}),null,2));
+ return {route,diff,origin,seed,win:s.win,over:s.over,day:s.day,living:s.totalPop-s.dead,countries:s.ctryCount,cure:s.cure,dna:s.dna,resumed,owned:Object.keys(s.owned).length,purchases,events:s.demon.events,trace};}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)console.log(JSON.stringify(play({route:process.argv[2]||'hatred',diff:process.argv[3]||'normal',origin:process.argv[4]||'中国',seed:Number(process.argv[5]||12)}),null,2));

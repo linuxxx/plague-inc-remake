@@ -10,19 +10,19 @@
   const dayOf=date=>Math.round((Date.parse(date+'T00:00:00Z')-START)/86400000);
   const dateOf=day=>new Date(START+day*86400000).toISOString().slice(0,10);
   const milestones=[
-    ['2020-01-23','应急响应','历史背景：武汉离汉通道关闭。各地区的模拟措施仍由本地通报与医疗压力决定。'],
-    ['2020-01-29','停课不停学','教育部介绍延期开学与线上教学；场景中的停课会减少校园接触，也会积累教育损失。'],
-    ['2020-02-11','健康码阶段','游戏从此日开放中国地区的健康码模拟；各地实际启用日期与规则不同。风险颜色不等于感染检测。'],
-    ['2020-03-03','防护用品短缺','WHO 警告需求、抢购和囤积造成防护用品短缺。游戏中的实际缺货由需求和库存决定。'],
-    ['2020-03-11','大流行','WHO 将 COVID-19 描述为大流行。模拟疫情规模取决于本局传播。'],
-    ['2020-12-15','接种数据起点','已收录的中国历史累计接种剂次从此日开始。该日之前缺少此数据源中的记录，不解释为无人接种。'],
-    ['2020-12-31','疫苗附条件上市','中国首款新冠疫苗附条件上市。中国接种供给改由历史累计剂次约束；此前已有应急接种。'],
-    ['2021-06-01','Delta 阶段','游戏切换到 Delta 阶段参数；这是时间简化，不是所有国家的实际流行起始日。'],
-    ['2021-12-01','Omicron 阶段','游戏采用较短潜伏期、免疫保护下降与较低个体重症风险的组合；大量感染仍可能挤兑医疗。'],
-    ['2022-11-11','二十条措施','中国防控措施优化。历史参考传播参数进入第二阶段；玩家传播基值保持不变，社会响应随日期自动调整。'],
-    ['2022-12-07','防控措施调整','中国新十条发布。模拟中取消中国地区一般场所验码与普遍停课，轻症以居家照护为主。'],
-    ['2023-01-06','出院标准调整','十版诊疗方案不再要求出院核酸结果。年末模型的普通住院周转在随后按拟合过渡期逐步调整；倍率为拟合假设，不能解释为政策独立疗效。'],
-    ['2023-01-08','乙类乙管','中国新冠感染实施乙类乙管。纪事史料窗口止于此，年末资料覆盖至2月6日；游戏继续推演，疫情不会按日期自动结束。']
+    ['2020-01-23','应急响应','武汉关闭离汉通道。'],
+    ['2020-01-29','停课不停学','开学延期，学校开始安排线上教学。'],
+    ['2020-02-11','健康码阶段','部分地区开始查验健康码。'],
+    ['2020-03-03','防护用品短缺','世卫组织警告，多地防护用品供应紧张。'],
+    ['2020-03-11','大流行','世卫组织宣布，新冠疫情已构成大流行。'],
+    ['2020-12-15','接种数据起点','中国接种记录从这一天开始。'],
+    ['2020-12-31','疫苗附条件上市','中国首款新冠疫苗获准附条件上市。'],
+    ['2021-06-01','Delta 阶段','德尔塔正在传播。'],
+    ['2021-12-01','Omicron 阶段','多地报告奥密克戎病例。'],
+    ['2022-11-11','二十条措施','中国调整密接人员的隔离安排。'],
+    ['2022-12-07','防控措施调整','一般场所不再普遍查验健康码，符合条件的轻症患者可居家。'],
+    ['2023-01-06','出院标准调整','出院评估不再要求核酸转阴。'],
+    ['2023-01-08','乙类乙管','中国开始对新冠感染实施乙类乙管。']
   ].map(([date,title,text])=>({day:dayOf(date),date,title,text}));
   const nodes=[
     {id:'pre',name:'症状前传播',cost:8,branch:'传播',desc:'既有症状前传播贡献增加 12%；不会生成病例。'},
@@ -75,7 +75,7 @@
       originCountry.total=originCountry.active=36;s.evolutionResearch=0;s.waveChanged=true;
       for(const c of cs){c.coverage=c.vaccinated=c.severeProtection=0;for(const g of c.g){for(const k of ['vi','vh','vs','vd','v1','v2','vb'])g[k]=0;g.vax=[];}}
     }for(const c of cs)I.initialize(c,s.day);
-    addNews(s,s.gameplay?'玩家挑战开始 · 36例':'文献校准版开始',s.gameplay?'本局采用进化与解药竞速规则；传播、症状、能力购买后立即影响下一日结算。没有接种流程，历史资料作为独立参考。':'R₀、潜伏期、临床结局和疫苗端点采用列明的研究；中国接种供给接入历史剂次。跨地区迁移和未识别参数仍是情景假设，可在校准面板核对。');
+    addNews(s,s.gameplay?'发现首批病例':'文献校准版开始',s.gameplay?cs[index].name+'出现36例感染。':'R₀、潜伏期、临床结局和疫苗端点采用列明的研究；中国接种供给接入历史剂次。跨地区迁移和未识别参数仍是情景假设，可在校准面板核对。');
     s.variant=stage(s).name;aggregate(s);return s;
   }
   function addNews(s,title,text){s.news.unshift({day:s.day,title,text});s.news=s.news.slice(0,100);}
@@ -139,7 +139,7 @@
     const medUsed=pol.ration?Math.min(used,medical):used*medical/(medical+demand);
     c.medicalPPE=clamp(medUsed/medical);c.maskSupply=clamp((used-medUsed)/Math.max(1,demand));c.stock-=used;
     c.shortage=c.maskSupply<.65;
-    if(c.shortage){c.shortageDays++;if(c.shortageDays===1&&(c.china||c.id===s.selected))addNews(s,c.name+'：口罩被抢光了','零售需求超过供应。限购减少囤积，扩产增加供给；仅宣布戴口罩不能凭空补充库存。');}
+    if(c.shortage){c.shortageDays++;if(c.shortageDays===1&&(c.china||c.id===s.selected))addNews(s,c.name+'：口罩被抢光了','药店的口罩已经卖完，补货赶不上需求。');}
     if(c.shortageDays>14)c.production=Math.min(c.pop*.7,c.production+c.pop*.008);
     if(pol.schools)c.schoolDays++;
     if(pol.remote)c.remoteDays++;
