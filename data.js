@@ -393,7 +393,7 @@ S. Sudan|hot|0|0.38|1|0|11400000|南苏丹`;
       window.MAPDATA.ms = Date.now() - t0;
       var el = document.getElementById('boot');
       var s = document.createElement('script');
-      s.src = 'game.js?v=demon-20261205';
+      s.src = 'game.js?v=covid-cure-ui-20261205';
       s.onload = function(){ if (el) el.remove(); };
       s.onerror = function(){
         if (!el) return;

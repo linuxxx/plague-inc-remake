@@ -1906,7 +1906,7 @@ if (typeof document !== 'undefined') (function(){
 
   function renderResponsePressure(){
     if(S.demon){document.getElementById('responsePressure').hidden=true;return;}
-    if(S.covid){var p=document.getElementById('responsePressure');p.hidden=false;var c=S.covid.cs[S.covid.origin];document.getElementById('responsePressureValue').textContent=(c.pol.codes?'健康码查验 · ':'')+(c.pol.schools?'停课 · ':'')+(c.pol.remote?'居家办公 · ':'')+'研究人力 '+(GameResearch.capacity(S)*100).toFixed(1)+'%';return;}
+    if(S.covid){document.getElementById('responsePressure').hidden=true;return;}
     var panel = document.getElementById('responsePressure');
     panel.hidden = !S.started || !S.reportedCount || S.over;
     if (panel.hidden) return;
