@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>瘟疫公司2（末日）</title>
 <link rel="preload" href="map-data.js?v=clear-result-20261204" as="script">
-<link rel="preload" href="game.js?v=balance-playtest-2" as="script">
-<link rel="stylesheet" href="style.css?v=staged-evolution-3">
+<link rel="preload" href="game.js?v=finale-balance-1" as="script">
+<link rel="stylesheet" href="style.css?v=finale-balance-1">
 <link rel="stylesheet" href="evolution-scenes.css?v=staged-evolution-3">
 <link rel="stylesheet" href="covid.css?v=evolution-feedback-20261205">
 <style>
@@ -284,6 +284,7 @@
           <input id="pathogenName" type="text" maxlength="12" placeholder="留空由剧情命名" autocomplete="off" spellcheck="false">
         </label>
         <div class="cards" id="pathoCards"></div>
+        <div id="demonHonors" role="group" aria-label="路线最高通关难度" hidden></div>
         <div id="covidScenarioOptions" hidden><label>新冠篇章 <select id="covidChapter"><option value="winter">中国年末挑战 · 2022</option><option value="chronicle">完整纪事起步 · 2019</option></select></label><p>从36例起步，用40项进化建立传播与后期病程；社会自动防控。临床参考真实资料，后期高致死能力为虚构规则。</p></div>
         <section class="resume-saves" id="resumeSaves" aria-labelledby="resumeSavesTitle" hidden>
           <div class="resume-heading"><span class="resume-heading-icon" aria-hidden="true">▤</span><div><h2 id="resumeSavesTitle">继续游戏</h2><p>从上次保存的进度接着玩</p></div></div>
@@ -315,6 +316,7 @@
   <div class="overlay" id="endScreen" style="display:none">
     <div class="overlay-content">
       <div class="result-detail" role="region" aria-label="本局结果" tabindex="0">
+        <div id="demonFinale" class="demon-finale" aria-hidden="true" hidden></div>
         <h1 id="endTitle" class="win">游戏胜利</h1>
         <div class="sub" id="endSub">达成目标</div>
         <p class="end-reason" id="endReason"></p>
@@ -341,7 +343,7 @@
 <script src="setup-options.js?v=balance-playtest-1"></script>
 <script src="setup.js?v=evolution-feedback-20261205"></script>
 <script src="evolution-scenes.js?v=staged-evolution-3"></script>
-<script src="audio.js?v=staged-evolution-3"></script>
+<script src="audio.js?v=finale-balance-1"></script>
 <script src="tutorial.js?v=mobile-evolution-20261204"></script>
 <script src="challenge.js?v=clear-result-20261204"></script>
 
@@ -352,8 +354,8 @@
 <script src="game-research.js?v=balance-playtest-1"></script>
 <script src="demon-data.js?v=evolution-feedback-20261205"></script>
 <script src="demon-locale.js?v=staged-evolution-3"></script>
-<script src="demon-game.js?v=balance-playtest-2"></script>
-<script src="demon-ui.js?v=evolution-feedback-20261205"></script>
+<script src="demon-game.js?v=finale-balance-1"></script>
+<script src="demon-ui.js?v=finale-balance-1"></script>
 <script src="game-evolution-feedback.js?v=staged-evolution-3"></script>
 <script src="covid-evidence.js?v=evolution-feedback-20261205"></script>
 <script src="covid-vaccination-data.js?v=evolution-feedback-20261205"></script>
@@ -367,8 +369,8 @@
 <script src="covid-isolation.js?v=evolution-feedback-20261205"></script>
 <script src="covid-sim.js?v=staged-evolution-3"></script>
 <script src="covid-china-view.js?v=evolution-feedback-20261205"></script>
-<script src="covid-game.js?v=balance-playtest-2"></script>
+<script src="covid-game.js?v=finale-balance-1"></script>
 <script src="covid-ui.js?v=staged-evolution-3"></script>
-<script src="data.js?v=balance-playtest-2"></script>
+<script src="data.js?v=finale-balance-1"></script>
 </body>
 </html>

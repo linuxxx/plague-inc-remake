@@ -293,3 +293,21 @@ test('unmuting after a muted background visit refreshes the output in that same 
   assert.equal(h.intervals.size, 1);
   assert.equal(h.api.isMuted(), false);
 });
+
+test('research warnings and the three endings each have a distinct, muteable short cue', async () => {
+  const h = harness(); await h.api.unlock(); await flush();
+  const ctx = h.contexts[0], signatures = new Set();
+  for (const name of ['researchPulse','lastCall','winFear','winPain','winHatred']) {
+    const first = ctx.sources.length;
+    h.api.play(name);
+    const voices = ctx.sources.slice(first);
+    assert(voices.length > 0, name);
+    assert(voices.every(v => v.stops[0] > v.started && v.stops[0] - ctx.currentTime < 1.5), name);
+    signatures.add(JSON.stringify(voices.map(v => [v.started,v.stops[0],v.frequency.events])));
+  }
+  assert.equal(signatures.size, 5);
+  h.api.setMuted(true);
+  const count = ctx.sources.length;
+  h.api.play('lastCall');
+  assert.equal(ctx.sources.length, count);
+});

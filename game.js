@@ -25,8 +25,8 @@ var CAMPAIGN_BALANCE = {
   virus: {opening:[12, 16, 16], clock:[1, 1, 1]},
   fungus: {opening:[14, 17, 18], clock:[1, 0.84, 0.815]},
   parasite: {opening:[14, 17, 18], clock:[1, 0.84, 0.82]},
-  covid: {opening:[12, 10, 8], clock:[13, 2.4, 1.6], chronicleClock:[10.5, 2.15, 1.52]},
-  demon: {opening:[8, 8, 8], clock:[214, 3.3, 1.22]}
+  covid: {opening:[12, 10, 8], clock:[13, 2.4, 1.6], chronicleClock:[10.5, 2.26, 1.52]},
+  demon: {opening:[8, 8, 8], clock:[218, 3.45, 1.22]}
 };
 function campaignRules(pid, difficulty, chapter) {
   var base = DIFFICULTIES[difficulty];
@@ -36,6 +36,18 @@ function campaignRules(pid, difficulty, chapter) {
     openingDna: profile.opening[index],
     cureMul: base.cureMul * (chapter === 'chronicle' && profile.chronicleClock ? profile.chronicleClock[index] : profile.clock[index])
   });
+}
+// Version-one scenario saves keep the clock that was active when the run began.
+function savedCampaignRules(s, chapter) {
+  if (s.balanceVersion !== 1 && s.balanceVersion !== 2) return DIFFICULTIES[s.diff];
+  var rules = campaignRules(s.pid, s.diff, chapter);
+  if (s.balanceVersion === 1) {
+    var oldClock;
+    if (s.pid === 'demon') oldClock = {easy:214, normal:3.3}[s.diff];
+    if (s.pid === 'covid' && chapter === 'chronicle' && s.diff === 'normal') oldClock = 2.15;
+    if (oldClock !== undefined) rules.cureMul = DIFFICULTIES[s.diff].cureMul * oldClock;
+  }
+  return rules;
 }
 var WORLD_DEATH_TARGET = 0.95;
 var EVOLUTION_OBSERVATION_DAYS = 8;
@@ -156,7 +168,7 @@ function newGame(pid, startIdx, diff) {
              airC:false, seaC:false, landC:false, storyClosure:false, mil:0 };
   });
   var s = {
-    pid:pid, p:p, balanceVersion:1, day:0, dna:pid === 'demon' ? rules.points : rules.openingDna, dnaEarned:0, infectionRewarded:1, dnaBubbleReserve:6, lateDnaEarned:0, mortalityRewarded:0, purchasedEvolutions:0, systemLevel:1, speed:1, phase:'play',
+    pid:pid, p:p, balanceVersion:2, day:0, dna:pid === 'demon' ? rules.points : rules.openingDna, dnaEarned:0, infectionRewarded:1, dnaBubbleReserve:6, lateDnaEarned:0, mortalityRewarded:0, purchasedEvolutions:0, systemLevel:1, speed:1, phase:'play',
     started:false, over:false, win:false, resultKind:null, cure:0, cureOn:false, storyResearchPace:1, originType:'human', firstHumanCase:false,
     inf:0, recovered:0, uniqueInfected:0, reinfections:0, dead:0, cs:cs, mods:{inf:0,sev:0,let:0,cold:0,hot:0,arid:0,drug:0,harden:0,mut:0,air:0,sea:0,dna:0,immune:0},
     owned:{}, purchasedEffects:{}, evolutionPurchases:[], news:[], responseReports:[], blockedEvents:0, mapRewardIndex:0, ctryCount:0, reportedCount:0, totalPop:0,
@@ -1917,6 +1929,22 @@ if (typeof document !== 'undefined') (function(){
     }));
   }
 
+  var pressureRun = null;
+  function updateResearchTension(){
+    var stage = S.started && !S.over && S.cureOn ? (S.cure >= 90 ? 2 : S.cure >= 75 ? 1 : 0) : 0;
+    var paused = gameClockPaused();
+    if (wrap.dataset.researchPressure !== String(stage)) wrap.dataset.researchPressure = String(stage);
+    wrap.classList.toggle('pressure-paused', paused);
+    if (cureBar.parentElement.dataset.pressure !== String(stage)) cureBar.parentElement.dataset.pressure = String(stage);
+    if (pressureRun !== S) {
+      pressureRun = S;
+      S.researchCueStage = Math.max(S.researchCueStage || 0, stage);
+    } else if (!paused && stage > (S.researchCueStage || 0)) {
+      S.researchCueStage = stage;
+      if (audio) audio.play(stage === 2 ? 'lastCall' : 'researchPulse');
+    }
+  }
+
   function updateHud(){
     var st = stats(S);
     dnEl.textContent = S.name;
@@ -1942,6 +1970,7 @@ if (typeof document !== 'undefined') (function(){
     if (cat === 'data') fillData();
     cureBar.style.width = S.cure + '%';
     curePct.textContent = cureReadout();
+    updateResearchTension();
     if (S.newsDirty) { renderNewsLog(); S.newsDirty = false; }
     renderSystemProgress();
     renderMotherHealth();
@@ -2547,6 +2576,7 @@ if (typeof document !== 'undefined') (function(){
       diffBtns[k].classList.toggle('on', selected);
       diffBtns[k].setAttribute('aria-pressed', String(selected));
     }
+    if (window.DemonUI) DemonUI.renderHonors(chosen==='demon');
     var wallet = chosen ? '基础开局有 ' + campaignRules(chosen,diffSel).openingDna + ' 点 DNA。' : '';
     diffNote.textContent = wallet + (chosen==='covid'?'从中国开始，留意解药进度。':chosen==='demon'?{
       easy:'附身从一名宿主开始。简单难度提供完整的扩张奖励。',
@@ -2635,18 +2665,26 @@ if (typeof document !== 'undefined') (function(){
       lastOver = true;
       setMobilePanel(false);
       closeEvolutionObservations(S);
+      var finale = S.demon && S.win ? DemonUI.finale(S) : null;
+      var endArt = document.getElementById('demonFinale');
+      endArt.hidden = !finale;
+      if (finale) {
+        DemonUI.recordClear(finale,S.diff);
+        endArt.className = 'demon-finale acted fx-' + finale.pose;
+        endArt.innerHTML = EvolutionScenes.art(finale.pose);
+      }
       if (audio) {
         audio.setMusic(false);
-        audio.play(S.win ? 'win' : 'lose');
+        audio.play(finale ? finale.cue : S.win ? 'win' : 'lose');
       }
       var tEl = document.getElementById('endTitle');
       tEl.textContent = (S.covid||S.demon) ? S.resultTitle : S.win ? '游戏胜利' : '游戏失败';
       tEl.className = S.win ? 'win' : 'loss';
-      document.getElementById('endSub').textContent = S.win ? '达成目标' : '失败原因';
-      document.getElementById('endReason').textContent = S.reason || (S.win ? '全球死亡达到 95%，所有国家均已受到波及。' : '未能维持传播，本局结束。');
+      document.getElementById('endSub').textContent = finale ? finale.route + ' · 第 ' + Math.floor(S.day) + ' 天通关' : S.win ? '达成目标' : '失败原因';
+      document.getElementById('endReason').textContent = finale ? finale.caption : S.reason || (S.win ? '全球死亡达到 95%，所有国家均已受到波及。' : '未能维持传播，本局结束。');
       var unlockNotice = document.getElementById('pathogenUnlockNotice');
       var progressResult = !S.covid && pathogenProgress && pathogenProgress.recordResult(S);
-      unlockNotice.hidden = !!S.covid || !(S.win && (!progressResult || progressResult.newlyCleared || !progressResult.saved));
+      unlockNotice.hidden = !!S.covid || !!S.demon || !(S.win && (!progressResult || progressResult.newlyCleared || !progressResult.saved));
       if (!unlockNotice.hidden) {
         unlockNotice.textContent = !progressResult || !progressResult.saved ? '本局通关完成，但未能保存解锁进度'
           : progressResult.unlocked ? PATHOGENS[progressResult.unlocked].ic + ' ' + PATHOGENS[progressResult.unlocked].name + '现已开放，下局可选'

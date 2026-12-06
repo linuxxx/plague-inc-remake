@@ -122,7 +122,7 @@
       ||!s.owned||!Object.keys(s.owned).every(id=>nodes.some(n=>n.id===id))
       ||JSON.stringify(Object.keys(s.owned).map(id=>id.slice(3)).sort())!==JSON.stringify(s.covid.owned.slice().sort()))throw Error('新冠存档不完整或版本不兼容');
     s.diff=['easy','normal','hard'].includes(s.diff)?s.diff:'normal';
-    s.p=root.PATHOGENS.covid;s.rules=s.balanceVersion===1?root.campaignRules(s.pid,s.diff,s.covidChapter||s.covid.chapter):root.DIFFICULTIES[s.diff]||root.DIFFICULTIES.normal;
+    s.p=root.PATHOGENS.covid;s.rules=root.savedCampaignRules(s,s.covidChapter||s.covid.chapter);
     s.cure=s.cure||0;s.cureRate=s.cureRate||0;s.bubbles=[];s.routeEvents=[];s.localTransmissionEvents=[];s.speed=s.over?0:1;
     sync(s);return s;
   }

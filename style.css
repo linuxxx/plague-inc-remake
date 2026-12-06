@@ -851,3 +851,47 @@ button{touch-action:manipulation}
 /* 症状音效在已进化卡片内提供重播入口。 */
 .node-wrap{display:flex;flex-direction:column;min-width:0;gap:4px}
 .node-wrap>.node{width:100%;flex:1}
+
+/* The map stays interactive as the cure approaches completion. */
+.mapwrap[data-research-pressure="1"]::after,.mapwrap[data-research-pressure="2"]::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;
+  box-shadow:inset 0 0 20px rgb(198 109 58 / 26%);
+}
+.mapwrap[data-research-pressure="2"]::after{box-shadow:inset 0 0 30px rgb(192 63 53 / 38%);animation:research-alert 1.4s ease-in-out 2}
+.mapwrap.pressure-paused::after{animation-play-state:paused}
+.cure u[data-pressure="1"] i{background:#e7a46a}
+.cure u[data-pressure="2"] i{background:#ff8369}
+@keyframes research-alert{50%{opacity:.42}}
+.demon-finale{position:relative;isolation:isolate;display:grid;place-items:center;height:clamp(58px,11vh,100px);margin:0 auto .35rem;color:#ceb2ee;overflow:hidden}
+.demon-finale[hidden]{display:none}
+.demon-finale::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at center,currentColor 0%,transparent 66%);opacity:.25}
+.demon-finale.fx-collapse{color:#8fc0ce}
+.demon-finale.fx-rupture{color:#ff997a}
+.demon-finale svg{height:82%;width:100px;overflow:visible;filter:drop-shadow(0 1px 7px currentColor)}
+@media(prefers-reduced-motion:reduce){.mapwrap[data-research-pressure]::after,.demon-finale *{animation:none!important}}
+
+#demonHonors:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;margin:.55rem 0}
+#demonHonors span{flex:1;min-width:74px;padding:.33rem .55rem;border:1px solid #464049;border-radius:7px;color:#bdb3be;font-size:.72rem}
+#demonHonors b{display:block;color:#e5dce6;font-size:.82rem}
+#demonHonors .cleared{border-color:#897144;background:#362f24;color:#f3cc82}
+
+.demon-finale::after{content:"";position:absolute;inset:5% 6%;pointer-events:none;z-index:-1;opacity:.55}
+.demon-finale.fx-nightmare::after{
+  background:linear-gradient(90deg,transparent,currentColor 24%,transparent 44%,transparent 56%,currentColor 76%,transparent);
+  clip-path:polygon(0 50%,28% 32%,43% 43%,50% 49%,57% 43%,72% 32%,100% 50%,72% 39%,52% 54%,48% 54%,28% 39%);
+  animation:finale-shadow 1.55s ease-out both
+}
+.demon-finale.fx-collapse::after{
+  background:linear-gradient(90deg,transparent,currentColor 25% 75%,transparent);
+  clip-path:polygon(0 60%,20% 60%,23% 53%,26% 66%,30% 27%,34% 72%,37% 58%,55% 58%,58% 52%,60% 63%,63% 38%,66% 61%,100% 61%,100% 63%,65% 64%,63% 46%,60% 69%,58% 56%,55% 61%,37% 61%,34% 79%,30% 36%,26% 73%,23% 57%,20% 63%,0 63%);
+  animation:finale-heartline 1.4s ease-out both
+}
+.demon-finale.fx-rupture::after{
+  background:linear-gradient(90deg,transparent,currentColor 24% 76%,transparent);
+  clip-path:polygon(0 83%,34% 60%,26% 43%,45% 50%,50% 22%,53% 52%,74% 33%,68% 52%,100% 23%,65% 61%,69% 44%,51% 61%,50% 42%,46% 56%,31% 49%,37% 63%);
+  animation:finale-fracture 1.1s ease-out both
+}
+@keyframes finale-shadow{from{transform:scaleX(1.3);opacity:0}to{transform:scaleX(1);opacity:.55}}
+@keyframes finale-heartline{from{transform:scaleY(1.35);opacity:.9}to{transform:scaleY(.48);opacity:.45}}
+@keyframes finale-fracture{from{transform:scale(.55);opacity:0}32%{opacity:.85}to{transform:scale(1);opacity:.5}}
+@media(prefers-reduced-motion:reduce){.demon-finale[class*="fx-"]::after{animation:none}}

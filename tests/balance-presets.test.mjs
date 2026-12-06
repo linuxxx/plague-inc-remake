@@ -54,3 +54,19 @@ test('both chapters keep the chosen clock after saving and continuing', () => {
     assert.equal(g.CovidGame.restore(g.CovidGame.serialize(state)).rules.cureMul, expected);
   }
 });
+
+test('version-one saves resume with their original clock after the three difficulty changes', () => {
+  const g = engine();
+  for (const [mode, diff, oldClock] of [['covid','normal',2.15], ['demon','easy',214], ['demon','normal',3.3]]) {
+    const state = g.newGame(mode, undefined, diff);
+    if (mode === 'covid') state.covidChapter = 'chronicle';
+    g.startOne(state, 0);
+    const adapter = mode === 'covid' ? g.CovidGame : g.DemonGame;
+    const old = JSON.parse(adapter.serialize(state));
+    old.state.balanceVersion = 1;
+    const restored = adapter.restore(JSON.stringify(old));
+    assert.equal(restored.rules.cureMul, g.DIFFICULTIES[diff].cureMul * oldClock);
+    assert(state.rules.cureMul > restored.rules.cureMul);
+    assert.equal(adapter.restore(adapter.serialize(restored)).rules.cureMul, restored.rules.cureMul);
+  }
+});

@@ -28,6 +28,31 @@
   }
 
   const CUES = {
+    researchPulse: [
+      {pitch:108,endPitch:58,level:.15,duration:.16},
+      {pitch:96,endPitch:53,level:.10,duration:.15,delay:.22}
+    ],
+    lastCall: [
+      {pitch:116,endPitch:60,level:.18,duration:.14},
+      {pitch:98,endPitch:50,level:.14,duration:.13,delay:.15},
+      {shape:'triangle',pitch:294,endPitch:245,level:.065,duration:.52,delay:.34}
+    ],
+    winFear: [
+      {shape:'noise',filter:['bandpass',920,.8],level:.12,attack:.24,duration:.85},
+      {shape:'sine',pitch:294,endPitch:147,level:.11,attack:.12,duration:1.05},
+      {pitch:151,endPitch:143,level:.08,duration:.7,delay:.36}
+    ],
+    winPain: [
+      {pitch:97,endPitch:44,level:.23,duration:.19},
+      {pitch:84,endPitch:41,level:.16,duration:.24,delay:.4},
+      {shape:'triangle',pitch:196,endPitch:98,level:.08,attack:.08,duration:.8,delay:.62}
+    ],
+    winHatred: [
+      {shape:'noise',filter:['lowpass',1450,.8],level:.23,duration:.17},
+      {pitch:164,endPitch:49,level:.26,duration:.48},
+      {shape:'triangle',pitch:196,endPitch:98,level:.12,duration:.36,delay:.19},
+      {pitch:73,endPitch:49,level:.13,duration:.65,delay:.48}
+    ],
     dna: [
       { shape: 'noise', filter: ['bandpass', 2600, 0.8], level: 0.20, duration: 0.058 },
       { pitch: 500, endPitch: 155, level: 0.18, duration: 0.095 },
