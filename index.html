@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>瘟疫公司2（末日）</title>
 <link rel="preload" href="map-data.js?v=clear-result-20261204" as="script">
-<link rel="preload" href="game.js?v=finale-balance-1" as="script">
-<link rel="stylesheet" href="style.css?v=finale-balance-1">
+<link rel="preload" href="game.js?v=demon-wards-1" as="script">
+<link rel="stylesheet" href="style.css?v=demon-wards-1">
 <link rel="stylesheet" href="evolution-scenes.css?v=staged-evolution-3">
 <link rel="stylesheet" href="covid.css?v=evolution-feedback-20261205">
 <style>
@@ -96,6 +96,7 @@
         <span id="openingPressureHint">尚未传入人群</span>
       </p>
     </div>
+    <p id="demonWard" class="ward-status" hidden></p>
     <div class="response-pressure" id="responsePressure" hidden>
       <span>应对压力</span><b id="responsePressureValue">尚无官方应对</b>
     </div>
@@ -236,7 +237,7 @@
         <p id="challengeProgress"></p>
         <p id="challengeMedals">挑战徽章 0 / 2</p>
       </section>
-      <dl id="demonHelp" hidden><dt>恶魔苏醒</dt><dd>原作 R34LM / Indiana Scones。建立心灵链接，选择恐惧、痛苦或憎恨；阻碍人类的驱魔解药研发。原场景的进化基础数值、显式前置和事件数值已导入，网页每日速率为兼容映射。</dd><dt>三条路线，同一胜负规则</dt><dd>恐惧、痛苦、憎恨各有进化与事件；全部路线都须使人类灭绝。支配恐惧是过程事件，不会提前结算胜利。解药完成或宿主消失时失败。</dd><dt>即时进化</dt><dd>进化购买后立即影响本局模拟；音效和地图角色演出来表现对应变化，病例和死亡随游戏时钟结算。金泡只在存在宿主的地区出现。</dd></dl>
+      <dl id="demonHelp" hidden><dt>恶魔苏醒</dt><dd>原作 R34LM / Indiana Scones。建立心灵链接，选择恐惧、痛苦或憎恨；阻碍人类的驱魔解药研发。原场景的进化基础数值、显式前置和事件数值已导入，网页每日速率为兼容映射。</dd><dt>三条路线，同一胜负规则</dt><dd>恐惧、痛苦、憎恨各有进化与事件；全部路线都须使人类灭绝。支配恐惧是过程事件，不会提前结算胜利。解药完成或宿主消失时失败。</dd><dt>困难誓约</dt><dd>新开的困难局中，穿刺、窒息、刃臂、优先攻击驱魔者只能选一个。立誓后，留意地图上的三道圣印。八天内未筹够 DNA，恶魔会被封印。</dd><dt>即时进化</dt><dd>进化购买后立即影响本局模拟；音效和地图角色演出来表现对应变化，病例和死亡随游戏时钟结算。金泡只在存在宿主的地区出现。</dd></dl>
       <dl id="covidHelp" hidden>
         <dt>新冠场景</dt><dd>沿用原地图、DNA、母体升级和传播／症状／能力面板。从中国自动开始，使用顶部暂停和倍速按钮控制时间；双击地图上的国家查看疫情。</dd>
         <dt>进化与气泡</dt><dd>进化消耗DNA，改变后续传播和病程；既有住院患者继续按其入院病程结算。第90天起，连续7天未获常规奖励且仍有活动病例时，每天补给1点DNA，可攒到当前可选进化中最贵一项的价格。末盘活动病例和新增连续14天均不足一人，判为传播消退。全部进化后，死亡和活动病例连续60天都没有整人变化，判为僵持。金泡补充DNA；红泡是游戏聚集事件，暴露进入次日病程计算。母体升级要求沿用原游戏。进化后的病例与住院变化持续跟踪至本局结束，不设统一观察天数，也不是医学隔离或住院期限。</dd>
@@ -354,7 +355,7 @@
 <script src="game-research.js?v=balance-playtest-1"></script>
 <script src="demon-data.js?v=evolution-feedback-20261205"></script>
 <script src="demon-locale.js?v=staged-evolution-3"></script>
-<script src="demon-game.js?v=finale-balance-1"></script>
+<script src="demon-game.js?v=demon-wards-1"></script>
 <script src="demon-ui.js?v=finale-balance-1"></script>
 <script src="game-evolution-feedback.js?v=staged-evolution-3"></script>
 <script src="covid-evidence.js?v=evolution-feedback-20261205"></script>
@@ -371,6 +372,6 @@
 <script src="covid-china-view.js?v=evolution-feedback-20261205"></script>
 <script src="covid-game.js?v=finale-balance-1"></script>
 <script src="covid-ui.js?v=staged-evolution-3"></script>
-<script src="data.js?v=finale-balance-1"></script>
+<script src="data.js?v=demon-wards-1"></script>
 </body>
 </html>

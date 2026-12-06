@@ -895,3 +895,7 @@ button{touch-action:manipulation}
 @keyframes finale-heartline{from{transform:scaleY(1.35);opacity:.9}to{transform:scaleY(.48);opacity:.45}}
 @keyframes finale-fracture{from{transform:scale(.55);opacity:0}32%{opacity:.85}to{transform:scale(1);opacity:.5}}
 @media(prefers-reduced-motion:reduce){.demon-finale[class*="fx-"]::after{animation:none}}
+
+.pact-note { display:block; margin:5px 2px 10px; color:var(--muted,#b9b1bd); font-size:.74rem; line-height:1.45; }
+.ward-status { grid-column:1/-1; margin:.3rem 0 0; border-inline-start:2px solid #bf8f65; padding-inline-start:7px; color:#f1cca7; font-size:.78rem; font-variant-numeric:tabular-nums; }
+.ward-status.ward-closing { border-color:#ff786d; color:#ffab9f; }

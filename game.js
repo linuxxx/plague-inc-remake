@@ -493,6 +493,7 @@ function nodeLockReason(s, node, cost) {
   if (!s.started) return 'start';
   if (s.originType === 'animal' && !s.firstHumanCase
       && (node.cat === 'sym' || (node.cat === 'tra' && node.group !== '动物接触' && node.group !== '虫媒传播'))) return 'human-case';
+  if(s.demon){const reason=DemonGame.pactLock(s,node);if(reason)return reason;}
   for (var i = 0; i < node.req.length; i++) {
     if (!ownedNode(s, node.req[i])) return 'prerequisite';
   }
@@ -1978,6 +1979,13 @@ if (typeof document !== 'undefined') (function(){
     renderResponsePressure();
     renderStrategy();
     if(S.covid){ptypeEl.textContent=CovidSim.dateOf(S.covid.day);document.getElementById('covidReturn').hidden=false;CovidGameUI.hud(S);}
+    const wardLine=document.getElementById('demonWard');
+    const wardText=S.demon?DemonGame.wardStatus(S):'';
+    wardLine.hidden=!wardText;
+    if(wardText){
+      if(wardLine.textContent!==wardText)wardLine.textContent=wardText;
+      wardLine.classList.toggle('ward-closing',S.demon.wards.due!==null);
+    }
     if(S.demon){document.getElementById('covidReturn').hidden=false;DemonUI.hud(S);}
     if(typeof GameEvolution!=='undefined')GameEvolution.render(S);
   }
@@ -2097,6 +2105,7 @@ if (typeof document !== 'undefined') (function(){
 
   function renderNodes(){
     var statusSig = S.pid + '|' + S.started + '|' + S.firstHumanCase + '|' + S.over + '|' + S.diff + '|' + Math.floor(S.dna) + '|' + Object.keys(S.owned).length + '|' + S.nextUpgradeDiscount + '|' + S.systemLevel;
+    if(S.demon?.wards)statusSig+='|'+S.demon.wards.cleared;
     if (statusSig !== availabilitySig) {
       availabilitySig = statusSig;
       renderTabAvailability();
@@ -2121,6 +2130,7 @@ if (typeof document !== 'undefined') (function(){
       html += '<section class="upgrade-group" aria-labelledby="'+titleId+'">'
            + '<h3 class="upgrade-group-title" id="'+titleId+'">'+title+'</h3>'
            + (cat === 'tra' ? '<p class="upgrade-group-note">' + ({'空气传播':'聚居更快，易受防护抑制','水源传播':'环境积累，消退较慢','动物接触':'牲畜依赖乡野，鼠类依赖聚居','虫媒传播':'随地区与季节变化','血液传播':'接触范围有限，防护影响大'}[title] || '') + '</p>' : '')
+           + (S.demon?.wards && ['痛苦路线','憎恨路线'].includes(title) ? '<p class="upgrade-group-note">穿刺、窒息、刃臂、优先攻击驱魔者四选一。立誓会引来三道圣印，先比较每种誓约的 DNA 开销。全球死亡达 45%、72%、93% 时，圣印依次开启并自动扣除 DNA。点数不足时有八天补足。学会「'+(title==='痛苦路线'?'自毁倾向':'爆裂怒火')+'」可让末印少耗 22 DNA。</p>' : '')
            + '<div class="upgrade-group-cards">';
       nodes.forEach(function(n){
         var owned = ownedNode(S, n.id);
@@ -2134,7 +2144,13 @@ if (typeof document !== 'undefined') (function(){
         var icon = owned ? '✓' : (!unlocked ? '🔒' : (available ? '↑' : ''));
         var reason = '';
         var explanation = '';
-        if (lock === 'tier') {
+        if(lock==='sealed'){
+          state='誓约已封'; reason=state; explanation='本局已选择「'+DemonGame.byName(S.demon.wards.pact).n+'」';
+        } else if(lock==='route-root'){
+          reason='需前置'; explanation='先学会「'+(n.group==='痛苦路线'?'痛苦':'憎恨')+'」';
+        } else if(lock==='choose'){
+          reason='需立誓'; explanation=n.originalName==='Suicidal'?'先选穿刺或窒息':'先选刃臂或优先攻击驱魔者';
+        } else if (lock === 'tier') {
           var level = nodeSystemLevel(n);
           reason = '需母体' + level + '级';
           explanation = '需要瘟疫母体 ' + level + ' 级';
@@ -2166,7 +2182,8 @@ if (typeof document !== 'undefined') (function(){
         if (S.over && !owned && unlocked) { reason = '本局结束'; explanation = '本局已结束，无法继续升级'; }
         if (replaySound) explanation = '重播' + n.n + '动作和音效';
         var effect = lock || replaySound ? '' : evolutionEffectText(n, S);
-        var label = n.n + '，' + state + (effect ? '，' + effect : '') + (explanation ? '，' + explanation : '') + (owned ? '' : '，需要 ' + cost + ' 点');
+        var pactText = S.demon ? DemonGame.pactNote(S,n) : '';
+        var label = n.n + '，' + state + (pactText ? '，'+pactText : '') + (effect ? '，' + effect : '') + (explanation ? '，' + explanation : '') + (owned ? '' : '，需要 ' + cost + ' 点');
         html += '<div class="node-wrap"><button type="button" class="node '+cls+'" data-id="'+n.id+'" data-unlocked="'+unlocked+'"'
              + ' aria-label="'+label+'" aria-disabled="'+!(available || replaySound)+'"'
              + ((explanation || effect) ? ' title="'+[explanation,effect].filter(Boolean).join('；')+'"' : '') + '>'
@@ -2176,7 +2193,7 @@ if (typeof document !== 'undefined') (function(){
                 : owned ? '' : '<span class="cost">'+cost+'</span>') + '</span>'
              + '<span class="ic" aria-hidden="true">'+n.ic+'</span><span class="nm">'+n.n+'</span>'
              + (reason ? '<span class="node-lock-reason">'+reason+'</span>' : '') + '</button>'
-             + '</div>';
+             + (pactText ? '<small class="pact-note">'+pactText+'</small>' : '') + '</div>';
       });
       html += '</div></section>';
     });
@@ -2581,7 +2598,7 @@ if (typeof document !== 'undefined') (function(){
     diffNote.textContent = wallet + (chosen==='covid'?'从中国开始，留意解药进度。':chosen==='demon'?{
       easy:'附身从一名宿主开始。简单难度提供完整的扩张奖励。',
       normal:'扩张奖励为简单的 82%。留意驱魔进度，在拓展路线和干扰研发之间分配 DNA。',
-      hard:'扩张奖励为简单的 65%，驱魔研发更快。提前为下一项能力留出 DNA。'
+      hard:'扩张奖励为简单的 65%。痛苦和憎恨的后期誓约只能选一个，记得为破印留出 DNA。'
     }[diffSel]:DIFFICULTIES[diffSel].note);
   }
 
